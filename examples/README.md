@@ -54,3 +54,14 @@ timer fires. Its reaction rules are FEEL contexts (`set`, `emit`). The account's
 does not admit `move-to-free-plan` from `free`, so a repeated move is rejected. The trial lasts 3
 seconds, so the conformance scenario [`trials.yaml`](../conformance/scenarios/trials.yaml) can
 watch it fire. The model lints with zero findings on `esdm` v0.12.0.
+
+## [`0007-dynamic-consistency-boundary/`](0007-dynamic-consistency-boundary/)
+
+[`model/`](0007-dynamic-consistency-boundary/model/) is a complete small app, taken from a rule a
+product keeps today in a side database: one current user per e-mail address, and removing a user
+frees the address. The commands `register-user` and `remove-user` stay on the `user` aggregate. The
+boundary `one-user-per-email` consults `registered` and `removed` by address (`criteria: event.email
+= email`) and allows at most one holder (`count(events[type = "registered"]) - count(events[type =
+"removed"]) <= 1`). The user's state machine does not admit `remove-user` from `removed`, so an
+address is not freed twice. The conformance scenario [`users.yaml`](../conformance/scenarios/users.yaml)
+signs up the same address four times. The model lints with zero findings on `esdm` v0.12.0.

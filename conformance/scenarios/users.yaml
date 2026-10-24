@@ -1,0 +1,43 @@
+# C4 scenario: users - a rule across many users (proposal 0007): one current user per e-mail address.
+# First target in `targets` is the reference oracle; all others diff against it.
+# No golden yet: the first implementation records golden/users.observations.json.
+app: users
+model: esdm-extensions/examples/0007-dynamic-consistency-boundary/model
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+
+steps:
+  - name: register-ada
+    post: identity/register-user
+    body: { email: "ada@example.org", name: "Ada" }
+    capture: A
+  # Ada holds the address: a second sign-up with it must be refused by the boundary.
+  - name: register-ada-twice
+    post: identity/register-user
+    body: { email: "ada@example.org", name: "Ada Two" }
+  - name: register-bob
+    post: identity/register-user
+    body: { email: "bob@example.org", name: "Bob" }
+    capture: B
+  # Removing Ada frees the address.
+  - name: remove-ada
+    post: identity/remove-user
+    body: { id: "$A" }
+  - name: register-ada-again
+    post: identity/register-user
+    body: { email: "ada@example.org", name: "Ada Again" }
+    capture: A2
+  # The new holder blocks the address again.
+  - name: register-ada-third
+    post: identity/register-user
+    body: { email: "ada@example.org", name: "Ada Three" }
+  # A removed user cannot be removed again (proposal 0001), so the address is not freed twice.
+  - name: remove-ada-twice
+    post: identity/remove-user
+    body: { id: "$A" }
+
+# Checkpoints are read after the write sequence converges (polled until stable).
+checkpoints:
+  - name: list-users
+    get: identity/list-users
+  - name: events
+    get: _dev/events
