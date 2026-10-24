@@ -43,3 +43,14 @@ What a conforming generated app answers on the wire, taken from the reference `t
 self-description a stack-agnostic console renders itself from) and
 [`events.json`](0004-console-contract/events.json) (a newest-first `GET /_dev/events`
 slice). The model files stay untouched — 0004 lives entirely at the runtime HTTP level.
+
+## [`0006-process-manager/`](0006-process-manager/)
+
+[`model/`](0006-process-manager/model/) is a complete small app, taken from a rule a product runs
+today: a paid trial that ends without a subscription moves the account to the free plan. The
+`trial-expiry` process manager arms a timer when a trial starts, retires when the account
+subscribes, moves to the free plan or tries the free plan, and sends `move-to-free-plan` when the
+timer fires. Its reaction rules are FEEL contexts (`set`, `emit`). The account's state machine
+does not admit `move-to-free-plan` from `free`, so a repeated move is rejected. The trial lasts 3
+seconds, so the conformance scenario [`trials.yaml`](../conformance/scenarios/trials.yaml) can
+watch it fire. The model lints with zero findings on `esdm` v0.12.0.

@@ -1,0 +1,43 @@
+# C4 scenario: trials - a process manager whose timer fires (proposal 0006).
+# First target in `targets` is the reference oracle; all others diff against it.
+# No golden yet: the first implementation records golden/trials.observations.json.
+app: trials
+model: esdm-extensions/examples/0006-process-manager/model
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+
+steps:
+  - name: start-a
+    post: billing/start-trial
+    body: { plan: "pro", paid: true }
+    capture: A
+  - name: start-b
+    post: billing/start-trial
+    body: { plan: "pro", paid: true }
+    capture: B
+  # A trial of the free plan retires at once: its timer is armed and cancelled in the same step.
+  - name: start-c
+    post: billing/start-trial
+    body: { plan: "free", paid: false }
+    capture: C
+  # B subscribes before its 3-second trial ends: its instance retires and its timer is cancelled.
+  - name: subscribe-b
+    post: billing/subscribe
+    body: { id: "$B", plan: "pro" }
+  # Nobody subscribes A: wait until the process manager's timer has moved it to the free plan.
+  - name: wait-for-move
+    get: billing/list-free-plan-moves
+    poll: true
+    min_rows: 1
+  # A repeated move must be rejected by the account's lifecycle (proposal 0001).
+  - name: move-a-again
+    post: billing/move-to-free-plan
+    body: { id: "$A" }
+
+# Checkpoints are read after the write sequence converges (polled until stable).
+checkpoints:
+  - name: list-accounts
+    get: billing/list-accounts
+  - name: list-free-plan-moves
+    get: billing/list-free-plan-moves
+  - name: events
+    get: _dev/events

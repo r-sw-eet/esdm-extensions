@@ -19,7 +19,8 @@ are schema-checked YAML. *Behaviour*, however, lives in prose fields (`invariant
 |-------------------------------------------------------------------|-----------------------|-------------------------------------------------------|
 | domain structure (aggregates, events, commands, read models)      | **yes**               | core ESDM                                             |
 | value-shape rules (range, enum, format, required)                 | **yes**               | JSON Schema in `state`/`data`                         |
-| long-running flow, timers, correlation                            | **yes**               | core `process-manager`                                |
+| long-running flow, timers, correlation (structure)                | **yes**               | core `process-manager`                                |
+| **process-manager behaviour** (state changes, timers at runtime, redelivery) | no, prose | **[0006](proposals/0006-process-manager-semantics.md)** |
 | **lifecycle transitions** (which command is valid in which state) | no — prose            | **[0001](proposals/0001-aggregate-state-machine.md)** |
 | **data & temporal predicates** (guards, conditions, decisions)    | no — prose            | **[0002](proposals/0002-feel-rule-expressions.md)**   |
 | **reaction payloads** (what an emitted command carries)           | no — *no field at all* | **[0005](proposals/0005-reaction-payload-mapping.md)** |
@@ -38,11 +39,13 @@ design.
 | [0003](proposals/0003-bpmn-to-esdm-mapper.md)     | BPMN → ESDM Mapper      | *top-down transformation*, emits core + 0001 + 0002 | draft — implemented (subset)                            |
 | [0004](proposals/0004-domain-console-contract.md) | Domain Console Contract | *runtime HTTP contract* exposed by generated apps   | draft — implemented                                     |
 | [0005](proposals/0005-reaction-payload-mapping.md) | Reaction Payload Mapping | *convention* over an annotation, reusing 0002's FEEL | draft — implemented in all four generators, 8/8 targets conform |
+| [0006](proposals/0006-process-manager-semantics.md) | Process Manager Semantics | *convention* over the core `process-manager` kind, reusing 0002 and 0005 | accepted 2026-10-23, not implemented; example and C4 scenario ready |
 
 Three different layers live here:
 
-- **0001, 0002 and 0005 extend the ESDM *model*** — they add (or formalize) what the intermediate
-  representation can express: lifecycles, conditions, and what a reaction carries.
+- **0001, 0002, 0005 and 0006 extend the ESDM *model***. They add (or formalize) what the
+  intermediate representation can express: lifecycles, conditions, what a reaction carries, and
+  what a process manager does.
 - **0003 targets ESDM from above** — it lets non-programmer domain experts author in BPMN
   and *emits* ESDM. It adds nothing to ESDM itself.
 - **0004 sits after code generation** — a small dev-time HTTP surface every generated app
