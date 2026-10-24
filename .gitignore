@@ -7,3 +7,6 @@ LOCKS.md
 
 # Internal thinking stays out of a public repo (see ~/PhpstormProjects/CLAUDE.md)
 journal/
+
+# Local pages (artifacts), never published
+data/artifacts/
