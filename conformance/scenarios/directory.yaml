@@ -1,0 +1,79 @@
+# C4 scenario: directory - query parameters (proposal 0008): filters, sort, paging and a lookup by
+# a field that is not the key. First target in `targets` is the reference oracle; all others diff
+# against it. No golden yet: the first implementation records golden/directory.observations.json.
+# Sort keys never tie here: rows that tie are ordered by key, and keys differ between targets.
+app: directory
+model: esdm-extensions/examples/0008-query-parameters/model
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+
+steps:
+  - name: list-acme
+    post: listing/list-company
+    body: { slug: "acme", name: "Acme Fräsen", district: "ML", branchCodes: ["28.41"], listedOn: "2026-03-01" }
+    capture: A
+  - name: list-bergmann
+    post: listing/list-company
+    body: { slug: "bergmann", name: "Bergmann Guss", district: "OQ", branchCodes: ["24.51"], listedOn: "2026-05-10" }
+    capture: B
+  - name: list-cramer
+    post: listing/list-company
+    body: { slug: "cramer", name: "Cramer Werkzeug", district: "ML", branchCodes: ["25.73", "28.41"], listedOn: "2026-04-02" }
+    capture: C
+  - name: list-dorn
+    post: listing/list-company
+    body: { slug: "dorn", name: "Dorn Blech", district: "HTQ", branchCodes: ["25.11"], listedOn: "2026-06-20" }
+    capture: D
+  # Strings sort in byte order, so a name that starts with an umlaut sorts after every A to Z.
+  - name: list-oehler
+    post: listing/list-company
+    body: { slug: "oehler", name: "Öhler Stahl", district: "SP", branchCodes: ["24.10"], listedOn: "2026-02-14" }
+    capture: E
+  # The sort follows the read model: after the rename, Cramer sorts second by name.
+  - name: rename-cramer
+    post: listing/rename-company
+    body: { id: "$C", name: "Altrup Werkzeug" }
+
+# Checkpoints are read after the write sequence converges (polled until stable). `items` keep their
+# order when the query declares `sort`; otherwise they are compared as a set, like list bodies.
+checkpoints:
+  - name: by-name-page-1
+    get: listing/find-companies?sort=name&pageSize=2
+  - name: by-name-page-2
+    get: listing/find-companies?sort=name&pageSize=2&page=2
+  - name: by-name-page-3
+    get: listing/find-companies?sort=name&pageSize=2&page=3
+  - name: past-the-last-page
+    get: listing/find-companies?page=9
+  - name: newest-first
+    get: listing/find-companies?sort=-listedOn
+  - name: default-order
+    get: listing/find-companies
+  - name: one-district
+    get: listing/find-companies?districts=ML
+  - name: two-districts
+    get: listing/find-companies?districts=ML&districts=OQ
+  - name: one-branch
+    get: listing/find-companies?branch=28.41
+  - name: district-and-branch
+    get: listing/find-companies?districts=ML&branch=25.73
+  # Holds one of several: Bergmann has 24.51, Altrup has 25.73 next to 28.41.
+  - name: any-of-two-branches
+    get: listing/find-companies?branches=24.51&branches=25.73
+  - name: no-match
+    get: listing/find-companies?districts=SJ
+  # Refusals: above the maximum, a wrong type, a misspelled parameter.
+  - name: page-size-above-maximum
+    get: listing/find-companies?pageSize=51
+  - name: page-not-a-number
+    get: listing/find-companies?page=two
+  - name: unknown-parameter
+    get: listing/find-companies?district=ML
+  - name: map-all
+    get: listing/map-companies
+  - name: by-slug
+    get: listing/get-company-by-slug?slug=bergmann
+  # No match is an empty answer (`items: []`, `total: 0`), not 404.
+  - name: by-slug-missing
+    get: listing/get-company-by-slug?slug=nobody
+  - name: events
+    get: _dev/events

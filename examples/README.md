@@ -65,3 +65,17 @@ boundary `one-user-per-email` consults `registered` and `removed` by address (`c
 "removed"]) <= 1`). The user's state machine does not admit `remove-user` from `removed`, so an
 address is not freed twice. The conformance scenario [`users.yaml`](../conformance/scenarios/users.yaml)
 signs up the same address four times. The model lints with zero findings on `esdm` v0.12.0.
+
+## [`0008-query-parameters/`](0008-query-parameters/)
+
+[`model/`](0008-query-parameters/model/) is a small company directory, taken from the needs of a
+regional directory and of a client that today filters whole lists in memory. The read model
+`companies` has three queries. `find-companies` filters by `districts` (`list contains(districts,
+row.district)`) and `branch` (`list contains(row.branchCodes, branch)`) or any of several `branches`
+(`some code in row.branchCodes satisfies list contains(branches, code)`), sorts by `name` or
+`-listedOn`, and pages 15 rows at a time, at most 50. `map-companies` allows pages of up to 5,000
+rows, for a map with a pin for every match. `get-company-by-slug` answers at most one row; `items`
+is empty when no company has the slug. The conformance scenario
+[`directory.yaml`](../conformance/scenarios/directory.yaml) lists five companies, renames one, then
+reads pages, orders, filters and three refused requests. The model lints with zero findings on
+`esdm` v0.12.0.

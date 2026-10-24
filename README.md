@@ -22,6 +22,7 @@ are schema-checked YAML. *Behaviour*, however, lives in prose fields (`invariant
 | long-running flow, timers, correlation (structure)                | **yes**               | core `process-manager`                                |
 | **process-manager behaviour** (state changes, timers at runtime, redelivery) | no, prose | **[0006](proposals/0006-process-manager-semantics.md)** |
 | **rules across many records** (one account per e-mail address)   | no, prose             | **[0007](proposals/0007-dynamic-consistency-boundary-semantics.md)** |
+| **query filters, sort and paging** (the invoices of one account)  | no, prose             | **[0008](proposals/0008-query-parameters.md)** |
 | **lifecycle transitions** (which command is valid in which state) | no — prose            | **[0001](proposals/0001-aggregate-state-machine.md)** |
 | **data & temporal predicates** (guards, conditions, decisions)    | no — prose            | **[0002](proposals/0002-feel-rule-expressions.md)**   |
 | **reaction payloads** (what an emitted command carries)           | no — *no field at all* | **[0005](proposals/0005-reaction-payload-mapping.md)** |
@@ -42,6 +43,7 @@ design.
 | [0005](proposals/0005-reaction-payload-mapping.md) | Reaction Payload Mapping | *convention* over an annotation, reusing 0002's FEEL | draft — implemented in all four generators, 8/8 targets conform |
 | [0006](proposals/0006-process-manager-semantics.md) | Process Manager Semantics | *convention* over the core `process-manager` kind, reusing 0002 and 0005 | accepted 2026-10-23, not implemented; example and C4 scenario ready |
 | [0007](proposals/0007-dynamic-consistency-boundary-semantics.md) | Dynamic Consistency Boundary Semantics | *convention* over the core `dynamic-consistency-boundary` kind, reusing 0002 | accepted 2026-10-24, not implemented; example and C4 scenario ready |
+| [0008](proposals/0008-query-parameters.md) | Query Parameters | *convention* over the core `query` kind, reusing 0002; amends 0004 for queries | accepted 2026-10-24, not implemented; example and C4 scenario ready |
 
 Three different layers live here:
 
