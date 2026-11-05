@@ -76,6 +76,22 @@ row.district)`) and `branch` (`list contains(row.branchCodes, branch)`) or any o
 `-listedOn`, and pages 15 rows at a time, at most 50. `map-companies` allows pages of up to 5,000
 rows, for a map with a pin for every match. `get-company-by-slug` answers at most one row; `items`
 is empty when no company has the slug. The conformance scenario
-[`directory.yaml`](../conformance/scenarios/directory.yaml) lists five companies, renames one, then
-reads pages, orders, filters and three refused requests. The model lints with zero findings on
+[`directory.yaml`](../conformance/scenarios/directory.yaml) lists eleven companies, renames one,
+then reads pages, orders, filters and three refused requests. `baco Metall`, `Öhler Stahl`,
+`Mueller Draht`, `Müller Draht` and `5-Achs Technik` pin the phone-book order: case does not count,
+`Ö` sorts as `Oe`, and numbers count by value. The model lints with zero findings on
 `esdm` v0.12.0.
+
+## [`0009-search-index/`](0009-search-index/)
+
+[`model/`](0009-search-index/model/) is the company directory of 0008 with word search. The read
+model `companies` is `paradigm: search-index` and names its search fields with weights
+(`name^3, branchTitles^1.5, city, description`) and its position (`lat, lng`). The query
+`find-companies` takes the words in `q`, the point in `near`, sorts by `relevance,name`, `name`,
+`-listedOn` or `distance`, and counts the companies per `district` and `branchCodes`. A second
+read model, `companies-tuned`, sets other rules (`search-prefix: "4"`, `search-typos: "4, 8"`,
+`search-second-spelling: "off"`), so the scenario proves that a generator reads the settings. The
+conformance scenario [`search.yaml`](../conformance/scenarios/search.yaml) lists five companies,
+renames one, then searches with folded words, second spellings (`fur` finds `für`), prefixes,
+typos, facets, distances and four refused requests. The model lints with zero findings on `esdm`
+v0.12.0.

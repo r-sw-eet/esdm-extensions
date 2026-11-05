@@ -1,0 +1,112 @@
+# C4 scenario: search - the search index (proposal 0009): words, folding, prefix, typos, relevance,
+# facet counts and distance, on top of the query parameters of proposal 0008. First target in
+# `targets` is the reference oracle; all others diff against it. No golden yet: the first
+# implementation records golden/search.observations.json.
+# Rows with equal scores have different names, so the name decides (relevance,name). Distances
+# never tie, and no distance lies near a half meter.
+app: search
+model: esdm-extensions/examples/0009-search-index/model
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+
+steps:
+  - name: list-acme
+    post: listing/list-company
+    body: { slug: "acme", name: "Acme Fräsen", city: "Lüdenbracht", district: "ML", branchCodes: ["28.41"], branchTitles: ["Herstellung von Werkzeugmaschinen für die Metallbearbeitung"], description: "Simultanfräsen und Drehen nach Zeichnung", lat: 51.2195, lng: -12.3727, listedOn: "2026-03-01" }
+    capture: A
+  - name: list-bergmann
+    post: listing/list-company
+    body: { slug: "bergmann", name: "Bergmann Gießerei", city: "Olda", district: "OQ", branchCodes: ["24.51"], branchTitles: ["Eisengießereien"], description: "Grauguss und Sphäroguss für den Maschinenbau", lat: 51.0289, lng: -12.1486, listedOn: "2026-05-10" }
+    capture: B
+  - name: list-cramer
+    post: listing/list-company
+    body: { slug: "cramer", name: "Cramer Werkzeug", city: "Altrup", district: "ML", branchCodes: ["25.73", "28.41"], branchTitles: ["Herstellung von Werkzeugen", "Herstellung von Werkzeugmaschinen für die Metallbearbeitung"], description: "Stanzwerkzeuge und Vorrichtungen", lat: 51.2986, lng: -12.3269, listedOn: "2026-04-02" }
+    capture: C
+  - name: list-dorn
+    post: listing/list-company
+    body: { slug: "dorn", name: "Dorn Blech", city: "Mesbrink", district: "HTQ", branchCodes: ["25.11"], branchTitles: ["Herstellung von Metallkonstruktionen"], description: "Blechbearbeitung und Laserschneiden", lat: 51.3500, lng: -11.7167, listedOn: "2026-06-20" }
+    capture: D
+  - name: list-oehler
+    post: listing/list-company
+    body: { slug: "oehler", name: "Öhler Stahl", city: "Soret", district: "SP", branchCodes: ["24.10"], branchTitles: ["Erzeugung von Roheisen, Stahl und Ferrolegierungen"], description: "Stahlhandel und Zuschnitt, auch Fräsen", lat: 51.5711, lng: -11.8908, listedOn: "2026-02-14" }
+    capture: E
+  # The words follow the row: after the rename, "cramer" finds nothing and "altrup" finds C.
+  - name: rename-cramer
+    post: listing/rename-company
+    body: { id: "$C", name: "Altrup Werkzeug" }
+
+# Checkpoints are read after the write sequence converges. Every one sorts (the query has a sort
+# default), so `items` and `hits` keep their order. Text in a query string is percent-encoded:
+# a raw "+" would arrive as a space.
+checkpoints:
+  - name: no-words
+    get: listing/find-companies
+  - name: folded-word
+    get: listing/find-companies?q=fraesen
+  - name: word-with-umlaut
+    get: listing/find-companies?q=Fr%C3%A4sen
+  - name: word-with-sharp-s
+    get: listing/find-companies?q=Gie%C3%9Ferei
+  # An ä sent as a plus a combining mark is the same letter (NFC first).
+  - name: decomposed-umlaut
+    get: listing/find-companies?q=Fra%CC%88sen
+  # Second spellings (0009 §2): "fur" finds "für", which is too short for a typo. Acme and Altrup
+  # score 0.75 each, so the name decides.
+  - name: second-spelling-short-word
+    get: listing/find-companies?q=fur
+  # "frasen" finds "Fräsen" at half the points, not a quarter as a typo.
+  - name: second-spelling-long-word
+    get: listing/find-companies?q=frasen
+  - name: prefix
+    get: listing/find-companies?q=gies
+  - name: too-short-for-a-prefix
+    get: listing/find-companies?q=gi
+  # "dron" is one swap away from "dorn", but a typo needs 5 letters by default.
+  - name: too-short-for-a-typo
+    get: listing/find-companies?q=dron
+  # Settings (0009 §1): companies-tuned takes a prefix from 4 letters, a typo from 4 (two from 8),
+  # and no second spelling. The same words give other answers there.
+  - name: tuned-prefix-needs-four-letters
+    get: listing/find-companies-tuned?q=sta
+  - name: tuned-prefix-with-four-letters
+    get: listing/find-companies-tuned?q=gies
+  - name: tuned-typo-from-four-letters
+    get: listing/find-companies-tuned?q=dron
+  - name: tuned-no-second-spelling
+    get: listing/find-companies-tuned?q=fur
+  - name: exact-before-prefix
+    get: listing/find-companies?q=werkzeug
+  - name: one-typo-swapped-letters
+    get: listing/find-companies?q=Werkzueg
+  - name: two-typos-long-word
+    get: listing/find-companies?q=giesserai
+  - name: every-word-must-match
+    get: listing/find-companies?q=fr%C3%A4sen%20l%C3%BCdenbracht
+  - name: old-name-after-rename
+    get: listing/find-companies?q=cramer
+  - name: new-name-after-rename
+    get: listing/find-companies?q=altrup
+  - name: prefix-in-three-fields
+    get: listing/find-companies?q=sta
+  # The text is never a pattern: "C++" is the word "c", which matches no stored word.
+  - name: plain-text-not-a-pattern
+    get: listing/find-companies?q=C%2B%2B
+  - name: text-without-words
+    get: listing/find-companies?q=%2B%2B
+  # Each facet ignores the constraint on its own field: district still counts SP (Öhler).
+  - name: facets-ignore-their-own-filter
+    get: listing/find-companies?q=fraesen&districts=ML
+  - name: nearest-first
+    get: listing/find-companies?sort=distance&near=51.2195,-12.3727
+  - name: words-then-nearest
+    get: listing/find-companies?q=werkzeug&sort=distance&near=51.0289,-12.1486
+  # Refusals: distance without a point, a point that is not one, a point off the map, too long.
+  - name: distance-without-near
+    get: listing/find-companies?sort=distance
+  - name: near-not-a-point
+    get: listing/find-companies?sort=distance&near=north
+  - name: near-off-the-map
+    get: listing/find-companies?sort=distance&near=91,7
+  - name: q-above-max-length
+    get: listing/find-companies?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  - name: events
+    get: _dev/events
