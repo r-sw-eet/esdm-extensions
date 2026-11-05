@@ -2,6 +2,7 @@
 # a field that is not the key. First target in `targets` is the reference oracle; all others diff
 # against it. No golden yet: the first implementation records golden/directory.observations.json.
 # Sort keys never tie here: rows that tie are ordered by key, and keys differ between targets.
+# Mueller and Müller share a sort copy (0008 §4); their texts still differ, so their bytes decide.
 app: directory
 model: esdm-extensions/examples/0008-query-parameters/model
 targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
@@ -23,11 +24,32 @@ steps:
     post: listing/list-company
     body: { slug: "dorn", name: "Dorn Blech", district: "HTQ", branchCodes: ["25.11"], listedOn: "2026-06-20" }
     capture: D
-  # Strings sort in byte order, so a name that starts with an umlaut sorts after every A to Z.
+  # Text sorts by its sort copy (0008 §4): Öhler sorts as oehler, so before Zimmer, not after Z.
   - name: list-oehler
     post: listing/list-company
     body: { slug: "oehler", name: "Öhler Stahl", district: "SP", branchCodes: ["24.10"], listedOn: "2026-02-14" }
     capture: E
+  - name: list-zimmer
+    post: listing/list-company
+    body: { slug: "zimmer", name: "Zimmer Guss", district: "SP", branchCodes: ["24.52"], listedOn: "2026-07-05" }
+  # Case does not count: baco sorts between Altrup and Bergmann, not after Z.
+  - name: list-baco
+    post: listing/list-company
+    body: { slug: "baco", name: "baco Metall", district: "ML", branchCodes: ["25.62"], listedOn: "2026-01-20" }
+  # Same sort copy (mueller draht): the bytes of the names decide, and u is smaller than ü.
+  - name: list-mueller
+    post: listing/list-company
+    body: { slug: "mueller-arnwalde", name: "Mueller Draht", district: "HTQ", branchCodes: ["25.93"], listedOn: "2026-08-11" }
+  - name: list-mueller-umlaut
+    post: listing/list-company
+    body: { slug: "mueller-atterholm", name: "Müller Draht", district: "OQ", branchCodes: ["25.93"], listedOn: "2026-09-03" }
+  # Numbers count by value: 5-Achs sorts before 12-Achs.
+  - name: list-five-axes
+    post: listing/list-company
+    body: { slug: "fuenf-achs", name: "5-Achs Technik", district: "HTQ", branchCodes: ["25.62"], listedOn: "2026-01-05" }
+  - name: list-twelve-axes
+    post: listing/list-company
+    body: { slug: "zwoelf-achs", name: "12-Achs Technik", district: "ML", branchCodes: ["25.62"], listedOn: "2026-07-28" }
   # The sort follows the read model: after the rename, Cramer sorts second by name.
   - name: rename-cramer
     post: listing/rename-company
@@ -36,12 +58,14 @@ steps:
 # Checkpoints are read after the write sequence converges (polled until stable). `items` keep their
 # order when the query declares `sort`; otherwise they are compared as a set, like list bodies.
 checkpoints:
+  # By name: 5-Achs, 12-Achs, Acme, Altrup | baco, Bergmann, Dorn, Mueller | Müller, Öhler, Zimmer.
+  # Byte order would give 12-Achs before 5-Achs, and baco and Öhler after Zimmer.
   - name: by-name-page-1
-    get: listing/find-companies?sort=name&pageSize=2
+    get: listing/find-companies?sort=name&pageSize=4
   - name: by-name-page-2
-    get: listing/find-companies?sort=name&pageSize=2&page=2
+    get: listing/find-companies?sort=name&pageSize=4&page=2
   - name: by-name-page-3
-    get: listing/find-companies?sort=name&pageSize=2&page=3
+    get: listing/find-companies?sort=name&pageSize=4&page=3
   - name: past-the-last-page
     get: listing/find-companies?page=9
   - name: newest-first

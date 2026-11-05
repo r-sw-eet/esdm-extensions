@@ -1,6 +1,8 @@
 # ESDM Extension Proposal 0008: Query Parameters
 
-- **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM). **Not implemented**, see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM); amended the
+  same day: text sorts like a German phone book (section 4), and a text parameter is normalised to
+  NFC (section 2). **Not implemented**, see *Implementation status*
 - **Target:** a *convention* over the core `query` kind: its existing `parameters`, `constraints`
   and `result` fields. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -31,6 +33,9 @@ This proposal gives the existing fields a formal meaning:
    at most one item, and no match is an empty answer, not `404`.
 4. **A request that does not fit the parameters is refused with `400`**, so a misspelled filter
    never returns the whole read model.
+5. **Text sorts like a German phone book**: case does not count, `ä` counts as `ae`, and numbers
+   count by value. So `baco` sorts between `Altrup` and `Bergmann`, `Öhler` before `Zimmer`, and
+   `2` before `10`, on every store alike.
 
 ## The idea in one example
 
@@ -64,15 +69,15 @@ result:
 
 What the generated app does with five companies listed:
 
-| Request | Answer |
-|---|---|
-| `GET /listing/find-companies` | the first 15 rows by name, and `total: 5` |
-| `?districts=ML&districts=OQ` | rows in ML or OQ; `branch` is absent, so `in-branch` is skipped |
-| `?districts=ML&branch=25.73` | rows in ML that carry branch 25.73 |
-| `?sort=-listedOn&pageSize=2&page=2` | the third and fourth newest rows, and `total: 5` |
-| `?page=9` | `items: []` and `total: 5` |
-| `?pageSize=51` | `400`: above the declared maximum |
-| `?district=ML` | `400`: `district` is not a parameter (the parameter is `districts`) |
+| Request                             | Answer                                                              |
+|-------------------------------------|---------------------------------------------------------------------|
+| `GET /listing/find-companies`       | the first 15 rows by name, and `total: 5`                           |
+| `?districts=ML&districts=OQ`        | rows in ML or OQ; `branch` is absent, so `in-branch` is skipped     |
+| `?districts=ML&branch=25.73`        | rows in ML that carry branch 25.73                                  |
+| `?sort=-listedOn&pageSize=2&page=2` | the third and fourth newest rows, and `total: 5`                    |
+| `?page=9`                           | `items: []` and `total: 5`                                          |
+| `?pageSize=51`                      | `400`: above the declared maximum                                   |
+| `?district=ML`                      | `400`: `district` is not a parameter (the parameter is `districts`) |
 
 Everything in this document except the `rule` strings and the reserved names is core ESDM
 already.
@@ -99,22 +104,22 @@ envelope in an API layer. This proposal formalises the first, and 0004 is that A
 **MEASURED** in the working trees of the four generators (line numbers from the working tree at
 the named commit):
 
-| Generator | A query with parameters | A query without parameters |
-|---|---|---|
-| esdm-2-nimbus @ 84bd84c | `byId = query.parameters.fields.length > 0` (`src/adapter/nimbus/nimbusAdapter.ts:884`), then a lookup by key from `?id=` | `find({ filter: {}, limit: 0, skip: 0 })`, no sort (`:919`) |
-| esdm-2-symfony @ 310d671 | `$request->query->get('id')`, lookup by key, `404` if none (`src/Adapter/SymfonyPatchlevelPostgres/SymfonyPatchlevelPostgresAdapter.php:1267`, `src/Adapter/SymfonyEventSourcingDb/SymfonyEventSourcingDbAdapter.php:837`) | every row, ordered by key |
-| esdm-2-python @ 88aaacc | `request.GET.get("<first parameter>")`, used as the key (`src/esdm2python/adapters/django/adapter.py:752`, `.../django_esdb/adapter.py:615`) | every row, ordered by key |
-| esdm-2-opencqrs @ 0da0edd | `findById(<first parameter>)` (`src/main/java/io/github/rsweet/esdm2opencqrs/adapter/opencqrs/OpenCqrsAdapter.java:568`) | `findAll()`, no sort (`:584`) |
+| Generator                 | A query with parameters                                                                                                                                                                                                    | A query without parameters                                  |
+|---------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| esdm-2-nimbus @ 84bd84c   | `byId = query.parameters.fields.length > 0` (`src/adapter/nimbus/nimbusAdapter.ts:884`), then a lookup by key from `?id=`                                                                                                  | `find({ filter: {}, limit: 0, skip: 0 })`, no sort (`:919`) |
+| esdm-2-symfony @ 310d671  | `$request->query->get('id')`, lookup by key, `404` if none (`src/Adapter/SymfonyPatchlevelPostgres/SymfonyPatchlevelPostgresAdapter.php:1267`, `src/Adapter/SymfonyEventSourcingDb/SymfonyEventSourcingDbAdapter.php:837`) | every row, ordered by key                                   |
+| esdm-2-python @ 88aaacc   | `request.GET.get("<first parameter>")`, used as the key (`src/esdm2python/adapters/django/adapter.py:752`, `.../django_esdb/adapter.py:615`)                                                                               | every row, ordered by key                                   |
+| esdm-2-opencqrs @ 0da0edd | `findById(<first parameter>)` (`src/main/java/io/github/rsweet/esdm2opencqrs/adapter/opencqrs/OpenCqrsAdapter.java:568`)                                                                                                   | `findAll()`, no sort (`:584`)                               |
 
 The word `constraints` appears in no generator's `src/`. No generator filters, sorts on request,
 limits or pages.
 
 ### What products need
 
-| Product | Need | Today |
-|---|---|---|
-| A regional company directory (portal) | the accepted design: filter by branch, district and certification, sort by name or newest, 15 per page with "load more"; the redesign code: a map with a pin for every match (1,453 companies) and a company page by slug | the probe of esdm-2-nimbus gets a lookup by key and an unbounded list (research gaps G01, G02) |
-| A CI runner service (sample app) | the invoices and jobs of one account | the client reads every subscription, invoice and job, then filters in memory: `its own code`, `its own code` |
+| Product                            | Need                                                                                                                                                                                                                      | Today                                                                                                                                                                                |
+|------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| A regional company directory (portal) | the accepted design: filter by branch, district and certification, sort by name or newest, 15 per page with "load more"; the redesign code: a map with a pin for every match (1,453 companies) and a company page by slug | the probe of esdm-2-nimbus gets a lookup by key and an unbounded list (research gaps G01, G02)                                                                                       |
+| A CI runner service (sample app)       | the invoices and jobs of one account                                                                                                                                                                                      | the client reads every subscription, invoice and job, then filters in memory: `its own code`, `its own code` |
 
 ### What is open
 
@@ -152,10 +157,10 @@ is and how many rows may match, as the core says:
 
 A `rule` is a FEEL boolean expression over two kinds of names:
 
-| Name | Value |
-|---|---|
-| `row` | one row of the read model; `row.<field>` is a property of the read model's `schema` |
-| each parameter | the request's value of that parameter, typed by its JSON Schema |
+| Name           | Value                                                                               |
+|----------------|-------------------------------------------------------------------------------------|
+| `row`          | one row of the read model; `row.<field>` is a property of the read model's `schema` |
+| each parameter | the request's value of that parameter, typed by its JSON Schema                     |
 
 It may contain:
 
@@ -180,7 +185,8 @@ rule: some code in row.branchCodes satisfies list contains(branches, code)    # 
 rule: row.employeeCount < 50 and size = "small" or row.employeeCount >= 50 and size = "large"
 ```
 
-Strings compare exactly, numbers numerically. A `format: date` string (`2026-03-01`) compares as
+Strings compare exactly, numbers numerically. A string parameter is first normalised to Unicode
+NFC, so an `ü` sent as `u` plus a combining mark equals a stored `ü`. A `format: date` string (`2026-03-01`) compares as
 text, which for that format is its time order.
 
 ### 3. Reserved parameters
@@ -188,11 +194,11 @@ text, which for that format is its time order.
 Three names have a fixed meaning. A query may declare them to change their default or limit; it
 may not use them for anything else.
 
-| Name | Type | Meaning | When the query does not declare it |
-|---|---|---|---|
-| `page` | integer, `minimum: 1` | which page, from 1 | present on every list query, default 1 |
-| `pageSize` | integer, `minimum: 1`, `maximum` required | rows per page | present on every list query, default 50, maximum 200 |
-| `sort` | string with an `enum` | the order (section 4) | the list is ordered by key |
+| Name       | Type                                      | Meaning               | When the query does not declare it                   |
+|------------|-------------------------------------------|-----------------------|------------------------------------------------------|
+| `page`     | integer, `minimum: 1`                     | which page, from 1    | present on every list query, default 1               |
+| `pageSize` | integer, `minimum: 1`, `maximum` required | rows per page         | present on every list query, default 50, maximum 200 |
+| `sort`     | string with an `enum`                     | the order (section 4) | the list is ordered by key                           |
 
 **Every list query is paged.** A list query that declares neither name still accepts `page` and
 `pageSize`, with default 50 and maximum 200. A model raises the maximum where a client needs
@@ -209,8 +215,38 @@ A one-row query takes no reserved parameter.
   value has no defined place in the order.
 - **The key is always the last sort field**, ascending, so that rows which tie on every named
   field still come back in one fixed order.
-- Strings compare in byte order of their UTF-8 form, numbers numerically. Byte order places
-  `Ö` after `Z`; a natural-language order is out of scope (see *Out of scope*).
+- **Text sorts by its sort copy**, in the order of a German phone book (DIN 5007, variant 2). The
+  sort copy of a string is made in five steps:
+
+  1. Normalise to Unicode NFC, then lower case (the default Unicode mapping, independent of the
+     locale).
+  2. Write `ä` as `ae`, `ö` as `oe`, `ü` as `ue`, and `ß` as `ss`. (`ẞ` lower-cases to `ß` first.)
+  3. Decompose (NFD) and remove every nonspacing mark (Unicode category `Mn`), so `é` becomes `e`.
+  4. Cut at every character that is not a letter (category `L`) or a decimal digit (`Nd`). Each
+     piece is a word.
+  5. Write every run of digits without leading zeros (but at least one digit), with its number of
+     digits in front as two digits: `2` becomes `012`, `10` becomes `0210`. A run of more than 99
+     digits is cut after every 99. Then join the words with one space.
+
+  Sort copies compare in byte order of their UTF-8 form. Two rows with the same sort copy compare
+  by the bytes of the text itself, then by the key.
+
+  | Text | Sort copy |
+  |---|---|
+  | `Öhler Stahl` | `oehler stahl` |
+  | `baco Metall` | `baco metall` |
+  | `b & p Metall` | `b p metall` |
+  | `10 Achsen` | `0210 achsen` |
+
+  So a list by name reads `2 Achsen`, `10 Achsen`, `Altrup`, `baco`, `Bergmann`, `Mueller`,
+  `Müller`, `Öhler`, `Zimmer`. Case does not count, `Ö` sorts as `Oe`, and `Mueller` comes before
+  `Müller`: their copies are equal, and `u` is a smaller byte than `ü`.
+- **Why a copy and not a collation.** MongoDB and PostgreSQL can sort German text with a collation,
+  but each store and each language runtime brings its own collation tables. The generated code
+  makes the sort copy itself, so all eight targets give the same order and C4 can compare them.
+- A string with `format: date` or `date-time` sorts by its own bytes, which for those formats is
+  the time order. Numbers sort numerically.
+- A descending field (`-name`) reverses its whole comparison: the sort copy, then the bytes.
 - Without `sort`, a list is ordered by key alone.
 
 ### 5. What the caller gets
@@ -247,13 +283,15 @@ The behaviour is the same on every store; the mechanism is the generator's.
   document: `=` and the comparisons become `$eq`, `$ne`, `$lt` and friends; `list contains(p, row.f)`
   becomes `{ f: { $in: p } }`; `list contains(row.f, p)` becomes `{ f: p }`, because MongoDB
   matches an array field when one element equals the value; the `some` form becomes
-  `{ f: { $in: p } }` on the list field. The sort is a sort document ending with the key, with no collation, so
-  strings compare in byte order. **DOCUMENTED** by MongoDB: "If consistent sort order is desired,
+  `{ f: { $in: p } }` on the list field. The projector stores the sort copy of every string field
+  that a `sort` value names next to the row, out of sight (for example `_sort.name`). The sort is a
+  sort document on the copy, then the field, ending with the key, with no collation, so strings
+  compare in byte order. **DOCUMENTED** by MongoDB: "If consistent sort order is desired,
   include at least one field in your sort that contains unique values." `total` is
   `countDocuments` with the same filter.
 - **PostgreSQL** (two targets). A constraint becomes a `WHERE` clause; a list field stored as
-  `JSONB` uses `@>` for "holds the value" and `?|` for "holds one of". Every string sort key
-  carries `COLLATE "C"`. **DOCUMENTED** by PostgreSQL: the C collation sorts "by byte values rather
+  `JSONB` uses `@>` for "holds the value" and `?|` for "holds one of". The sort copy is a column
+  of its own, and every string sort key carries `COLLATE "C"`. **DOCUMENTED** by PostgreSQL: the C collation sorts "by byte values rather
   than natural language order", and "If sorting is not chosen, the rows will be returned in an
   unspecified order". The page is `LIMIT` and `OFFSET`; `total` is a `COUNT(*)` with the same
   `WHERE`.
@@ -267,28 +305,29 @@ the order. For a list query that declares `sort`, the runner keeps the order of 
 golden pins the order. For a list query without `sort`, the runner compares `items` as a set,
 because keys, and so the key order, differ between targets.
 
-A scenario never lets two rows tie on every sort field, for the same reason.
+A scenario never lets two rows tie on every sort field, for the same reason. Two rows may share a
+sort copy (`Mueller` and `Müller`), because their texts still differ.
 
 ## Validation
 
 Errors, raised by a generator's lint on a query with `esdm-extensions.io/lang: feel`:
 
-| Code | Rule |
-|---|---|
-| E1 | A constraint is not a selector of section 2. |
-| E2 | A constraint names a field that is not in the read model's `schema`, or a name that is neither `row` nor a parameter. |
-| E3 | A `sort` value names a field that is not in the read model's `schema`, or one that is not `required`. |
-| E4 | `pageSize` is declared without `maximum`, or its `default` is above its `maximum`. |
-| E5 | A query has constraints, and a declared parameter other than the reserved ones is named by none of them. |
-| E6 | A reserved parameter has the wrong type, or a one-row query declares one. |
+| Code | Rule                                                                                                                  |
+|------|-----------------------------------------------------------------------------------------------------------------------|
+| E1   | A constraint is not a selector of section 2.                                                                          |
+| E2   | A constraint names a field that is not in the read model's `schema`, or a name that is neither `row` nor a parameter. |
+| E3   | A `sort` value names a field that is not in the read model's `schema`, or one that is not `required`.                 |
+| E4   | `pageSize` is declared without `maximum`, or its `default` is above its `maximum`.                                    |
+| E5   | A query has constraints, and a declared parameter other than the reserved ones is named by none of them.              |
+| E6   | A reserved parameter has the wrong type, or a one-row query declares one.                                             |
 
 Warnings:
 
-| Code | Rule |
-|---|---|
-| W1 | A query has parameters and prose constraints: the generator cannot apply them. |
-| W2 | A one-row query has parameters but no constraints, and more than one parameter. Only the old key lookup (see *Backwards compatibility*) applies, with the first parameter. |
-| W3 | A one-row query's `result` has an array property named `items`. The model probably means a list query and wrote the answer's envelope into `result`; section 5 adds the envelope, so `result` declares the rows as `type: array`. |
+| Code | Rule                                                                                                                                                                                                                              |
+|------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| W1   | A query has parameters and prose constraints: the generator cannot apply them.                                                                                                                                                    |
+| W2   | A one-row query has parameters but no constraints, and more than one parameter. Only the old key lookup (see *Backwards compatibility*) applies, with the first parameter.                                                        |
+| W3   | A one-row query's `result` has an array property named `items`. The model probably means a list query and wrote the answer's envelope into `result`; section 5 adds the envelope, so `result` declares the rows as `type: array`. |
 
 E5 is the error that today's behaviour hides: a parameter that nothing reads.
 
@@ -301,7 +340,8 @@ handle(request):
     filter = {}
     if present(params.districts): filter.district = { $in: params.districts }    // in-districts
     if present(params.branch):    filter.branchCodes = params.branch             // in-branch
-    order = { "name": [ ["name", 1] ], "-listedOn": [ ["listedOn", -1] ] }[params.sort] + [ ["pk", 1] ]
+    order = { "name": [ ["_sort.name", 1], ["name", 1] ],         // the projector writes _sort.name
+              "-listedOn": [ ["listedOn", -1] ] }[params.sort] + [ ["pk", 1] ]
     items = collection.find(filter).sort(order).skip((params.page - 1) * params.pageSize).limit(params.pageSize)
     total = collection.countDocuments(filter)
     return 200, { items: rows(items), total }
@@ -312,7 +352,7 @@ handle(request):
 SELECT * FROM companies
 WHERE ($1::text[] IS NULL OR district = ANY($1))           -- in-districts, skipped when absent
   AND ($2::text IS NULL OR branch_codes @> to_jsonb(ARRAY[$2]))   -- in-branch
-ORDER BY name COLLATE "C", pk
+ORDER BY name_sort COLLATE "C", name COLLATE "C", pk     -- name_sort holds the sort copy
 LIMIT $3 OFFSET ($4 - 1) * $3;
 ```
 
@@ -398,8 +438,9 @@ The full example model is
   the generated app. No generator has one; the client passes the value as a parameter.
 - **Word search, facet counts, distance.** The search index proposal.
 - **Totals over groups** (sums, counts per value). A read model computes them.
-- **A natural-language order** (German `Ä` next to `A`, case ignored). Byte order is the only order
-  every store gives alike.
+- **Other orders for text**: German dictionary order (`ä` as `a`), and the orders of other
+  languages; Swedish, for example, puts `Ö` after `Z`. One fixed order is the only one every store
+  gives alike.
 - **Cursor paging** ("after this row"). Pages are numbered.
 - **A time the store sets**, such as when an event was written. A row only holds what the events
   carry, so a model that sorts by date carries the date in the event, as the example's `listedOn`
@@ -431,6 +472,13 @@ The full example model is
   instead of the model.
 - **MongoDB** sort: "include at least one field in your sort that contains unique values". Section
   4 makes that field the key.
+- **DIN 5007**, as the `dinsort` library documents it: two variants, variant 1 where "'ä' equals
+  'a'" and variant 2 where "'ä' equals 'ae'", and "In both variants other diacritics are removed".
+  Its example turns "Müßig" into `muessig` under variant 2. Section 4 is variant 2. The DIN text
+  itself was not checked.
+- **ICU** offers variant 2 as the collation `de-u-co-phonebk`. **MEASURED** with Node 22.22.2
+  (ICU 78.2): it sorts `Mueller` before `Müller`, and both before `Muller`, as section 4 does.
+  Section 4 computes the copy instead, so no store needs that collation.
 
 ## References
 
@@ -440,5 +488,6 @@ The full example model is
 - PostgREST v14, Tables and Views: https://docs.postgrest.org/en/v14/references/api/tables_views.html
 - MongoDB `$sort`: https://www.mongodb.com/docs/manual/reference/operator/aggregation/sort/
 - MongoDB collation: https://www.mongodb.com/docs/manual/reference/collation/
+- dinsort (DIN 5007 in Python), README: https://github.com/ulif/dinsort
 - PostgreSQL 17, Collation Support: https://www.postgresql.org/docs/17/collation.html
 - PostgreSQL 17, Sorting Rows: https://www.postgresql.org/docs/17/queries-order.html
