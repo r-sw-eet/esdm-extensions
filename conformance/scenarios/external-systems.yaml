@@ -1,0 +1,43 @@
+# C4 scenario: external-systems - proposal 0010: an inbound webhook becomes one command, a bad
+# token is refused, and the outbound call runs after the commit, with a retry. First target in
+# `targets` is the reference oracle; all others diff against it. No golden yet: the first
+# implementation records golden/external-systems.observations.json.
+# The scenario starts a mock psp (an HTTP server that records calls) next to the app; the outbound
+# wiring of the example points at it via PSP_BASE_URL.
+app: external-systems
+model: esdm-extensions/examples/0010-external-systems/model
+wiring: esdm-extensions/examples/0010-external-systems/external-systems
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+
+steps:
+  - name: list-company
+    post: listing/list-company
+    body: { id: "com-1", name: "Acme Fräsen", email: "welcome@acme.test" }
+    capture: C
+
+# Checkpoints are read after the write sequence converges. The webhook posts are made by the
+# harness with the same HMAC the generated route checks (secret: c4-webhook-secret).
+checkpoints:
+  - name: webhook-with-valid-token
+    post: hooks/psp/payment-settled
+    body: { paymentId: "com-1", amount: 49 }
+    signed: true
+    expect: 200
+  - name: settled-event-stored
+    get: _dev/events
+    contains: settled
+  - name: webhook-with-bad-token
+    post: hooks/psp/payment-settled
+    body: { paymentId: "com-1", amount: 49 }
+    signed: false
+    expect: 401
+  - name: nothing-extra-stored
+    get: _dev/events
+    count: 2
+  # The outbound mail: the handler fires on the listed event; the mock must show one call to
+  # postbox send-transactional-template, retried once on a first 500.
+  - name: outbound-mail-sent
+    get: mock/postbox/calls
+    expect: { capability: send-transactional-template, attempts: 2 }
+  - name: events
+    get: _dev/events

@@ -95,3 +95,13 @@ conformance scenario [`search.yaml`](../conformance/scenarios/search.yaml) lists
 renames one, then searches with folded words, second spellings (`fur` finds `für`), prefixes,
 typos, facets, distances and four refused requests. The model lints with zero findings on `esdm`
 v0.12.0.
+
+## [`0010-external-systems/`](0010-external-systems/)
+
+The domain is a payment provider (bidirectional) and a mail provider (outbound). The core model
+in `model/` writes the catalog and one event handler with an `external-call` side effect. The
+wiring lives in `external-systems/outbound/` (psp, postbox: base URL, auth env var, one call per
+capability) and `external-systems/inbound/` (psp: one route, an HMAC token, a 0005 payload mapping
+into the `settle-payment` command). The conformance scenario
+[`external-systems.yaml`](../conformance/scenarios/external-systems.yaml) posts the webhook with a
+good and a bad token and watches the outbound mail retry once on the mock provider.
