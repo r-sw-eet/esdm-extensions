@@ -104,28 +104,28 @@ accepts without reading a generator.
 
 **Live** - parses, binds, compiles:
 
-| Expression | |
-|---|---|
-| `amount >= 100` · `status != "sent"` | the six comparisons |
-| `amount > 1 and status = "sent"` · `not(amount > 1)` | boolean |
-| `(a or b) and c` | grouping |
-| `status = "sent"` · `amount = 12.5` · `a = true` · `a = null` | string, number, boolean and null literals |
-| `validUntil >= today()` · `now()` | clock, compiled to injected values |
-| `status in ["sent","draft"]` · `qty in [1,2,3]` | membership over a literal list |
-| `amount > -1` | negative literals |
-| `qty between 1 and 10` · `qty in [1..10]` | both desugar to two comparisons |
-| `amount + 1` · `amount * qty` · `total / count` | arithmetic, per the amendment below |
-| `if qty > 1 then "bulk" else "single"` | conditional, lowest precedence |
-| `date("2026-01-01")` · `validUntil + duration("P14D")` | temporal, at last |
-| `starts with(s, "x")` · `ends with(s, "x")` · `contains(s, "en")` | string functions |
-| `count(tags)` · `sum(amounts)` | collection functions |
-| `every t in tags satisfies t != ""` · `some …` | quantifiers, variable scoped to the predicate |
-| `customer.name` | path access |
+| Expression                                                        |                                               |
+|-------------------------------------------------------------------|-----------------------------------------------|
+| `amount >= 100` · `status != "sent"`                              | the six comparisons                           |
+| `amount > 1 and status = "sent"` · `not(amount > 1)`              | boolean                                       |
+| `(a or b) and c`                                                  | grouping                                      |
+| `status = "sent"` · `amount = 12.5` · `a = true` · `a = null`     | string, number, boolean and null literals     |
+| `validUntil >= today()` · `now()`                                 | clock, compiled to injected values            |
+| `status in ["sent","draft"]` · `qty in [1,2,3]`                   | membership over a literal list                |
+| `amount > -1`                                                     | negative literals                             |
+| `qty between 1 and 10` · `qty in [1..10]`                         | both desugar to two comparisons               |
+| `amount + 1` · `amount * qty` · `total / count`                   | arithmetic, per the amendment below           |
+| `if qty > 1 then "bulk" else "single"`                            | conditional, lowest precedence                |
+| `date("2026-01-01")` · `validUntil + duration("P14D")`            | temporal, at last                             |
+| `starts with(s, "x")` · `ends with(s, "x")` · `contains(s, "en")` | string functions                              |
+| `count(tags)` · `sum(amounts)`                                    | collection functions                          |
+| `every t in tags satisfies t != ""` · `some …`                    | quantifiers, variable scoped to the predicate |
+| `customer.name`                                                   | path access                                   |
 
 **Not live, though small and worth having** - in rough order of cost:
 
-| Expression | What happens today | |
-|---|---|---|
+| Expression      | What happens today     |                              |
+|-----------------|------------------------|------------------------------|
 | `customer.name` | rejected, no `.` token | nested payloads are ordinary |
 
 **What is left.** The model-layer gap this section used to describe was closed on 2026-08-14: a
@@ -208,12 +208,12 @@ interesting part is which half of it survives measurement.
 **MEASURED (2026-08-14)**, the same expressions in all four implementation languages. Numeric
 semantics belong to the language rather than the target, so this is four rows and not eight:
 
-| | PHP | TypeScript | Python | Java |
-|---|---|---|---|---|
-| `0.1 + 0.2` | `0.30000000000000004` | `0.30000000000000004` | `0.30000000000000004` | `0.30000000000000004` |
-| `1234567 * 89` | `109876463` | `109876463` | `109876463` | `109876463` |
-| `7 / 2`, integer operands | `3.5` | `3.5` | `3.5` | **`3`** |
-| rendering of the value `93.0` | `93` | `93` | **`93.0`** | **`93.0`** |
+|                               | PHP                   | TypeScript            | Python                | Java                  |
+|-------------------------------|-----------------------|-----------------------|-----------------------|-----------------------|
+| `0.1 + 0.2`                   | `0.30000000000000004` | `0.30000000000000004` | `0.30000000000000004` | `0.30000000000000004` |
+| `1234567 * 89`                | `109876463`           | `109876463`           | `109876463`           | `109876463`           |
+| `7 / 2`, integer operands     | `3.5`                 | `3.5`                 | `3.5`                 | **`3`**               |
+| rendering of the value `93.0` | `93`                  | `93`                  | **`93.0`**            | **`93.0`**            |
 
 So **arithmetic does not diverge**: binary64 is deterministic, and identical inputs in identical
 order give identical bits in all four. Two things do diverge, and neither is the sum itself.
@@ -288,6 +288,30 @@ Add a conformance fixture that uses arithmetic, and record the golden, **before*
 compiler in any generator. 0005 shipped its implementation with a fixture that never exercised it,
 so eight green targets proved nothing about the new path; the same mistake is available here and is
 cheaper to avoid than to repair.
+
+## Amendment (2026-12-06): null, types and dates
+
+What an expression gives where the sections above left it open. The shared vectors of the
+[blueprint](../blueprint/vectors/README.md) (`feel`, `feel-product`) hold the cases.
+
+- **`and` and `or` have three values.** `false and null` is false, `true or null` is true, every other
+  mix with null is null.
+- **Null goes through.** Arithmetic with a null operand, the minus of null, a function with a null
+  argument, a path through null or to a field that is not there, and a quantifier over null are null.
+  `sum` of a list with a null item is null; `count` counts the item.
+- **`x in [p, q]` is `x = p or x = q`.** It is false for an empty list. A literal `null` in the list asks
+  whether `x` is null.
+- **Two types.** `=` between two types is false; `!=`, `<`, `<=`, `>` and `>=` are null. Booleans have no
+  order, so `<`, `<=`, `>` and `>=` between two of them are null.
+- **`sum` adds in list order**, as 64-bit floating point numbers, without correcting the rounding.
+- **Dates.** `today()` is `YYYY-MM-DD`; `now()` is UTC with milliseconds and `Z`. A day that does not
+  exist (`2026-02-30`) is null at run time and refused as a literal. A date plus or minus a duration
+  stays a date; a date-time keeps its time of day and is UTC with milliseconds and `Z`. Durations are
+  in weeks and days, not in months or years.
+- **A quantifier takes the rest of the expression** as its condition: `some x in xs satisfies x = 1 and a = 2`
+  asks both for each `x`. Parentheses around the quantifier end it.
+- **Small letters only** for keywords, literals and function names: `NOT(p)` does not parse, and `True` is
+  an unknown field.
 
 ## Validation — two layers, both before codegen
 

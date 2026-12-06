@@ -167,6 +167,7 @@ It may contain:
 
 - comparisons `row.<field> <op> <value>`, where `<op>` is one of `=`, `!=`, `<`, `<=`, `>`, `>=`
   and `<value>` is a parameter or a literal;
+- comparisons `<parameter> <op> <literal>` with the same operators;
 - `list contains(<list parameter>, row.<field>)`: the field equals one of the values;
 - `list contains(row.<list field>, <parameter>)`: the list field holds the value;
 - `some x in row.<list field> satisfies list contains(<list parameter>, x)`: the list field holds
@@ -246,7 +247,7 @@ A one-row query takes no reserved parameter.
   but each store and each language runtime brings its own collation tables. The generated code
   makes the sort copy itself, so all eight targets give the same order and C4 can compare them.
 - A string with `format: date` or `date-time` sorts by its own bytes, which for those formats is
-  the time order. Numbers sort numerically.
+  the time order. Numbers sort numerically, and a boolean `false` before `true`.
 - A descending field (`-name`) reverses its whole comparison: the sort copy, then the bytes.
 - Without `sort`, a list is ordered by key alone.
 

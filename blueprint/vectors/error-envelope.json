@@ -1,0 +1,18 @@
+{
+  "suite": "error-envelope",
+  "function": "errors.to_http",
+  "description": "One refusal of the family, or an error no route knows (errorCode null). The value is the HTTP status and the whole body. A message or cause of an unknown error never reaches the caller.",
+  "cases": [
+    {"id":"illegal-transition","input":{"errorCode":"ILLEGAL_TRANSITION","command":"return-loan","state":"returned"},"expect":{"value":{"status":409,"body":{"error":"CONFLICT","message":"return-loan is not allowed while \"returned\"","details":{"errorCode":"ILLEGAL_TRANSITION","command":"return-loan"}}}}},
+    {"id":"illegal-transition-no-subject","input":{"errorCode":"ILLEGAL_TRANSITION","command":"return-loan","state":null},"expect":{"value":{"status":409,"body":{"error":"CONFLICT","message":"return-loan is not allowed while \"undefined\"","details":{"errorCode":"ILLEGAL_TRANSITION","command":"return-loan"}}}}},
+    {"id":"guard-violation","input":{"errorCode":"GUARD_VIOLATION","command":"renew-loan","guard":"heldFor = \"\""},"expect":{"value":{"status":409,"body":{"error":"CONFLICT","message":"renew-loan requires: heldFor = \"\"","details":{"errorCode":"GUARD_VIOLATION","command":"renew-loan"}}}}},
+    {"id":"invariant-violation","input":{"errorCode":"INVARIANT_VIOLATION","command":"renew-loan","boundary":"at-most-two-renewals","invariant":"two-renewals"},"expect":{"value":{"status":409,"body":{"error":"CONFLICT","message":"renew-loan breaks two-renewals of at-most-two-renewals","details":{"errorCode":"INVARIANT_VIOLATION","command":"renew-loan","boundary":"at-most-two-renewals","invariant":"two-renewals"}}}}},
+    {"id":"subject-not-pristine","input":{"errorCode":"SUBJECT_NOT_PRISTINE","subject":"/library/loan/l1"},"expect":{"value":{"status":409,"body":{"error":"CONFLICT","message":"Subject /library/loan/l1 already has events","details":{"errorCode":"SUBJECT_NOT_PRISTINE"}}}}},
+    {"id":"concurrency-conflict","input":{"errorCode":"CONCURRENCY_CONFLICT","command":"renew-loan"},"expect":{"value":{"status":409,"body":{"error":"CONFLICT","message":"renew-loan lost 3 concurrent writes","details":{"errorCode":"CONCURRENCY_CONFLICT","command":"renew-loan"}}}}},
+    {"id":"concurrent-write","input":{"errorCode":"CONCURRENT_WRITE","command":"renew-loan","boundary":"at-most-two-renewals"},"expect":{"value":{"status":409,"body":{"error":"CONFLICT","message":"renew-loan lost 3 concurrent writes on at-most-two-renewals","details":{"errorCode":"CONCURRENT_WRITE","command":"renew-loan","boundary":"at-most-two-renewals"}}}}},
+    {"id":"invalid-id","input":{"errorCode":"INVALID_ID"},"expect":{"value":{"status":400,"body":{"error":"INVALID_INPUT","message":"The id may only hold ASCII letters, digits, underscore and hyphen","details":{"errorCode":"INVALID_ID"}}}}},
+    {"id":"webhook-signature","input":{"errorCode":"UNAUTHORIZED"},"expect":{"value":{"status":401,"body":{"error":"UNAUTHORIZED","message":"bad or missing token","details":{"errorCode":"UNAUTHORIZED"}}}}},
+    {"id":"unknown-error","input":{"errorCode":null,"message":"boom"},"expect":{"value":{"status":500,"body":{"error":"INTERNAL_SERVER_ERROR","message":"Internal server error","details":{"errorCode":"INTERNAL_SERVER_ERROR"}}}}},
+    {"id":"unknown-error-with-a-cause","input":{"errorCode":null,"message":"boom","cause":"password=x"},"expect":{"value":{"status":500,"body":{"error":"INTERNAL_SERVER_ERROR","message":"Internal server error","details":{"errorCode":"INTERNAL_SERVER_ERROR"}}}}}
+  ]
+}

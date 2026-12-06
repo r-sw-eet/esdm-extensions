@@ -278,8 +278,11 @@ them would either lose a command or apply an event twice.
   due time of the firing timer when a timer reaction re-arms. A process manager that was down
   therefore does not drift, and replays compute the same due times. Arithmetic is calendar-based,
   as the core schema says, in the app's configured time zone (UTC when none is configured).
+  A month or year that lands on a day the month lacks gives the last day of that month: one month
+  after 31 January is 28 or 29 February.
 - **`at`** reads the named state property after `set`. It must hold a date-time. If it is `null`,
-  the timer is not armed and the app logs a warning. Setting that property to `null` is therefore
+  the timer is not armed and the app logs a warning. If the timer was armed before, that arming is
+  cancelled. Setting that property to `null` is therefore
   the way to leave a timer unarmed.
 - **Firing.** A timer fires at or after its due time, never before. A due time in the past fires
   at once. A timer that fell due while the app was down fires once, after the app is back.
