@@ -130,6 +130,10 @@ The generators: [esdm-2-symfony](https://github.com/r-sw-eet/esdm-2-symfony) (PH
 each with a PostgreSQL or EventSourcingDB + MongoDB event-store target - five generators, ten
 targets, one conformance suite.
 
+The five share one contract, the [blueprint](blueprint/BLUEPRINT.md): types, functions, error codes, constants and
+stored shapes they implement alike, plus the rules for changing it. It is versioned; a generator implementing
+blueprint 0.3 carries version 0.3.z, and every generated app names both versions in its `modules.json`.
+
 ## Status & discussion
 
 All proposals are drafts, not upstream ESDM. Issues and discussion are welcome — the

@@ -596,6 +596,8 @@ Three files hold the structure check:
 {
   "format": "esdm-extensions.io/modules/v1",
   "generator": "esdm-2-rust",
+  "generatorVersion": "0.3.0",
+  "blueprint": "0.3.0",
   "target": "rust-postgres",
   "language": "rust",
   "eventStore": "postgresql",
@@ -637,6 +639,10 @@ Three files hold the structure check:
 ```
 
 (The example is cut short; a real file lists every module and function.)
+
+`generatorVersion` is the generator's own version and `blueprint` the version of the family
+[blueprint](../blueprint/BLUEPRINT.md) it implements. Both are required, both are `X.Y.Z`, and they share major and
+minor: a generator implementing blueprint 0.3 is version 0.3.z.
 
 - `format` is the constant `esdm-extensions.io/modules/v1`. `language` is one of `typescript`,
   `javascript`, `java`, `kotlin`, `php`, `python`, `rust`, `csharp`, `go`. `eventStore` is

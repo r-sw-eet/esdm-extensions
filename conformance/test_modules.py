@@ -337,6 +337,10 @@ def test_model_section_is_compared_with_the_model(tmp_path: Path) -> None:
         lambda d: d["names"]["subscriptions"].append({"id": "x"}),
         lambda d: d["names"].update(eventStore={"table": "eventstore"}),
         lambda d: d.update(surprise=True),
+        lambda d: d.pop("generatorVersion"),
+        lambda d: d.pop("blueprint"),
+        lambda d: d.update(blueprint="0.3"),
+        lambda d: d.update(generatorVersion="0.2.4"),
     ],
 )
 def test_bad_shape(tmp_path: Path, mutate) -> None:
@@ -346,6 +350,15 @@ def test_bad_shape(tmp_path: Path, mutate) -> None:
     path.write_text(json.dumps(doc))
     report, _ = modules.run_check(path)
     assert "bad-shape" in codes(report)
+
+
+def test_a_generator_patch_of_its_own_is_allowed(tmp_path: Path) -> None:
+    doc = library_doc()
+    doc["generatorVersion"] = "0.3.7"
+    path = tmp_path / "modules.json"
+    path.write_text(json.dumps(doc))
+    report, _ = modules.run_check(path)
+    assert "bad-shape" not in codes(report)
 
 
 def test_unreadable_file_exits_2(tmp_path: Path) -> None:

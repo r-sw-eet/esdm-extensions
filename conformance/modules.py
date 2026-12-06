@@ -21,6 +21,8 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 MAP_PATH = HERE / "module-map.json"
 FORMAT = "esdm-extensions.io/modules/v1"
+VERSION = re.compile(r"([0-9]+)\.([0-9]+)\.([0-9]+)")
+BLUEPRINT_VERSION = "0.3.0"
 FIXED_MODULE_PATTERN = re.compile(
     r"^(store|write|errors|failure|registry|cursor|subscription|reaction|process|rows|query|boundary|app"
     r"|(aggregate|policy|projection)\.[a-z0-9][a-z0-9-]*)$"
@@ -196,8 +198,9 @@ def check_shape(doc: Any, module_map: dict[str, Any], report: Report) -> bool:
     if not isinstance(doc, dict):
         report.error("bad-shape", "modules.json is not a JSON object")
         return False
-    required = ["format", "generator", "target", "language", "eventStore", "readStore", "app", "model", "modules", "names"]
-    allowed = set(required) | {"generatorVersion"}
+    required = ["format", "generator", "generatorVersion", "blueprint", "target", "language", "eventStore", "readStore",
+                "app", "model", "modules", "names"]
+    allowed = set(required)
     fatal = False
     for key in required:
         if key not in doc:
@@ -213,6 +216,13 @@ def check_shape(doc: Any, module_map: dict[str, Any], report: Report) -> bool:
     for key in ("generator", "target", "app"):
         if not isinstance(doc[key], str) or not doc[key]:
             report.error("bad-shape", f"{key} must be a non-empty string")
+    versions = {key: VERSION.fullmatch(doc[key]) if isinstance(doc[key], str) else None
+                for key in ("generatorVersion", "blueprint")}
+    for key, match in versions.items():
+        if match is None:
+            report.error("bad-shape", f"{key} must be a version X.Y.Z")
+    if all(versions.values()) and versions["generatorVersion"].group(1, 2) != versions["blueprint"].group(1, 2):
+        report.error("bad-shape", "generatorVersion must share major.minor with blueprint")
     if doc["language"] not in module_map["languages"]:
         report.error("bad-shape", f"language {doc['language']!r} is not one of {sorted(module_map['languages'])}")
         fatal = True
@@ -546,6 +556,8 @@ def skeleton(model: dict[str, Any], generator: str, target: str, language: str, 
     return {
         "format": FORMAT,
         "generator": generator,
+        "generatorVersion": BLUEPRINT_VERSION,
+        "blueprint": BLUEPRINT_VERSION,
         "target": target,
         "language": language,
         "eventStore": event_store,
