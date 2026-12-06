@@ -2,7 +2,10 @@
 
 Newest first. Each version lists the rows it added; the rows themselves are in [BLUEPRINT.md](BLUEPRINT.md).
 
-## 0.3.0 (2026-12-06)
+## 0.3.0 (not released yet)
+
+Released when the release gate (rule 8) holds: the family test catalog, its checker, the shared vectors
+and the black-box checks pass everywhere.
 
 First tracked version. Earlier rounds were kept as a working file next to the generators.
 

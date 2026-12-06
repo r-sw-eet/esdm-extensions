@@ -8,4 +8,4 @@ every generator implements the same way.
 | [BLUEPRINT.md](BLUEPRINT.md) | the contract and its change rules |
 | [CHANGELOG.md](CHANGELOG.md) | what each version added |
 
-Current version: **0.3.0**. Generators implementing it carry version `0.3.z`.
+Current version: **0.3.0, not released yet** (see rule 8). Generators implementing it carry version `0.3.z`.

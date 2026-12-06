@@ -1,6 +1,6 @@
 # ESDM generator family blueprint
 
-Version: **0.3.0** (history in [CHANGELOG.md](CHANGELOG.md)).
+Version: **0.3.0, not released yet** (history in [CHANGELOG.md](CHANGELOG.md)). It is released when every rule's tests exist and pass in all five generators and on all ten targets (rule 8).
 
 The five generators (esdm-2-nimbus, esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs) emit apps that
 behave the same. This document is the language-neutral contract between them: every generator implements each row
@@ -25,7 +25,8 @@ These rules keep the five generators from drifting apart. They apply to every ch
    `R6-1.stale-step-keeps-queued-command`). Every generator has a test carrying each ID (in its name or a tag), with the
    same cases, inputs and expected results. Pure logic (FEEL, process-manager steps, commit guards, query parameters)
    is tested from shared vectors in this folder that all five run. A row is not done until its IDs exist and pass in
-   all five.
+   all five. The IDs and their exact cases are in [tests.md](tests.md); a test names its ID in a comment line
+   `blueprint-test: <ID>` directly above it, and `conformance/blueprint_tests.py` checks every repo for them.
 4. **Proof against the old code.** Every new test fails on the code before the fix and passes after it.
 5. **A generator that differs reports it.** A generator that needs a detail a row does not state (a stricter guard,
    an extra field) adds it here, and it is propagated; it is never left as a one-off.
@@ -45,6 +46,11 @@ These rules keep the five generators from drifting apart. They apply to every ch
      or an operator can tell which rules an app was built against without asking the generator.
    - **Drift becomes visible.** A generator still on 0.3 after the blueprint went to 0.4 has a missing row in plain
      sight, instead of a silent difference found later under load.
+
+8. **Release gate.** A blueprint version is released only when `conformance/blueprint_tests.py` finds every
+   unit, live and vector ID in all five generators, the esdm-bench black-box checks for its rows pass on all ten
+   targets, and each generator's own suite is green. Until then it is marked "not released" here and in the
+   changelog, and no generator publishes that version.
 
 ## 0. Kinds
 
