@@ -1,6 +1,6 @@
 # ESDM Extension Proposal 0005 — Reaction Payload Mapping
 
-- **Status:** Draft / proposed (not part of upstream ESDM) — **not implemented**, see *Implementation status*
+- **Status:** Draft / proposed (not part of upstream ESDM). Implemented in all five generators, every target conforms, see *Implementation status*
 - **Target:** a *convention* over the generator's config and the `esdm-extensions.io/*` annotation
   channel — **no schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))

@@ -1,6 +1,6 @@
 # ESDM Extension Proposal 0007: Dynamic Consistency Boundary Semantics
 
-- **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM). **Not implemented**, see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM). Implemented 2026-11-28 in all five generators, see *Implementation status*
 - **Target:** a *convention* over the core `dynamic-consistency-boundary` kind: its existing string
   fields and its existing structure. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -435,7 +435,15 @@ change. A strict mode turns that warning into an error.
 
 ## Implementation status
 
-**None. Specification only**, like 0006 at the same stage. The TypeScript generator builds it
+**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
+[`conformance/scenarios/users.yaml`](../conformance/scenarios/users.yaml) against
+`golden/users.observations.json`, recorded by nimbus and checked by hand against this text. Each
+generator repo carries the example as `examples/users/`. On the EventSourcingDB targets the precondition is the EventQL query of section 5, checked against a real store.
+
+The text before this paragraph was the plan; where it says "none" or "the first implementation",
+read it as history.
+
+**Before 2026-11-28: none.** Specification only, like 0006 at the same stage. The TypeScript generator builds it
 first, on both of its stores. Before that it must turn a refused EventSourcingDB precondition into
 a typed 409; **MEASURED**: today it becomes a 500. The PHP, Python and Java generators follow when a
 product needs them. Ready today:

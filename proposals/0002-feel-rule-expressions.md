@@ -130,14 +130,18 @@ accepts without reading a generator.
 
 **What is left.** The model-layer gap this section used to describe was closed on 2026-08-14: a
 field now keeps an object's `properties` and an array's `items`, so `count`, `sum`, the quantifiers
-and `customer.name` all work. Two things remain out:
+and `customer.name` all work. One thing remains out:
 
 - **List filters** (`items[qty > 1]`). They need a filtered collection to be a value in its own
   right, which only pays off alongside more collection functions than this subset has.
-- **A collection in a read model.** Evaluating one and *projecting* one are different capabilities:
-  the projector emits a scalar column, so an array field silently broke the projection when the
-  fixture first tried it. Nothing in these proposals claims it yet, and it is where the next real
-  work is.
+
+*Projecting* a collection was the other gap, and it closed the same day. Evaluating an array and
+storing one are different capabilities: the six document-backed targets carried lists natively all
+along, while both relational projectors emitted a scalar column - Doctrine stringified the array to
+`'Array'` and Django coerced it into a `CharField`, so the row silently lost its list instead of
+failing. Both now project JSON (`JSONB` / `JSONField`), and the `quotes` read model in the
+manufacturing scenario carries `tags` so all eight targets are pinned against a golden that holds a
+real list (`["rush"]`) and an empty one.
 
 Anything not *live* is **rejected at parse time**, never silently miscompiled.
 

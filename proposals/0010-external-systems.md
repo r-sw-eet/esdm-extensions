@@ -1,7 +1,6 @@
 # ESDM Extension Proposal 0010: External Systems In and Out
 
-- **Status:** Accepted in esdm-extensions on 2026-11-07 (not part of upstream ESDM). **Not
-  implemented**, see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-11-07 (not part of upstream ESDM). Implemented 2026-11-28 in all five generators, see *Implementation status*
 - **Target:** a *convention* over the core `external-system` kind and the core
   `event-handler.sideEffects` `external-call`: two new file conventions, an auth rule, and a route
   mapping. **No schema change**
@@ -298,7 +297,34 @@ const createCharge = async (payload):
 
 ## Implementation status
 
-**None. Specification only.** Ready today:
+**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
+[`conformance/scenarios/external-systems.yaml`](../conformance/scenarios/external-systems.yaml) against
+`golden/external-systems.observations.json`, recorded by nimbus and checked by hand against this text. Each
+generator repo carries the example as `examples/external-systems/`. Readings the implementations share, now normative:
+
+- **Retry.** A call makes `retry.times` attempts, one when `retry` is absent (W2). Independently,
+  the handler runs a failed side effect one more round, so a call without `retry` is tried twice
+  in all. The scenario's `attempts: 2` for `postbox` pins this.
+- **A failed outbound effect** (2026-11-30): what follows a run that fails, retry, count, halt
+  after 3, `/health` and the `ops` repair, is now governed by [1002](1002-runtime-contract.md)
+  §16, not by logging alone; one such run is one attempt there.
+- **HMAC.** The token is the lowercase hex HMAC-SHA256 of the raw request body, in the header the
+  route names; a `sha256=` prefix is accepted.
+- **Base URL.** `<SYSTEM>_BASE_URL` (upper case, `-` as `_`) overrides a literal `base-url`, so a
+  test or a mock can stand in for the provider.
+- **Which call a side effect runs.** The system's only call; with several, the call whose name the
+  handler's rule text spells out; otherwise generation fails.
+- **A route's errors** use the app's normal error answers (0004), so a webhook stops exactly where
+  the same command sent by a form would.
+- `settle-payment` in the example is a `create`: the webhook is the first word about a payment.
+
+Open: an outbound call a command (not an event handler) names, such as `create-charge`, is
+generated but nothing dispatches it yet, because the model has no handler for it.
+
+The text before this paragraph was the plan; where it says "none" or "the first implementation",
+read it as history.
+
+**Before 2026-11-28: none.** Specification only. Ready today:
 
 - the example model and wiring,
   [`examples/0010-external-systems/`](../examples/0010-external-systems/), lint-clean on `esdm`

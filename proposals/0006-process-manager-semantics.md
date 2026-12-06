@@ -1,6 +1,6 @@
 # ESDM Extension Proposal 0006: Process Manager Semantics
 
-- **Status:** Accepted in esdm-extensions on 2026-10-23 (not part of upstream ESDM). **Not implemented**, see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-10-23 (not part of upstream ESDM). Implemented 2026-11-28 in all five generators, see *Implementation status*
 - **Target:** a *convention* over the core `process-manager` kind: its existing string fields and
   its existing structure. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -241,6 +241,8 @@ reactions:
   committed event; it never starts over.
 - A process manager deployed into a running system starts at the feed's current end. It does
   **not** replay history, because replaying history would send commands that were sent before.
+- "Current end" is fixed **before the app accepts its first request**. A manager that fixes it
+  lazily, on its first poll, misses the events of the first requests after boot.
 
 ### 5. One atomic step per reaction
 
@@ -298,6 +300,9 @@ A reaction that fails at runtime (a FEEL evaluation error, a store error) is ret
 failing, **that instance halts**: it applies nothing more and the failure is reported. It never
 skips the event, because a skipped event leaves the instance with a state that no longer matches
 its history. Other instances continue.
+
+What counts as a retryable failure, and that the feed itself never moves past an event whose
+handling threw, is fixed for every subscription by [1002](1002-runtime-contract.md).
 
 ### 9. Scope of v1
 
@@ -510,7 +515,21 @@ does not change. A strict mode turns that warning into an error.
 
 ## Implementation status
 
-**None. Specification only**, like 0005 at the same stage. The TypeScript generator builds it
+**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
+[`conformance/scenarios/trials.yaml`](../conformance/scenarios/trials.yaml) against
+`golden/trials.observations.json`, recorded by nimbus and checked by hand against this text. Each
+generator repo carries the example as `examples/trials/`. Two clarifications came out of the build:
+
+- A command a reaction emits gets its schema defaults for every field the `emit` leaves out, the
+  same as a command sent over HTTP without that field. `trials` relies on it: `move-to-free-plan`
+  is emitted as `{ id }` and takes `plan: free` from its default.
+- Projection `rule` prose is never interpreted. A value a projection needs travels as event data
+  (the `trials` model was changed for this on 2026-11-28).
+
+The text before this paragraph was the plan; where it says "none" or "the first implementation",
+read it as history.
+
+**Before 2026-11-28: none.** Specification only, like 0005 at the same stage. The TypeScript generator builds it
 first, on both of its stores; the PHP, Python and Java generators follow, each with its own
 implementation. Ready today:
 

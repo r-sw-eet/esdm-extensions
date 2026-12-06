@@ -3,6 +3,7 @@
 # Local working files — not part of the public spec
 CLAUDE.md
 HANDOFF.md
+handoff-wave3/
 LOCKS.md
 
 # Internal thinking stays out of a public repo (see ~/PhpstormProjects/CLAUDE.md)
@@ -10,3 +11,7 @@ journal/
 
 # Local pages (artifacts), never published
 data/artifacts/
+
+# Python caches of conformance/modules.py and its tests
+__pycache__/
+.pytest_cache/

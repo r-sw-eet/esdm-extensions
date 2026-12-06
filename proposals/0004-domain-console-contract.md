@@ -71,6 +71,8 @@ The contract builds on the uniform route scheme generated apps already share:
   creating command returns `{ "id": "<new aggregate id>" }`. A rejected domain rule
   (0001 transition, 0002 guard) is `409` with `{ "error": "<human-readable reason>" }`;
   other client errors are 4xx with the same error shape.
+  The exact bodies of a taken identity and of a lost race, and the `/health` routes, are fixed by
+  [1002](1002-runtime-contract.md).
 - `GET /<context>/<query>` — a list query returns a JSON array of rows; a parameterised
   query takes its parameters as query-string values (e.g. `?id=…`) and returns one row.
 

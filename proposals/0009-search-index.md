@@ -2,8 +2,8 @@
 
 - **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM), with two
   changes by the owner: umlauts keep a second spelling (section 2), and the prefix, typo and
-  second-spelling rules are settings of the read model (section 1). **Not implemented**, see
-  *Implementation status*
+  second-spelling rules are settings of the read model (section 1). Implemented 2026-11-28 in all five generators,
+  see *Implementation status*
 - **Target:** a *convention* over the core `paradigm: search-index` of a read model and a query:
   six annotations, two reserved parameters and two sort values. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -187,10 +187,39 @@ optional; without it, the default applies. Annotation values are strings, so a n
 | `esdm-extensions.io/search-prefix`          | `"3"`    | a whole number from 1, or `"off"`                   | a query word with at least this many characters also matches the start of a stored word (section 3)   |
 | `esdm-extensions.io/search-typos`           | `"5, 9"` | two whole numbers `a, b` with 1 ≤ a ≤ b, or `"off"` | a query word with at least `a` characters may have 1 typo, with at least `b` characters 2 (section 3) |
 | `esdm-extensions.io/search-second-spelling` | `"on"`   | `"off"`                                             | a stored word with `ä`, `ö` or `ü` also keeps a second spelling (section 2)                           |
+| `esdm-extensions.io/search-synonyms` | `""` (off) | `a = b, c`, one entry per line in one string | a query word `a` also matches the stored words listed after `=` (below)                        |
+| `esdm-extensions.io/search-stemming` | `"off"`  | `"light"`                                           | a light German stemmer runs on the stored text and on the visitor's words, before matching (below) |
+| `esdm-extensions.io/search-prefixes` | `""` (off) | `"branches"`                                      | a query word that no row stores may cut one German verb prefix when the rest is a word of the branch fields (below) |
 
 The rest of this document states the defaults. The settings change no other rule: the word rule,
 the score and the order stay as written, so every store still returns the same page for the same
 settings.
+
+**Synonyms.** One entry per line, `a = b, c`: a query word `a` also matches the stored words `b`
+and `c`, and the other way round, as an exact match of the same kind (whole word, so a synonym
+never fires a prefix or typo match). Synonyms are query-side only: the stored words do not
+change, so a model stays honest about what its rows actually say. A synonym lists only words
+(warning W3 otherwise).
+
+**Stemming.** `"light"` turns on one fixed German stemmer, defined by this proposal (not by the
+store): the stem of a word is the word with a fixed suffix list cut (`e`, `en`, `er`, `ern`, `em`,
+`en`, `es`, `s`, `n`), applied only when the rest is at least 5 characters long, never twice,
+and `ue`/`ae`/`oe` never lose their second letter. The stemmer runs on the stored text and on the
+visitor's words, so both sides meet in the middle. Stemming composes with everything above: a
+stem matches exactly, as a prefix, or with a typo, and the score rules are unchanged. Store
+stemmers are not used, for the reason PostgreSQL's own history gives (below).
+
+**Prefix cutting.** A query word that no row stores (after stemming) may cut one German verb
+prefix: `be`, `ge`, `ver`, `zer`, `ent`, `er`, `miss`. The cut only counts when the rest is a word
+of the branch fields (`branchTitles`, or the fields the model lists in the value: `"branches:
+branchTitles, keywords"`), after the same stemming. A hit through a cut counts half, like a
+second spelling. Stored words never lose their prefix, and a query word that a row stores never
+cuts: the corpus wins before the list. The branch fields are the industrial word list, kept
+in the model; the rule never consults a general dictionary.
+
+**Why these are settings and not defaults:** they change what a visitor finds, and both
+directions are defensible; `auto` finding `kfz` is right in a car directory and wrong in a parts
+catalog. Each read model opts in, and the defaults stay exactly as accepted on 2026-10-24.
 
 ### 2. Words
 
@@ -390,7 +419,7 @@ Errors, raised by a generator's lint:
 | E6   | A `sort` value names `distance` while the read model has no `geo-point` or the query does not declare `near`, or names `-distance`.                    |
 | E7   | A `geo-point` field is not a `number`, or not in `required`.                                                                                           |
 | E8   | A one-row query (0008 §1) declares `q` or `near`, or carries `facets`.                                                                                 |
-| E9   | `search-prefix`, `search-typos` or `search-second-spelling` has a value outside its form (section 1), or sits on a read model without `search-fields`. |
+| E9   | `search-prefix`, `search-typos`, `search-second-spelling`, `search-synonyms`, `search-stemming` or `search-prefixes` has a value outside its form (section 1), or sits on a read model without `search-fields`; or `search-prefixes: "branches"` names no field of the schema. |
 
 Warnings:
 
@@ -478,9 +507,10 @@ The full model is [`examples/0009-search-index/model/`](../examples/0009-search-
 
 ## Out of scope
 
-- **Stemming, stop words and synonyms.** They differ between stores and between versions of one
-  store (PostgreSQL's German stemmer changed in 18 and 19). Prefix and typo matching cover the
-  common case without them.
+- **Store stemmers and stop words.** The settings define the one stemmer the family uses; a
+  store's own (PostgreSQL's German stemmer changed in 18 and 19) is never read, so all targets
+  keep answering alike. Stop words stay out: cutting `und` and `fuer` helps nothing a smaller page
+  does not already do.
 - **Parts inside a compound word**: `bau` does not match `maschinenbau`.
 - **`ü` matching `u`.** The fold writes `ue`, so "Muller" does not find "Müller"; "Mueller" does.
 - **A radius filter** ("within 20 km"). No product asks for one yet; the distance sort does not need
@@ -495,7 +525,15 @@ The full model is [`examples/0009-search-index/model/`](../examples/0009-search-
 
 ## Implementation status
 
-**None. Specification only.** Ready today:
+**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
+[`conformance/scenarios/search.yaml`](../conformance/scenarios/search.yaml) against
+`golden/search.observations.json`, recorded by nimbus and checked by hand against this text. Each
+generator repo carries the example as `examples/search/`. Readings the implementations share, now normative: the stemmer cuts the longest listed suffix only when at least 5 characters remain, and never falls back to a shorter suffix; a match found only by prefix cutting counts half on top of its exact, prefix or typo factor; `matchedIn` is `[]` on a hit found by `near` alone; `branchFields` defaults to `branchTitles`.
+
+The text before this paragraph was the plan; where it says "none" or "the first implementation",
+read it as history.
+
+**Before 2026-11-28: none.** Specification only. Ready today:
 
 - the example model,
   [`examples/0009-search-index/model/`](../examples/0009-search-index/model/), lint-clean on

@@ -2,7 +2,8 @@
 
 - **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM); amended the
   same day: text sorts like a German phone book (section 4), and a text parameter is normalised to
-  NFC (section 2). **Not implemented**, see *Implementation status*
+  NFC (section 2). Implemented 2026-11-28 in all five generators,
+  see *Implementation status*
 - **Target:** a *convention* over the core `query` kind: its existing `parameters`, `constraints`
   and `result` fields. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -449,7 +450,23 @@ The full example model is
 
 ## Implementation status
 
-**None. Specification only.** Ready today:
+**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
+[`conformance/scenarios/directory.yaml`](../conformance/scenarios/directory.yaml) against
+`golden/directory.observations.json`, recorded by nimbus and checked by hand against this text. Each
+generator repo carries the example as `examples/directory/`. The 400 answer, now normative: `{ error: "INVALID_INPUT", message, details: { errorCode:
+"INVALID_PARAMETER" | "UNKNOWN_PARAMETER", query, parameter } }`, with the message texts in the
+golden.
+
+**Decided by the owner on 2026-11-28:** *Backwards compatibility* holds as written. **Every
+query** answers `{ items, total }`, with or without the annotation, and a one-row query with no
+match answers `{ items: [], total: 0 }`, not `404`. The first build had kept the bare answer for
+unannotated queries; the generators were changed after this decision, and the golden answers of
+`todo`, `orders`, `manufacturing`, `trials` and `users` were recorded again.
+
+The text before this paragraph was the plan; where it says "none" or "the first implementation",
+read it as history.
+
+**Before 2026-11-28: none.** Specification only. Ready today:
 
 - the example model,
   [`examples/0008-query-parameters/model/`](../examples/0008-query-parameters/model/), lint-clean
