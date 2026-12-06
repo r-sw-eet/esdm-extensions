@@ -160,8 +160,8 @@ regenerate), **not** through this endpoint.
 
 ### 4. `GET /_dev/events` — the raw event stream
 
-Returns `application/json`: an array of the **newest events first**, bounded (the reference
-implementations return at most 50). Each row:
+Returns `application/json`: an array of the **newest events first**, the newest 50
+at most. Each row:
 
 ```jsonc
 {
