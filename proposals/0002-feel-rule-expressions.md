@@ -196,8 +196,9 @@ helper**, not to bare operators, so the coercion lives in one place per target a
 there.
 
 **Division by zero.** A literal zero divisor is a validation error. At runtime a zero divisor
-yields FEEL's `null`, and the two contexts differ deliberately: in a predicate, `null` is false, so
-a guard refuses; in a 0005 mapping, `null` must **not** be written into a command field - the
+yields FEEL's `null`, and the two contexts differ deliberately: in a predicate, an order comparison
+with that `null` is `null` and counts as false, so a guard such as `total / count > 1` refuses (`!=` is
+true, see the [amendment of 2026-12-06](#amendment-2026-12-06-null-types-and-dates)); in a 0005 mapping, `null` must **not** be written into a command field - the
 reaction fails loudly and dispatches nothing.
 
 **Precision, and what actually goes wrong.** DMN specifies decimal arithmetic; all four reference
@@ -299,11 +300,21 @@ What an expression gives where the sections above left it open. The shared vecto
 - **Null goes through.** Arithmetic with a null operand, the minus of null, a function with a null
   argument, a path through null or to a field that is not there, and a quantifier over null are null.
   `sum` of a list with a null item is null; `count` counts the item.
-- **`x in [p, q]` is `x = p or x = q`.** It is false for an empty list. A literal `null` in the list asks
-  whether `x` is null.
-- **Two types.** `=` between two types is false; `!=`, `<`, `<=`, `>` and `>=` are null. Booleans have no
-  order, so `<`, `<=`, `>` and `>=` between two of them are null.
-- **`sum` adds in list order**, as 64-bit floating point numbers, without correcting the rounding.
+- **Equality with null answers true or false**, as in DMN. `null = null` is true, `null = 1` is false and
+  `null != 1` is true, for a literal, a field and a computed value alike. So `status != "sent"` is true
+  while `status` is null.
+- **An order with null is null:** `<`, `<=`, `>`, `>=`. `between` and a range are two of them joined with
+  `and`, so they are false when one half is false, else null. A null limit (`x in [a..b]`
+  with `a` null) is such a null operand. It does not mean "no limit".
+- **A zero divisor is null**, so the two rules above apply to it. With `count` 0, `total / count > 1` is
+  null and a guard refuses; `total / count != 1` is true and a guard passes. A rule that must refuse
+  then says so: `count != 0 and total / count != 1`.
+- **`x in [p, q]` is true when an item equals `x`, else false**, as in DMN, and never null. An item of another
+  type does not match, and a null `x` matches a null item only.
+- **Two types.** Every comparison between two types is null, `=` and `!=` as well, so it counts as false in a
+  guard. Booleans have no order, so `<`, `<=`, `>` and `>=` between two of them are null.
+- **`sum` adds in list order**, as 64-bit floating point numbers, without correcting the rounding. `sum` of
+  an empty list is 0.
 - **Dates.** `today()` is `YYYY-MM-DD`; `now()` is UTC with milliseconds and `Z`. A day that does not
   exist (`2026-02-30`) is null at run time and refused as a literal. A date plus or minus a duration
   stays a date; a date-time keeps its time of day and is UTC with milliseconds and `Z`. Durations are
@@ -312,6 +323,17 @@ What an expression gives where the sections above left it open. The shared vecto
   asks both for each `x`. Parentheses around the quantifier end it.
 - **Small letters only** for keywords, literals and function names: `NOT(p)` does not parse, and `True` is
   an unknown field.
+
+### Where this differs from DMN on purpose
+
+| Here                                                          | DMN                                                            |
+|---------------------------------------------------------------|----------------------------------------------------------------|
+| `sum([])` is 0, the total of nothing                          | null                                                           |
+| Durations may be in weeks (`P2W`), and not in months or years | days and times, or years and months; no weeks                  |
+| A date is a text (`2026-01-01`), so it compares with a text   | dates are types of their own; a date and a text do not compare |
+| Numbers are 64-bit floating point                             | decimal numbers                                                |
+
+Beyond this table the subset is smaller than FEEL: what it does not know is refused before generation.
 
 ## Validation — two layers, both before codegen
 

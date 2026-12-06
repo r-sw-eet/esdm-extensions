@@ -11,8 +11,9 @@ First tracked version. Earlier rounds were kept as a working file next to the ge
 
 - **Round 7, behaviours that had no rule:** R7-1 to R7-14 (lifecycle verbs, FEEL and dates, values, search, deleted and
   old rows, halts, start of an app, external systems, compose file, CLI, one hash chain and
-  `ops verify` for the PostgreSQL stores); R7-15 to R7-18 (null, types, sums, date-times and keywords in FEEL; a timer set
-  again with a null date; a parameter compared with a literal and the order of booleans in list queries; 50 events on
+  `ops verify` for the PostgreSQL stores); R7-15 to R7-18 (null, types, sums, date-times and keywords in FEEL, where `=` and `!=` with null and
+  between two types follow DMN; a timer set
+  again with a null date; a parameter compared with a literal, the order of booleans and rows with a null field in list queries; 50 events on
   `/_dev/events`).
 - **Round 6, process-manager writes:** R6-1 a step commit is one guarded update and the outbox only grows; R6-2 the
   guard details (live instance, timer arming, a record without a stored position, 16 commit races then transient, insert shape, legacy `halted: false`);

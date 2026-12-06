@@ -177,6 +177,10 @@ It may contain:
 Nothing else: no functions, no arithmetic, no paths deeper than `row.<field>`. A row is in the
 result when every applied constraint is `true` for it.
 
+An optional field that is absent or null in a row is null, and the rules of
+[0002](0002-feel-rule-expressions.md) apply. `row.seats != seats` keeps such a row, `row.seats = seats` does not.
+`row.seats < seats` is null, and so is `not(row.seats < seats)`, so neither keeps it.
+
 **An absent parameter skips its constraint.** A constraint is applied only when every parameter it
 names is present in the request. A parameter with a JSON Schema `default` is always present.
 
