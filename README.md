@@ -124,9 +124,10 @@ everything here is target-agnostic.
 
 The generators: [esdm-2-symfony](https://github.com/r-sw-eet/esdm-2-symfony) (PHP · Symfony),
 [esdm-2-nimbus](https://github.com/r-sw-eet/esdm-2-nimbus) (TypeScript · Nimbus),
-[esdm-2-python](https://github.com/r-sw-eet/esdm-2-python) (Python · Django) and
-[esdm-2-opencqrs](https://github.com/r-sw-eet/esdm-2-opencqrs) (Java · Spring Boot + OpenCQRS),
-each with a PostgreSQL or EventSourcingDB + MongoDB event-store target - four generators, eight
+[esdm-2-python](https://github.com/r-sw-eet/esdm-2-python) (Python · Django),
+[esdm-2-opencqrs](https://github.com/r-sw-eet/esdm-2-opencqrs) (Java · Spring Boot + OpenCQRS) and
+[esdm-2-rust](https://github.com/r-sw-eet/esdm-2-rust) (Rust · axum),
+each with a PostgreSQL or EventSourcingDB + MongoDB event-store target - five generators, ten
 targets, one conformance suite.
 
 ## Status & discussion
