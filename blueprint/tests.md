@@ -198,7 +198,7 @@ Names in capitals inside the entries stand for these values.
 **`V.feel-product-sample`** (0002, vector, core)
 
 - Given: `vectors/feel-product.json`, read from this folder or a byte-equal copy, with its `data`
-- When: the 238 results of `data.sample` are asked: every expression at least once, through every path that compiles FEEL in the generator
+- When: the 253 results of `data.sample` are asked: every expression at least once, through every path that compiles FEEL in the generator
 - Then: as in V.feel-product
 - Old code: a change in an operator, in null or in the precedence
 
@@ -211,7 +211,7 @@ Names in capitals inside the entries stand for these values.
 
 **`R7-15.open-ends-hold-in-every-path`** (R7-15, unit, core)
 
-- Given: the cases null-plus, count-of-null, text-not-equal-number, false-before-true, date-time-plus-days, date-stays-a-date, sum-of-three-tenths and capital-not of `vectors/feel.json`
+- Given: the cases null-plus, count-of-null, null-not-equals-number, null-equals-null-field, text-not-equal-number, false-before-true, date-time-plus-days, date-stays-a-date, sum-of-three-tenths and capital-not of `vectors/feel.json`
 - When: each runs through every place of the generator that compiles FEEL and allows the form: guard, mapping, invariant, reaction rule and end of a process manager
 - Then: each place gives the `expect` of the case. Where it can only answer true or false, null is false
 - Old code: a process manager gave a date-time where a guard gave a date
@@ -960,14 +960,14 @@ Names in capitals inside the entries stand for these values.
 **`V.list-product`** (0008, vector, full)
 
 - Given: `vectors/list-product.json`, read from this folder or a byte-equal copy; `data.rows` are in the read store of the app of `data.models`
-- When: every filter is asked with every sort order of `data.orders` and every page of `data.pages`: 3240 requests
+- When: every filter is asked with every sort order of `data.orders` and every page of `data.pages`: 3840 requests
 - Then: every answer has the total and the ids of the page in order that follow from `expect` and `data`
-- Old code: a combination of filter, sort order and page that no test named
+- Old code: a combination of filter, sort order and page that no test named; an optional field that is absent or null in a row
 
 **`V.list-product-sample`** (0008, vector, core)
 
 - Given: `vectors/list-product.json`, read from this folder or a byte-equal copy; `data.rows` are in the read store of the app of `data.models`
-- When: the 60 requests of `data.sample` are asked: every filter at least once, and every pair of sort order and page
+- When: the 64 requests of `data.sample` are asked: every filter at least once, and every pair of sort order and page
 - Then: as in V.list-product
 - Old code: a change in a comparison, in `and`, `or` and `not`, in sorting or in paging
 

@@ -202,8 +202,8 @@ FEEL error classes (a generator maps its own error to the class in its runner):
 | `FEEL_DURATION` | a duration in months or years, or of a field |
 | `FEEL_DATE` | a `date()` of a literal day that does not exist |
 
-A null result of a predicate is false there (0002), so a case whose whole expression is a comparison or `not(...)` with a
-null operand expects `false`.
+A null result of a predicate is false there (0002), so a case whose whole expression is a predicate that gives null expects
+`false`: an order with a null operand, a comparison between two types, and the `not(...)` of either.
 
 ## The runner
 
