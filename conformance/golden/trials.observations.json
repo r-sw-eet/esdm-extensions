@@ -1,0 +1,159 @@
+{
+  "steps": [
+    {
+      "step": "start-a",
+      "endpoint": "POST billing/start-trial",
+      "status": 200,
+      "body": {
+        "id": "\u00abA\u00bb"
+      }
+    },
+    {
+      "step": "start-b",
+      "endpoint": "POST billing/start-trial",
+      "status": 200,
+      "body": {
+        "id": "\u00abB\u00bb"
+      }
+    },
+    {
+      "step": "start-c",
+      "endpoint": "POST billing/start-trial",
+      "status": 200,
+      "body": {
+        "id": "\u00abC\u00bb"
+      }
+    },
+    {
+      "step": "subscribe-b",
+      "endpoint": "POST billing/subscribe",
+      "status": 200,
+      "body": {
+        "id": "\u00abB\u00bb"
+      }
+    },
+    {
+      "step": "wait-for-move",
+      "endpoint": "GET billing/list-free-plan-moves",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "move-a-again",
+      "endpoint": "POST billing/move-to-free-plan",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "move-to-free-plan is not allowed while \"free\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "move-to-free-plan"
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "list-accounts",
+      "endpoint": "GET billing/list-accounts",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "plan": "free"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "plan": "pro"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "plan": "free"
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "list-free-plan-moves",
+      "endpoint": "GET billing/list-free-plan-moves",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "moved-to-free-plan",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "plan": "free"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abB\u00bb",
+          "event": "subscribed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abB\u00bb",
+            "plan": "pro"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "trial-started",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "paid": false,
+            "plan": "free"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abB\u00bb",
+          "event": "trial-started",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abB\u00bb",
+            "paid": true,
+            "plan": "pro"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "trial-started",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "paid": true,
+            "plan": "pro"
+          }
+        }
+      ]
+    }
+  ]
+}

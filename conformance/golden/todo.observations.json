@@ -65,6 +65,19 @@
           "command": "rename-task"
         }
       }
+    },
+    {
+      "step": "rename-malformed",
+      "endpoint": "POST tasks/rename-task",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "rename-task is not allowed while \"undefined\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "rename-task"
+        }
+      }
     }
   ],
   "checkpoints": [
@@ -72,47 +85,54 @@
       "checkpoint": "list-tasks",
       "endpoint": "GET tasks/list-tasks",
       "status": 200,
-      "body": [
-        {
-          "id": "\u00abT1\u00bb",
-          "title": "Ship the C4 conformance harness",
-          "completed": true
-        }
-      ]
+      "body": {
+        "items": [
+          {
+            "id": "\u00abT1\u00bb",
+            "title": "Ship the C4 conformance harness",
+            "completed": true
+          }
+        ],
+        "total": 1
+      }
     },
     {
       "checkpoint": "get-t1",
       "endpoint": "GET tasks/get-task?id=$T1",
       "status": 200,
       "body": {
-        "id": "\u00abT1\u00bb",
-        "title": "Ship the C4 conformance harness",
-        "completed": true
+        "items": [
+          {
+            "id": "\u00abT1\u00bb",
+            "title": "Ship the C4 conformance harness",
+            "completed": true
+          }
+        ],
+        "total": 1
       }
     },
     {
       "checkpoint": "get-t2",
       "endpoint": "GET tasks/get-task?id=$T2",
-      "status": 404,
+      "status": 200,
       "body": {
-        "error": "NOT_FOUND",
-        "message": "Tasks not found",
-        "details": {
-          "errorCode": "TASKS_NOT_FOUND",
-          "reason": "Could not find Tasks matching the given filter"
-        }
+        "items": [],
+        "total": 0
       }
     },
     {
       "checkpoint": "list-deleted",
       "endpoint": "GET tasks/list-deleted-tasks",
       "status": 200,
-      "body": [
-        {
-          "id": "\u00abT2\u00bb",
-          "title": "Register divergences"
-        }
-      ]
+      "body": {
+        "items": [
+          {
+            "id": "\u00abT2\u00bb",
+            "title": "Register divergences"
+          }
+        ],
+        "total": 1
+      }
     },
     {
       "checkpoint": "events",

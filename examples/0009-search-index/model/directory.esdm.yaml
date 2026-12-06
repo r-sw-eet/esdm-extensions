@@ -197,7 +197,9 @@ result:
     type: object
 ---
 # Proposal 0009 settings: the same companies, searched with other rules. A prefix needs 4 letters,
-# a typo is allowed from 4 letters (two from 8), and no word keeps a second spelling.
+# a typo is allowed from 4 letters (two from 8), no word keeps a second spelling, and the
+# synonym and stemming settings are on: werkzeugmaschinen also matches the listed partners,
+# and both sides are lightly stemmed before matching.
 apiVersion: schema.esdm.io/core/v1
 kind: read-model
 name: companies-tuned
@@ -207,6 +209,9 @@ metadata:
     esdm-extensions.io/search-prefix: "4"
     esdm-extensions.io/search-typos: "4, 8"
     esdm-extensions.io/search-second-spelling: "off"
+    esdm-extensions.io/search-synonyms: "zerspanung = fraesen, drehen"
+    esdm-extensions.io/search-stemming: "light"
+    esdm-extensions.io/search-prefixes: "branches"
 scope:
   domain: directory
   boundedContext: listing

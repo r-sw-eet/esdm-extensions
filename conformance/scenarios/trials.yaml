@@ -3,7 +3,7 @@
 # No golden yet: the first implementation records golden/trials.observations.json.
 app: trials
 model: esdm-extensions/examples/0006-process-manager/model
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
 
 steps:
   - name: start-a

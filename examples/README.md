@@ -90,7 +90,10 @@ model `companies` is `paradigm: search-index` and names its search fields with w
 `find-companies` takes the words in `q`, the point in `near`, sorts by `relevance,name`, `name`,
 `-listedOn` or `distance`, and counts the companies per `district` and `branchCodes`. A second
 read model, `companies-tuned`, sets other rules (`search-prefix: "4"`, `search-typos: "4, 8"`,
-`search-second-spelling: "off"`), so the scenario proves that a generator reads the settings. The
+`search-second-spelling: "off"`, `search-synonyms: "zerspanung = fraesen, drehen"`,
+`search-stemming: "light"`, `search-prefixes: "branches"`), so the scenario proves that a
+generator reads the settings: a synonym match, a plural that stems onto a stored singular, and
+a prefixed query word that cuts onto a branch word at half weight (and one that does not). The
 conformance scenario [`search.yaml`](../conformance/scenarios/search.yaml) lists five companies,
 renames one, then searches with folded words, second spellings (`fur` finds `für`), prefixes,
 typos, facets, distances and four refused requests. The model lints with zero findings on `esdm`

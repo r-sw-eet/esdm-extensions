@@ -7,13 +7,17 @@
 app: external-systems
 model: esdm-extensions/examples/0010-external-systems/model
 wiring: esdm-extensions/examples/0010-external-systems/external-systems
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
 
 steps:
   - name: list-company
     post: listing/list-company
     body: { id: "com-1", name: "Acme Fräsen", email: "welcome@acme.test" }
     capture: C
+  # 1002 section 4: a create on a subject that already has events answers 409 SUBJECT_NOT_PRISTINE.
+  - name: list-company-again
+    post: listing/list-company
+    body: { id: "com-1", name: "Acme Fräsen", email: "welcome@acme.test" }
 
 # Checkpoints are read after the write sequence converges. The webhook posts are made by the
 # harness with the same HMAC the generated route checks (secret: c4-webhook-secret).

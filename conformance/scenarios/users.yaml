@@ -3,7 +3,7 @@
 # No golden yet: the first implementation records golden/users.observations.json.
 app: users
 model: esdm-extensions/examples/0007-dynamic-consistency-boundary/model
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
 
 steps:
   - name: register-ada

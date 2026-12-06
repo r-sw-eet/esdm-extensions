@@ -6,7 +6,7 @@
 # never tie, and no distance lies near a half meter.
 app: search
 model: esdm-extensions/examples/0009-search-index/model
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
 
 steps:
   - name: list-acme
@@ -73,6 +73,18 @@ checkpoints:
     get: listing/find-companies-tuned?q=dron
   - name: tuned-no-second-spelling
     get: listing/find-companies-tuned?q=fur
+  # Synonyms: zerspanung also matches fraesen and drehen, exactly, both directions.
+  - name: tuned-synonym-exact
+    get: listing/find-companies-tuned?q=zerspanung
+  # Stemming: werkzeugen cuts to the stem werkzeug, so the plural finds the singular row.
+  - name: tuned-stemming
+    get: listing/find-companies-tuned?q=werkzeugen
+  # Prefix cutting: no row stores bewerkzeugen, but werkzeug is a word of the branch titles, so
+  # the cut matches at half weight. gebaeude finds nothing: baeude is no branch word.
+  - name: tuned-prefix-cut
+    get: listing/find-companies-tuned?q=bewerkzeugen
+  - name: tuned-prefix-no-cut
+    get: listing/find-companies-tuned?q=gebaeude
   - name: exact-before-prefix
     get: listing/find-companies?q=werkzeug
   - name: one-typo-swapped-letters

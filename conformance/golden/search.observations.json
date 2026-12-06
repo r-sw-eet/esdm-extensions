@@ -1,0 +1,1834 @@
+{
+  "steps": [
+    {
+      "step": "list-acme",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abA\u00bb"
+      }
+    },
+    {
+      "step": "list-bergmann",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abB\u00bb"
+      }
+    },
+    {
+      "step": "list-cramer",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abC\u00bb"
+      }
+    },
+    {
+      "step": "list-dorn",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abD\u00bb"
+      }
+    },
+    {
+      "step": "list-oehler",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abE\u00bb"
+      }
+    },
+    {
+      "step": "rename-cramer",
+      "endpoint": "POST listing/rename-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abC\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "no-words",
+      "endpoint": "GET listing/find-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Gie\u00dferei",
+            "city": "Olda",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau",
+            "lat": 51.0289,
+            "lng": -12.1486,
+            "listedOn": "2026-05-10"
+          },
+          {
+            "id": "\u00abD\u00bb",
+            "slug": "dorn",
+            "name": "Dorn Blech",
+            "city": "Mesbrink",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.11"
+            ],
+            "branchTitles": [
+              "Herstellung von Metallkonstruktionen"
+            ],
+            "description": "Blechbearbeitung und Laserschneiden",
+            "lat": 51.35,
+            "lng": -11.7167,
+            "listedOn": "2026-06-20"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "listedOn": "2026-02-14"
+          }
+        ],
+        "total": 5,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 2
+            },
+            {
+              "value": "HTQ",
+              "count": 1
+            },
+            {
+              "value": "OQ",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "28.41",
+              "count": 2
+            },
+            {
+              "value": "24.10",
+              "count": 1
+            },
+            {
+              "value": "24.51",
+              "count": 1
+            },
+            {
+              "value": "25.11",
+              "count": 1
+            },
+            {
+              "value": "25.73",
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "folded-word",
+      "endpoint": "GET listing/find-companies?q=fraesen",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "listedOn": "2026-02-14"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.10",
+              "count": 1
+            },
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          },
+          {
+            "matchedIn": [
+              "description"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "word-with-umlaut",
+      "endpoint": "GET listing/find-companies?q=Fr%C3%A4sen",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "listedOn": "2026-02-14"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.10",
+              "count": 1
+            },
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          },
+          {
+            "matchedIn": [
+              "description"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "word-with-sharp-s",
+      "endpoint": "GET listing/find-companies?q=Gie%C3%9Ferei",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Gie\u00dferei",
+            "city": "Olda",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau",
+            "lat": 51.0289,
+            "lng": -12.1486,
+            "listedOn": "2026-05-10"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "district": [
+            {
+              "value": "OQ",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.51",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "decomposed-umlaut",
+      "endpoint": "GET listing/find-companies?q=Fra%CC%88sen",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "listedOn": "2026-02-14"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.10",
+              "count": 1
+            },
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          },
+          {
+            "matchedIn": [
+              "description"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "second-spelling-short-word",
+      "endpoint": "GET listing/find-companies?q=fur",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Gie\u00dferei",
+            "city": "Olda",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau",
+            "lat": 51.0289,
+            "lng": -12.1486,
+            "listedOn": "2026-05-10"
+          }
+        ],
+        "total": 3,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 2
+            },
+            {
+              "value": "OQ",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "28.41",
+              "count": 2
+            },
+            {
+              "value": "24.51",
+              "count": 1
+            },
+            {
+              "value": "25.73",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "branchTitles"
+            ]
+          },
+          {
+            "matchedIn": [
+              "branchTitles"
+            ]
+          },
+          {
+            "matchedIn": [
+              "description"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "second-spelling-long-word",
+      "endpoint": "GET listing/find-companies?q=frasen",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "listedOn": "2026-02-14"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.10",
+              "count": 1
+            },
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          },
+          {
+            "matchedIn": [
+              "description"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "prefix",
+      "endpoint": "GET listing/find-companies?q=gies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Gie\u00dferei",
+            "city": "Olda",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau",
+            "lat": 51.0289,
+            "lng": -12.1486,
+            "listedOn": "2026-05-10"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "district": [
+            {
+              "value": "OQ",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.51",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "too-short-for-a-prefix",
+      "endpoint": "GET listing/find-companies?q=gi",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "facets": {
+          "district": [],
+          "branchCodes": []
+        },
+        "hits": []
+      }
+    },
+    {
+      "checkpoint": "too-short-for-a-typo",
+      "endpoint": "GET listing/find-companies?q=dron",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "facets": {
+          "district": [],
+          "branchCodes": []
+        },
+        "hits": []
+      }
+    },
+    {
+      "checkpoint": "tuned-prefix-needs-four-letters",
+      "endpoint": "GET listing/find-companies-tuned?q=sta",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "hits": []
+      }
+    },
+    {
+      "checkpoint": "tuned-prefix-with-four-letters",
+      "endpoint": "GET listing/find-companies-tuned?q=gies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abB\u00bb",
+            "name": "Bergmann Gie\u00dferei",
+            "city": "Olda",
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau"
+          }
+        ],
+        "total": 1,
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "tuned-typo-from-four-letters",
+      "endpoint": "GET listing/find-companies-tuned?q=dron",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abD\u00bb",
+            "name": "Dorn Blech",
+            "city": "Mesbrink",
+            "branchTitles": [
+              "Herstellung von Metallkonstruktionen"
+            ],
+            "description": "Blechbearbeitung und Laserschneiden"
+          }
+        ],
+        "total": 1,
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "tuned-no-second-spelling",
+      "endpoint": "GET listing/find-companies-tuned?q=fur",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "hits": []
+      }
+    },
+    {
+      "checkpoint": "tuned-synonym-exact",
+      "endpoint": "GET listing/find-companies-tuned?q=zerspanung",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen"
+          }
+        ],
+        "total": 2,
+        "hits": [
+          {
+            "matchedIn": [
+              "name",
+              "description"
+            ]
+          },
+          {
+            "matchedIn": [
+              "description"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "tuned-stemming",
+      "endpoint": "GET listing/find-companies-tuned?q=werkzeugen",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC\u00bb",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung"
+          }
+        ],
+        "total": 2,
+        "hits": [
+          {
+            "matchedIn": [
+              "name",
+              "branchTitles"
+            ]
+          },
+          {
+            "matchedIn": [
+              "branchTitles"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "tuned-prefix-cut",
+      "endpoint": "GET listing/find-companies-tuned?q=bewerkzeugen",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC\u00bb",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung"
+          }
+        ],
+        "total": 2,
+        "hits": [
+          {
+            "matchedIn": [
+              "name",
+              "branchTitles"
+            ]
+          },
+          {
+            "matchedIn": [
+              "branchTitles"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "tuned-prefix-no-cut",
+      "endpoint": "GET listing/find-companies-tuned?q=gebaeude",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "hits": []
+      }
+    },
+    {
+      "checkpoint": "exact-before-prefix",
+      "endpoint": "GET listing/find-companies?q=werkzeug",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 2
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "28.41",
+              "count": 2
+            },
+            {
+              "value": "25.73",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name",
+              "branchTitles"
+            ]
+          },
+          {
+            "matchedIn": [
+              "branchTitles"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "one-typo-swapped-letters",
+      "endpoint": "GET listing/find-companies?q=Werkzueg",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "25.73",
+              "count": 1
+            },
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "two-typos-long-word",
+      "endpoint": "GET listing/find-companies?q=giesserai",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Gie\u00dferei",
+            "city": "Olda",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau",
+            "lat": 51.0289,
+            "lng": -12.1486,
+            "listedOn": "2026-05-10"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "district": [
+            {
+              "value": "OQ",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.51",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "every-word-must-match",
+      "endpoint": "GET listing/find-companies?q=fr%C3%A4sen%20l%C3%BCdenbracht",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name",
+              "city"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "old-name-after-rename",
+      "endpoint": "GET listing/find-companies?q=cramer",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "facets": {
+          "district": [],
+          "branchCodes": []
+        },
+        "hits": []
+      }
+    },
+    {
+      "checkpoint": "new-name-after-rename",
+      "endpoint": "GET listing/find-companies?q=altrup",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "25.73",
+              "count": 1
+            },
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name",
+              "city"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "prefix-in-three-fields",
+      "endpoint": "GET listing/find-companies?q=sta",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "listedOn": "2026-02-14"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "24.10",
+              "count": 1
+            },
+            {
+              "value": "25.73",
+              "count": 1
+            },
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name",
+              "branchTitles",
+              "description"
+            ]
+          },
+          {
+            "matchedIn": [
+              "description"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "plain-text-not-a-pattern",
+      "endpoint": "GET listing/find-companies?q=C%2B%2B",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "facets": {
+          "district": [],
+          "branchCodes": []
+        },
+        "hits": []
+      }
+    },
+    {
+      "checkpoint": "text-without-words",
+      "endpoint": "GET listing/find-companies?q=%2B%2B",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "facets": {
+          "district": [],
+          "branchCodes": []
+        }
+      }
+    },
+    {
+      "checkpoint": "facets-ignore-their-own-filter",
+      "endpoint": "GET listing/find-companies?q=fraesen&districts=ML",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "28.41",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "name"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "nearest-first",
+      "endpoint": "GET listing/find-companies?sort=distance&near=51.2195,-12.3727",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Gie\u00dferei",
+            "city": "Olda",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau",
+            "lat": 51.0289,
+            "lng": -12.1486,
+            "listedOn": "2026-05-10"
+          },
+          {
+            "id": "\u00abD\u00bb",
+            "slug": "dorn",
+            "name": "Dorn Blech",
+            "city": "Mesbrink",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.11"
+            ],
+            "branchTitles": [
+              "Herstellung von Metallkonstruktionen"
+            ],
+            "description": "Blechbearbeitung und Laserschneiden",
+            "lat": 51.35,
+            "lng": -11.7167,
+            "listedOn": "2026-06-20"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "city": "Soret",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "listedOn": "2026-02-14"
+          }
+        ],
+        "total": 5,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 2
+            },
+            {
+              "value": "HTQ",
+              "count": 1
+            },
+            {
+              "value": "OQ",
+              "count": 1
+            },
+            {
+              "value": "SP",
+              "count": 1
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "28.41",
+              "count": 2
+            },
+            {
+              "value": "24.10",
+              "count": 1
+            },
+            {
+              "value": "24.51",
+              "count": 1
+            },
+            {
+              "value": "25.11",
+              "count": 1
+            },
+            {
+              "value": "25.73",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [],
+            "distance": 0
+          },
+          {
+            "matchedIn": [],
+            "distance": 9355
+          },
+          {
+            "matchedIn": [],
+            "distance": 26340
+          },
+          {
+            "matchedIn": [],
+            "distance": 47875
+          },
+          {
+            "matchedIn": [],
+            "distance": 51442
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "words-then-nearest",
+      "endpoint": "GET listing/find-companies?q=werkzeug&sort=distance&near=51.0289,-12.1486",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "city": "L\u00fcdenbracht",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "city": "Altrup",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "listedOn": "2026-04-02"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "district": [
+            {
+              "value": "ML",
+              "count": 2
+            }
+          ],
+          "branchCodes": [
+            {
+              "value": "28.41",
+              "count": 2
+            },
+            {
+              "value": "25.73",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "branchTitles"
+            ],
+            "distance": 26340
+          },
+          {
+            "matchedIn": [
+              "name",
+              "branchTitles"
+            ],
+            "distance": 32464
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "distance-without-near",
+      "endpoint": "GET listing/find-companies?sort=distance",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "sort by distance needs near",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "find-companies",
+          "parameter": "near"
+        }
+      }
+    },
+    {
+      "checkpoint": "near-not-a-point",
+      "endpoint": "GET listing/find-companies?sort=distance&near=north",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "near must be a point <lat>,<lng>",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "find-companies",
+          "parameter": "near"
+        }
+      }
+    },
+    {
+      "checkpoint": "near-off-the-map",
+      "endpoint": "GET listing/find-companies?sort=distance&near=91,7",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "near must lie within latitude -90 to 90 and longitude -180 to 180",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "find-companies",
+          "parameter": "near"
+        }
+      }
+    },
+    {
+      "checkpoint": "q-above-max-length",
+      "endpoint": "GET listing/find-companies?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "q must be at most 120 characters",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "find-companies",
+          "parameter": "q"
+        }
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "renamed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "name": "Altrup Werkzeug"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abE\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abE\u00bb",
+            "lat": 51.5711,
+            "lng": -11.8908,
+            "city": "Soret",
+            "name": "\u00d6hler Stahl",
+            "slug": "oehler",
+            "district": "SP",
+            "listedOn": "2026-02-14",
+            "branchCodes": [
+              "24.10"
+            ],
+            "description": "Stahlhandel und Zuschnitt, auch Fr\u00e4sen",
+            "branchTitles": [
+              "Erzeugung von Roheisen, Stahl und Ferrolegierungen"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abD\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abD\u00bb",
+            "lat": 51.35,
+            "lng": -11.7167,
+            "city": "Mesbrink",
+            "name": "Dorn Blech",
+            "slug": "dorn",
+            "district": "HTQ",
+            "listedOn": "2026-06-20",
+            "branchCodes": [
+              "25.11"
+            ],
+            "description": "Blechbearbeitung und Laserschneiden",
+            "branchTitles": [
+              "Herstellung von Metallkonstruktionen"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "lat": 51.2986,
+            "lng": -12.3269,
+            "city": "Altrup",
+            "name": "Cramer Werkzeug",
+            "slug": "cramer",
+            "district": "ML",
+            "listedOn": "2026-04-02",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "description": "Stanzwerkzeuge und Vorrichtungen",
+            "branchTitles": [
+              "Herstellung von Werkzeugen",
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abB\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abB\u00bb",
+            "lat": 51.0289,
+            "lng": -12.1486,
+            "city": "Olda",
+            "name": "Bergmann Gie\u00dferei",
+            "slug": "bergmann",
+            "district": "OQ",
+            "listedOn": "2026-05-10",
+            "branchCodes": [
+              "24.51"
+            ],
+            "description": "Grauguss und Sph\u00e4roguss f\u00fcr den Maschinenbau",
+            "branchTitles": [
+              "Eisengie\u00dfereien"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "lat": 51.2195,
+            "lng": -12.3727,
+            "city": "L\u00fcdenbracht",
+            "name": "Acme Fr\u00e4sen",
+            "slug": "acme",
+            "district": "ML",
+            "listedOn": "2026-03-01",
+            "branchCodes": [
+              "28.41"
+            ],
+            "description": "Simultanfr\u00e4sen und Drehen nach Zeichnung",
+            "branchTitles": [
+              "Herstellung von Werkzeugmaschinen f\u00fcr die Metallbearbeitung"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

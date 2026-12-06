@@ -2,7 +2,7 @@
 # First target in `targets` is the reference oracle; all others diff against it.
 app: todo
 model: esdm-2-symfony/examples/todo/model
-targets: [symfony, symfony-esdb, nimbus, nimbus-postgres, python, python-esdb, opencqrs, opencqrs-postgres]
+targets: [symfony, symfony-esdb, nimbus, nimbus-postgres, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
 
 # Steps run in order against every stack. `capture` stores the response `id`
 # under a placeholder; later `$NAME` references resolve to the captured value
@@ -33,6 +33,11 @@ steps:
   - name: rename-unknown
     post: tasks/rename-task
     body: { id: "00000000-0000-0000-0000-000000000000", title: "nobody home" }
+  # Malformed-id probe: characters EventSourcingDB refuses in a subject (`$` is followed by a dot,
+  # so no capture placeholder matches). No such aggregate exists: answered as an unknown id.
+  - name: rename-malformed
+    post: tasks/rename-task
+    body: { id: "bad$.~:@ü", title: "nobody home either" }
 
 # Checkpoints are read after the write sequence converges (polled until stable).
 checkpoints:

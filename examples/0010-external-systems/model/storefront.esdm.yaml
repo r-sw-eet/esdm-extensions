@@ -87,9 +87,10 @@ data:
     amount: { type: integer }
   required: [id, amount]
 publishes: [settled]
+# The webhook is the first word about a payment, so settling starts its stream.
 metadata:
   annotations:
-    esdm-extensions.io/lifecycle: mutate
+    esdm-extensions.io/lifecycle: create
 ---
 apiVersion: schema.esdm.io/core/v1
 kind: aggregate

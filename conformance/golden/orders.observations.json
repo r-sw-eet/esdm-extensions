@@ -106,33 +106,41 @@
       "checkpoint": "list-orders",
       "endpoint": "GET orders/list-orders",
       "status": 200,
-      "body": [
-        {
-          "id": "\u00abO1\u00bb",
-          "customerName": "Ada Lovelace",
-          "total": 100,
-          "paidAmount": 40,
-          "status": "cancelled"
-        },
-        {
-          "id": "\u00abO2\u00bb",
-          "customerName": "Grace Hopper",
-          "total": 250,
-          "paidAmount": 250,
-          "status": "shipped"
-        }
-      ]
+      "body": {
+        "items": [
+          {
+            "id": "\u00abO1\u00bb",
+            "customerName": "Ada Lovelace",
+            "total": 100,
+            "paidAmount": 40,
+            "status": "cancelled"
+          },
+          {
+            "id": "\u00abO2\u00bb",
+            "customerName": "Grace Hopper",
+            "total": 250,
+            "paidAmount": 250,
+            "status": "shipped"
+          }
+        ],
+        "total": 2
+      }
     },
     {
       "checkpoint": "get-o1",
       "endpoint": "GET orders/get-order?id=$O1",
       "status": 200,
       "body": {
-        "id": "\u00abO1\u00bb",
-        "customerName": "Ada Lovelace",
-        "total": 100,
-        "paidAmount": 40,
-        "status": "cancelled"
+        "items": [
+          {
+            "id": "\u00abO1\u00bb",
+            "customerName": "Ada Lovelace",
+            "total": 100,
+            "paidAmount": 40,
+            "status": "cancelled"
+          }
+        ],
+        "total": 1
       }
     },
     {
@@ -140,11 +148,16 @@
       "endpoint": "GET orders/get-order?id=$O2",
       "status": 200,
       "body": {
-        "id": "\u00abO2\u00bb",
-        "customerName": "Grace Hopper",
-        "total": 250,
-        "paidAmount": 250,
-        "status": "shipped"
+        "items": [
+          {
+            "id": "\u00abO2\u00bb",
+            "customerName": "Grace Hopper",
+            "total": 250,
+            "paidAmount": 250,
+            "status": "shipped"
+          }
+        ],
+        "total": 1
       }
     },
     {
@@ -169,8 +182,8 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abO2\u00bb",
-            "paidAmount": 250,
-            "status": "paid"
+            "status": "paid",
+            "paidAmount": 250
           }
         },
         {
@@ -180,9 +193,9 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abO2\u00bb",
-            "customerName": "Grace Hopper",
             "total": 250,
-            "status": "placed"
+            "status": "placed",
+            "customerName": "Grace Hopper"
           }
         },
         {
@@ -202,8 +215,8 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abO1\u00bb",
-            "paidAmount": 40,
-            "status": "paid"
+            "status": "paid",
+            "paidAmount": 40
           }
         },
         {
@@ -213,9 +226,9 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abO1\u00bb",
-            "customerName": "Ada Lovelace",
             "total": 100,
-            "status": "placed"
+            "status": "placed",
+            "customerName": "Ada Lovelace"
           }
         }
       ]

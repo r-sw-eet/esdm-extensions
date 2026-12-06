@@ -5,7 +5,7 @@
 # Mueller and Müller share a sort copy (0008 §4); their texts still differ, so their bytes decide.
 app: directory
 model: esdm-extensions/examples/0008-query-parameters/model
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
 
 steps:
   - name: list-acme
@@ -54,6 +54,11 @@ steps:
   - name: rename-cramer
     post: listing/rename-company
     body: { id: "$C", name: "Altrup Werkzeug" }
+  # Unknown-aggregate probe on a command no state machine guards: a well-formed id without events
+  # is refused like an illegal transition from "undefined", not a 404. Stores nothing.
+  - name: rename-unknown-company
+    post: listing/rename-company
+    body: { id: "00000000-0000-0000-0000-000000000000", name: "Nobody GmbH" }
 
 # Checkpoints are read after the write sequence converges (polled until stable). `items` keep their
 # order when the query declares `sort`; otherwise they are compared as a set, like list bodies.

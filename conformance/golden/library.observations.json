@@ -1,0 +1,3399 @@
+{
+  "steps": [
+    {
+      "step": "register-jana",
+      "endpoint": "POST members/register-reader",
+      "status": 200,
+      "body": {
+        "id": "\u00abR1\u00bb"
+      }
+    },
+    {
+      "step": "register-jana-twice",
+      "endpoint": "POST members/register-reader",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "register-reader breaks one-current-reader of one-card-per-email",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "register-reader",
+          "boundary": "one-card-per-email",
+          "invariant": "one-current-reader"
+        }
+      }
+    },
+    {
+      "step": "register-ben",
+      "endpoint": "POST members/register-reader",
+      "status": 200,
+      "body": {
+        "id": "\u00abR2\u00bb"
+      }
+    },
+    {
+      "step": "issue-card-jana",
+      "endpoint": "POST members/issue-card",
+      "status": 200,
+      "body": {
+        "id": "\u00abR1\u00bb"
+      }
+    },
+    {
+      "step": "issue-card-ben",
+      "endpoint": "POST members/issue-card",
+      "status": 200,
+      "body": {
+        "id": "\u00abR2\u00bb"
+      }
+    },
+    {
+      "step": "catalog-vermessung",
+      "endpoint": "POST cataloging/catalog-title",
+      "status": 200,
+      "body": {
+        "id": "\u00abT1\u00bb"
+      }
+    },
+    {
+      "step": "wait-copy-vermessung",
+      "endpoint": "GET circulation/search-catalog?q=vermessung",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "available"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Roman",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "catalog-tschick",
+      "endpoint": "POST cataloging/catalog-title",
+      "status": 200,
+      "body": {
+        "id": "\u00abT2\u00bb"
+      }
+    },
+    {
+      "step": "wait-copy-tschick",
+      "endpoint": "GET circulation/search-catalog?q=tschick",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC2\u00bb",
+            "titleId": "\u00abT2\u00bb",
+            "title": "Tschick",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "genre": "Jugendbuch",
+            "branch": "Kinderhaus",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "shelfMark": "J Herr",
+            "status": "available"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Jugendbuch",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Kinderhaus",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "catalog-schwarm",
+      "endpoint": "POST cataloging/catalog-title",
+      "status": 200,
+      "body": {
+        "id": "\u00abT3\u00bb"
+      }
+    },
+    {
+      "step": "wait-copy-schwarm",
+      "endpoint": "GET circulation/search-catalog?q=schwarm",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "catalog-heimat",
+      "endpoint": "POST cataloging/catalog-title",
+      "status": 200,
+      "body": {
+        "id": "\u00abT4\u00bb"
+      }
+    },
+    {
+      "step": "wait-copy-heimat",
+      "endpoint": "GET circulation/search-catalog?q=heimat",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC4\u00bb",
+            "titleId": "\u00abT4\u00bb",
+            "title": "Das Kind in dir muss Heimat finden",
+            "authors": "Stefanie Stahl",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "genre": "Sachbuch",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Psy 4 Stah",
+            "status": "available"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Sachbuch",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Hiltrup",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "add-schwarm-hiltrup",
+      "endpoint": "POST circulation/add-copy",
+      "status": 200,
+      "body": {
+        "id": "\u00abC5\u00bb"
+      }
+    },
+    {
+      "step": "add-tschick-zentral",
+      "endpoint": "POST circulation/add-copy",
+      "status": 200,
+      "body": {
+        "id": "\u00abC6\u00bb"
+      }
+    },
+    {
+      "step": "withdraw-damaged-tschick",
+      "endpoint": "POST circulation/withdraw-copy",
+      "status": 200,
+      "body": {
+        "id": "\u00abC6\u00bb"
+      }
+    },
+    {
+      "step": "check-out-vermessung",
+      "endpoint": "POST circulation/check-out-copy",
+      "status": 200,
+      "body": {
+        "id": "\u00abC1\u00bb"
+      }
+    },
+    {
+      "step": "wait-loan-vermessung",
+      "endpoint": "GET circulation/list-loans?copyId=$C1",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abL1\u00bb",
+            "copyId": "\u00abC1\u00bb",
+            "readerId": "\u00abR1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "dueAt": "2099-03-01T17:00:00Z",
+            "heldFor": "",
+            "returnedOn": "",
+            "status": "on-loan"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "check-out-vermessung-again",
+      "endpoint": "POST circulation/check-out-copy",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "check-out-copy is not allowed while \"on-loan\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "check-out-copy"
+        }
+      }
+    },
+    {
+      "step": "renew-first",
+      "endpoint": "POST circulation/renew-loan",
+      "status": 200,
+      "body": {
+        "id": "\u00abL1\u00bb"
+      }
+    },
+    {
+      "step": "renew-second",
+      "endpoint": "POST circulation/renew-loan",
+      "status": 200,
+      "body": {
+        "id": "\u00abL1\u00bb"
+      }
+    },
+    {
+      "step": "renew-third",
+      "endpoint": "POST circulation/renew-loan",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "renew-loan breaks two-renewals of at-most-two-renewals",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "renew-loan",
+          "boundary": "at-most-two-renewals",
+          "invariant": "two-renewals"
+        }
+      }
+    },
+    {
+      "step": "reserve-vermessung",
+      "endpoint": "POST circulation/place-hold",
+      "status": 200,
+      "body": {
+        "id": "\u00abL1\u00bb"
+      }
+    },
+    {
+      "step": "renew-reserved",
+      "endpoint": "POST circulation/renew-loan",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "renew-loan requires: heldFor = \"\"",
+        "details": {
+          "errorCode": "GUARD_VIOLATION",
+          "command": "renew-loan"
+        }
+      }
+    },
+    {
+      "step": "check-out-tschick",
+      "endpoint": "POST circulation/check-out-copy",
+      "status": 200,
+      "body": {
+        "id": "\u00abC2\u00bb"
+      }
+    },
+    {
+      "step": "wait-overdue",
+      "endpoint": "GET circulation/list-loans?copyId=$C2&statuses=overdue",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abL2\u00bb",
+            "copyId": "\u00abC2\u00bb",
+            "readerId": "\u00abR2\u00bb",
+            "title": "Tschick",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "heldFor": "",
+            "returnedOn": "",
+            "status": "overdue"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "wait-fee",
+      "endpoint": "GET fines/list-fines?readerId=$R2",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abF\u00bb",
+            "readerId": "\u00abR2\u00bb",
+            "loanId": "\u00abL2\u00bb",
+            "amount": 200,
+            "paidOn": "",
+            "status": "outstanding"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "wait-blocked",
+      "endpoint": "GET members/list-readers?status=blocked",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abR2\u00bb",
+            "name": "Ben Richter",
+            "email": "ben.richter@example.org",
+            "cardNumber": "MS-100232",
+            "validUntil": "2027-11-30",
+            "status": "blocked"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "renew-overdue",
+      "endpoint": "POST circulation/renew-loan",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "renew-loan is not allowed while \"overdue\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "renew-loan"
+        }
+      }
+    },
+    {
+      "step": "return-vermessung",
+      "endpoint": "POST circulation/return-loan",
+      "status": 200,
+      "body": {
+        "id": "\u00abL1\u00bb"
+      }
+    },
+    {
+      "step": "wait-hold-shelf",
+      "endpoint": "GET circulation/search-catalog?status=on-hold",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "on-hold"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Roman",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "return-tschick",
+      "endpoint": "POST circulation/return-loan",
+      "status": 200,
+      "body": {
+        "id": "\u00abL2\u00bb"
+      }
+    },
+    {
+      "step": "wait-shelved",
+      "endpoint": "GET circulation/search-catalog?q=tschick&status=available",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC2\u00bb",
+            "titleId": "\u00abT2\u00bb",
+            "title": "Tschick",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "genre": "Jugendbuch",
+            "branch": "Kinderhaus",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "shelfMark": "J Herr",
+            "status": "available"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Jugendbuch",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Kinderhaus",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "shelve-unknown-copy",
+      "endpoint": "POST circulation/shelve-copy",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "shelve-copy is not allowed while \"undefined\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "shelve-copy"
+        }
+      }
+    },
+    {
+      "step": "block-malformed-reader",
+      "endpoint": "POST members/block-reader",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "block-reader is not allowed while \"undefined\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "block-reader"
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "fee-paid-webhook",
+      "endpoint": "POST hooks/payments/fee-paid",
+      "status": 200,
+      "body": {
+        "id": "\u00abF\u00bb"
+      }
+    },
+    {
+      "checkpoint": "reader-unblocked-stored",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-unblocked",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "status": "active"
+          }
+        },
+        {
+          "aggregate": "fine",
+          "aggregateId": "\u00abF\u00bb",
+          "event": "fine-paid",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abF\u00bb",
+            "paidOn": "2026-01-12",
+            "status": "paid",
+            "readerId": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-shelved",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "status": "available"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-returned",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "copyId": "\u00abC2\u00bb",
+            "status": "returned",
+            "returnedOn": "2026-01-12"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-held",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "status": "on-hold",
+            "heldFor": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-returned",
+          "playhead": 5,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "copyId": "\u00abC1\u00bb",
+            "status": "returned",
+            "returnedOn": "2026-03-02"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-blocked",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "reason": "unpaid fee",
+            "status": "blocked"
+          }
+        },
+        {
+          "aggregate": "fine",
+          "aggregateId": "\u00abF\u00bb",
+          "event": "fine-charged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abF\u00bb",
+            "amount": 200,
+            "loanId": "\u00abL2\u00bb",
+            "status": "outstanding",
+            "readerId": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-overdue",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "status": "overdue"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "borrower-reminded",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "status": "reminded"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-opened",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "copyId": "\u00abC2\u00bb",
+            "status": "on-loan",
+            "readerId": "\u00abR2\u00bb",
+            "remindAt": "2026-01-05T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-checked-out",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "status": "on-loan",
+            "readerId": "\u00abR2\u00bb",
+            "remindAt": "2026-01-05T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "hold-placed",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "heldFor": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-renewed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-04-26T17:00:00Z",
+            "status": "on-loan",
+            "remindAt": "2099-04-23T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-renewed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-03-29T17:00:00Z",
+            "status": "on-loan",
+            "remindAt": "2099-03-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-opened",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-03-01T17:00:00Z",
+            "email": "jana.oezkan@example.org",
+            "title": "Die Vermessung der Welt",
+            "copyId": "\u00abC1\u00bb",
+            "status": "on-loan",
+            "readerId": "\u00abR1\u00bb",
+            "remindAt": "2099-02-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-checked-out",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "dueAt": "2099-03-01T17:00:00Z",
+            "email": "jana.oezkan@example.org",
+            "title": "Die Vermessung der Welt",
+            "status": "on-loan",
+            "readerId": "\u00abR1\u00bb",
+            "remindAt": "2099-02-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC6\u00bb",
+          "event": "copy-withdrawn",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC6\u00bb",
+            "reason": "damaged",
+            "status": "withdrawn"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC6\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC6\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Wolfgang Herrndorf",
+            "titleId": "\u00abT2\u00bb",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "ZB-2010-0790"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC5\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC5\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Hiltrup",
+            "status": "available",
+            "authors": "Frank Sch\u00e4tzing",
+            "titleId": "\u00abT3\u00bb",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "HI-2004-0951"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC4\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC4\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "genre": "Sachbuch",
+            "title": "Das Kind in dir muss Heimat finden",
+            "branch": "Hiltrup",
+            "status": "available",
+            "authors": "Stefanie Stahl",
+            "titleId": "\u00abT4\u00bb",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "shelfMark": "Psy 4 Stah",
+            "inventoryNumber": "HI-2015-0233"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT4\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT4\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "isbn": "978-3-424-63107-4",
+            "year": 2015,
+            "genre": "Sachbuch",
+            "title": "Das Kind in dir muss Heimat finden",
+            "branch": "Hiltrup",
+            "authors": "Stefanie Stahl",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "shelfMark": "Psy 4 Stah",
+            "inventoryNumber": "HI-2015-0233"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC3\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC3\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Frank Sch\u00e4tzing",
+            "titleId": "\u00abT3\u00bb",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "ZB-2004-1180"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT3\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT3\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "isbn": "978-3-596-16453-0",
+            "year": 2004,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Zentralbibliothek",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "ZB-2004-1180"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Kinderhaus",
+            "status": "available",
+            "authors": "Wolfgang Herrndorf",
+            "titleId": "\u00abT2\u00bb",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "KH-2010-0077"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT2\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT2\u00bb",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "isbn": "978-3-87134-710-4",
+            "year": 2010,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Kinderhaus",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "KH-2010-0077"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Roman",
+            "title": "Die Vermessung der Welt",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Daniel Kehlmann",
+            "titleId": "\u00abT1\u00bb",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "shelfMark": "Kehl",
+            "inventoryNumber": "ZB-2005-0412"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT1\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT1\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "isbn": "978-3-499-24100-0",
+            "year": 2005,
+            "genre": "Roman",
+            "title": "Die Vermessung der Welt",
+            "branch": "Zentralbibliothek",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "shelfMark": "Kehl",
+            "inventoryNumber": "ZB-2005-0412"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "card-issued",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "status": "active",
+            "cardNumber": "MS-100232",
+            "validUntil": "2027-11-30"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR1\u00bb",
+          "event": "card-issued",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abR1\u00bb",
+            "status": "active",
+            "cardNumber": "MS-100231",
+            "validUntil": "2027-11-30"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "name": "Ben Richter",
+            "email": "ben.richter@example.org",
+            "status": "registered"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR1\u00bb",
+          "event": "reader-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abR1\u00bb",
+            "name": "Jana \u00d6zkan",
+            "email": "jana.oezkan@example.org",
+            "status": "registered"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "fee-paid-webhook-repeated",
+      "endpoint": "POST hooks/payments/fee-paid",
+      "status": 200,
+      "body": {
+        "id": "\u00abF\u00bb"
+      }
+    },
+    {
+      "checkpoint": "fee-paid-webhook-bad-signature",
+      "endpoint": "POST hooks/payments/fee-paid",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "bad or missing token",
+        "details": {
+          "errorCode": "UNAUTHORIZED"
+        }
+      }
+    },
+    {
+      "checkpoint": "nothing-extra-stored",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-unblocked",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "status": "active"
+          }
+        },
+        {
+          "aggregate": "fine",
+          "aggregateId": "\u00abF\u00bb",
+          "event": "fine-paid",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abF\u00bb",
+            "paidOn": "2026-01-12",
+            "status": "paid",
+            "readerId": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-shelved",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "status": "available"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-returned",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "copyId": "\u00abC2\u00bb",
+            "status": "returned",
+            "returnedOn": "2026-01-12"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-held",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "status": "on-hold",
+            "heldFor": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-returned",
+          "playhead": 5,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "copyId": "\u00abC1\u00bb",
+            "status": "returned",
+            "returnedOn": "2026-03-02"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-blocked",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "reason": "unpaid fee",
+            "status": "blocked"
+          }
+        },
+        {
+          "aggregate": "fine",
+          "aggregateId": "\u00abF\u00bb",
+          "event": "fine-charged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abF\u00bb",
+            "amount": 200,
+            "loanId": "\u00abL2\u00bb",
+            "status": "outstanding",
+            "readerId": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-overdue",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "status": "overdue"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "borrower-reminded",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "status": "reminded"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-opened",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "copyId": "\u00abC2\u00bb",
+            "status": "on-loan",
+            "readerId": "\u00abR2\u00bb",
+            "remindAt": "2026-01-05T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-checked-out",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "status": "on-loan",
+            "readerId": "\u00abR2\u00bb",
+            "remindAt": "2026-01-05T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "hold-placed",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "heldFor": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-renewed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-04-26T17:00:00Z",
+            "status": "on-loan",
+            "remindAt": "2099-04-23T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-renewed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-03-29T17:00:00Z",
+            "status": "on-loan",
+            "remindAt": "2099-03-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-opened",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-03-01T17:00:00Z",
+            "email": "jana.oezkan@example.org",
+            "title": "Die Vermessung der Welt",
+            "copyId": "\u00abC1\u00bb",
+            "status": "on-loan",
+            "readerId": "\u00abR1\u00bb",
+            "remindAt": "2099-02-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-checked-out",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "dueAt": "2099-03-01T17:00:00Z",
+            "email": "jana.oezkan@example.org",
+            "title": "Die Vermessung der Welt",
+            "status": "on-loan",
+            "readerId": "\u00abR1\u00bb",
+            "remindAt": "2099-02-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC6\u00bb",
+          "event": "copy-withdrawn",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC6\u00bb",
+            "reason": "damaged",
+            "status": "withdrawn"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC6\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC6\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Wolfgang Herrndorf",
+            "titleId": "\u00abT2\u00bb",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "ZB-2010-0790"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC5\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC5\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Hiltrup",
+            "status": "available",
+            "authors": "Frank Sch\u00e4tzing",
+            "titleId": "\u00abT3\u00bb",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "HI-2004-0951"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC4\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC4\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "genre": "Sachbuch",
+            "title": "Das Kind in dir muss Heimat finden",
+            "branch": "Hiltrup",
+            "status": "available",
+            "authors": "Stefanie Stahl",
+            "titleId": "\u00abT4\u00bb",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "shelfMark": "Psy 4 Stah",
+            "inventoryNumber": "HI-2015-0233"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT4\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT4\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "isbn": "978-3-424-63107-4",
+            "year": 2015,
+            "genre": "Sachbuch",
+            "title": "Das Kind in dir muss Heimat finden",
+            "branch": "Hiltrup",
+            "authors": "Stefanie Stahl",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "shelfMark": "Psy 4 Stah",
+            "inventoryNumber": "HI-2015-0233"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC3\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC3\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Frank Sch\u00e4tzing",
+            "titleId": "\u00abT3\u00bb",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "ZB-2004-1180"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT3\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT3\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "isbn": "978-3-596-16453-0",
+            "year": 2004,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Zentralbibliothek",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "ZB-2004-1180"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Kinderhaus",
+            "status": "available",
+            "authors": "Wolfgang Herrndorf",
+            "titleId": "\u00abT2\u00bb",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "KH-2010-0077"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT2\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT2\u00bb",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "isbn": "978-3-87134-710-4",
+            "year": 2010,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Kinderhaus",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "KH-2010-0077"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Roman",
+            "title": "Die Vermessung der Welt",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Daniel Kehlmann",
+            "titleId": "\u00abT1\u00bb",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "shelfMark": "Kehl",
+            "inventoryNumber": "ZB-2005-0412"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT1\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT1\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "isbn": "978-3-499-24100-0",
+            "year": 2005,
+            "genre": "Roman",
+            "title": "Die Vermessung der Welt",
+            "branch": "Zentralbibliothek",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "shelfMark": "Kehl",
+            "inventoryNumber": "ZB-2005-0412"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "card-issued",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "status": "active",
+            "cardNumber": "MS-100232",
+            "validUntil": "2027-11-30"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR1\u00bb",
+          "event": "card-issued",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abR1\u00bb",
+            "status": "active",
+            "cardNumber": "MS-100231",
+            "validUntil": "2027-11-30"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "name": "Ben Richter",
+            "email": "ben.richter@example.org",
+            "status": "registered"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR1\u00bb",
+          "event": "reader-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abR1\u00bb",
+            "name": "Jana \u00d6zkan",
+            "email": "jana.oezkan@example.org",
+            "status": "registered"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "reminder-mail-sent",
+      "endpoint": "GET mock/mailer/calls",
+      "status": 200,
+      "body": {
+        "capability": "send-reminder",
+        "attempts": 2
+      }
+    },
+    {
+      "checkpoint": "titles-by-title",
+      "endpoint": "GET cataloging/list-titles",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abT4\u00bb",
+            "title": "Das Kind in dir muss Heimat finden",
+            "authors": "Stefanie Stahl",
+            "isbn": "978-3-424-63107-4",
+            "genre": "Sachbuch",
+            "year": 2015,
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ]
+          },
+          {
+            "id": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "isbn": "978-3-596-16453-0",
+            "genre": "Thriller",
+            "year": 2004,
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ]
+          },
+          {
+            "id": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "isbn": "978-3-499-24100-0",
+            "genre": "Roman",
+            "year": 2005,
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ]
+          },
+          {
+            "id": "\u00abT2\u00bb",
+            "title": "Tschick",
+            "authors": "Wolfgang Herrndorf",
+            "isbn": "978-3-87134-710-4",
+            "genre": "Jugendbuch",
+            "year": 2010,
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ]
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "titles-thrillers-and-novels-newest-first",
+      "endpoint": "GET cataloging/list-titles?genres=Thriller&genres=Roman&sort=-year,title",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "isbn": "978-3-499-24100-0",
+            "genre": "Roman",
+            "year": 2005,
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ]
+          },
+          {
+            "id": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "isbn": "978-3-596-16453-0",
+            "genre": "Thriller",
+            "year": 2004,
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ]
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "titles-page-2",
+      "endpoint": "GET cataloging/list-titles?pageSize=2&page=2",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "isbn": "978-3-499-24100-0",
+            "genre": "Roman",
+            "year": 2005,
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ]
+          },
+          {
+            "id": "\u00abT2\u00bb",
+            "title": "Tschick",
+            "authors": "Wolfgang Herrndorf",
+            "isbn": "978-3-87134-710-4",
+            "genre": "Jugendbuch",
+            "year": 2010,
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ]
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "titles-by-author",
+      "endpoint": "GET cataloging/list-titles?author=Daniel%20Kehlmann",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "isbn": "978-3-499-24100-0",
+            "genre": "Roman",
+            "year": 2005,
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ]
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "titles-page-size-above-maximum",
+      "endpoint": "GET cataloging/list-titles?pageSize=500",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "pageSize must be at most 50",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "list-titles",
+          "parameter": "pageSize"
+        }
+      }
+    },
+    {
+      "checkpoint": "title-by-isbn",
+      "endpoint": "GET cataloging/get-title-by-isbn?isbn=978-3-596-16453-0",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "isbn": "978-3-596-16453-0",
+            "genre": "Thriller",
+            "year": 2004,
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ]
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "title-by-isbn-missing",
+      "endpoint": "GET cataloging/get-title-by-isbn?isbn=978-0-00-000000-0",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "loans-of-jana",
+      "endpoint": "GET circulation/list-loans?readerId=$R1",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abL1\u00bb",
+            "copyId": "\u00abC1\u00bb",
+            "readerId": "\u00abR1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "dueAt": "2099-04-26T17:00:00Z",
+            "heldFor": "\u00abR2\u00bb",
+            "returnedOn": "2026-03-02",
+            "status": "returned"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "returned-loans-latest-due-first",
+      "endpoint": "GET circulation/list-loans?statuses=returned&sort=-dueAt",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abL1\u00bb",
+            "copyId": "\u00abC1\u00bb",
+            "readerId": "\u00abR1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "dueAt": "2099-04-26T17:00:00Z",
+            "heldFor": "\u00abR2\u00bb",
+            "returnedOn": "2026-03-02",
+            "status": "returned"
+          },
+          {
+            "id": "\u00abL2\u00bb",
+            "copyId": "\u00abC2\u00bb",
+            "readerId": "\u00abR2\u00bb",
+            "title": "Tschick",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "heldFor": "",
+            "returnedOn": "2026-01-12",
+            "status": "returned"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "readers",
+      "endpoint": "GET members/list-readers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abR2\u00bb",
+            "name": "Ben Richter",
+            "email": "ben.richter@example.org",
+            "cardNumber": "MS-100232",
+            "validUntil": "2027-11-30",
+            "status": "active"
+          },
+          {
+            "id": "\u00abR1\u00bb",
+            "name": "Jana \u00d6zkan",
+            "email": "jana.oezkan@example.org",
+            "cardNumber": "MS-100231",
+            "validUntil": "2027-11-30",
+            "status": "active"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "reader-by-card",
+      "endpoint": "GET members/get-reader-by-card?cardNumber=MS-100232",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abR2\u00bb",
+            "name": "Ben Richter",
+            "email": "ben.richter@example.org",
+            "cardNumber": "MS-100232",
+            "validUntil": "2027-11-30",
+            "status": "active"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "readers-unknown-parameter",
+      "endpoint": "GET members/list-readers?state=active",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "state is not a parameter of list-readers",
+        "details": {
+          "errorCode": "UNKNOWN_PARAMETER",
+          "query": "list-readers",
+          "parameter": "state"
+        }
+      }
+    },
+    {
+      "checkpoint": "fees-of-ben",
+      "endpoint": "GET fines/list-fines?readerId=$R2",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abF\u00bb",
+            "readerId": "\u00abR2\u00bb",
+            "loanId": "\u00abL2\u00bb",
+            "amount": 200,
+            "paidOn": "2026-01-12",
+            "status": "paid"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "catalog-no-words",
+      "endpoint": "GET circulation/search-catalog",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC4\u00bb",
+            "titleId": "\u00abT4\u00bb",
+            "title": "Das Kind in dir muss Heimat finden",
+            "authors": "Stefanie Stahl",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "genre": "Sachbuch",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Psy 4 Stah",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC5\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "on-hold"
+          },
+          {
+            "id": "\u00abC2\u00bb",
+            "titleId": "\u00abT2\u00bb",
+            "title": "Tschick",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "genre": "Jugendbuch",
+            "branch": "Kinderhaus",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "shelfMark": "J Herr",
+            "status": "available"
+          }
+        ],
+        "total": 5,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 2
+            },
+            {
+              "value": "Jugendbuch",
+              "count": 1
+            },
+            {
+              "value": "Roman",
+              "count": 1
+            },
+            {
+              "value": "Sachbuch",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Hiltrup",
+              "count": 2
+            },
+            {
+              "value": "Zentralbibliothek",
+              "count": 2
+            },
+            {
+              "value": "Kinderhaus",
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "catalog-title-word",
+      "endpoint": "GET circulation/search-catalog?q=vermessung",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "on-hold"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Roman",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-author-with-umlaut",
+      "endpoint": "GET circulation/search-catalog?q=Sch%C3%A4tzing",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC5\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 2
+            }
+          ],
+          "branch": [
+            {
+              "value": "Hiltrup",
+              "count": 1
+            },
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "authors"
+            ]
+          },
+          {
+            "matchedIn": [
+              "authors"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-author-second-spelling",
+      "endpoint": "GET circulation/search-catalog?q=schatzing",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC5\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 2
+            }
+          ],
+          "branch": [
+            {
+              "value": "Hiltrup",
+              "count": 1
+            },
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "authors"
+            ]
+          },
+          {
+            "matchedIn": [
+              "authors"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-subject-prefix",
+      "endpoint": "GET circulation/search-catalog?q=humbol",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "on-hold"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Roman",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "subjects"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-author-typo",
+      "endpoint": "GET circulation/search-catalog?q=Herrndorff",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC2\u00bb",
+            "titleId": "\u00abT2\u00bb",
+            "title": "Tschick",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "genre": "Jugendbuch",
+            "branch": "Kinderhaus",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "shelfMark": "J Herr",
+            "status": "available"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Jugendbuch",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Kinderhaus",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "authors"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-equal-scores",
+      "endpoint": "GET circulation/search-catalog?q=der",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC5\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "on-hold"
+          }
+        ],
+        "total": 3,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 2
+            },
+            {
+              "value": "Roman",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Zentralbibliothek",
+              "count": 2
+            },
+            {
+              "value": "Hiltrup",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          },
+          {
+            "matchedIn": [
+              "title"
+            ]
+          },
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-synonym",
+      "endpoint": "GET circulation/search-catalog?q=krimi",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC5\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 2
+            }
+          ],
+          "branch": [
+            {
+              "value": "Hiltrup",
+              "count": 1
+            },
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "genre"
+            ]
+          },
+          {
+            "matchedIn": [
+              "genre"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-facets-with-genre-filter",
+      "endpoint": "GET circulation/search-catalog?q=der&genres=Thriller",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC5\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          }
+        ],
+        "total": 2,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 2
+            },
+            {
+              "value": "Roman",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Hiltrup",
+              "count": 1
+            },
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [
+              "title"
+            ]
+          },
+          {
+            "matchedIn": [
+              "title"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-nearest-branch-first",
+      "endpoint": "GET circulation/search-catalog?sort=distance,title&near=51.9566,-12.3647",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC3\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "on-hold"
+          },
+          {
+            "id": "\u00abC2\u00bb",
+            "titleId": "\u00abT2\u00bb",
+            "title": "Tschick",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "genre": "Jugendbuch",
+            "branch": "Kinderhaus",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "shelfMark": "J Herr",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC4\u00bb",
+            "titleId": "\u00abT4\u00bb",
+            "title": "Das Kind in dir muss Heimat finden",
+            "authors": "Stefanie Stahl",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "genre": "Sachbuch",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Psy 4 Stah",
+            "status": "available"
+          },
+          {
+            "id": "\u00abC5\u00bb",
+            "titleId": "\u00abT3\u00bb",
+            "title": "Der Schwarm",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "genre": "Thriller",
+            "branch": "Hiltrup",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "shelfMark": "Sch\u00e4",
+            "status": "available"
+          }
+        ],
+        "total": 5,
+        "facets": {
+          "genre": [
+            {
+              "value": "Thriller",
+              "count": 2
+            },
+            {
+              "value": "Jugendbuch",
+              "count": 1
+            },
+            {
+              "value": "Roman",
+              "count": 1
+            },
+            {
+              "value": "Sachbuch",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Hiltrup",
+              "count": 2
+            },
+            {
+              "value": "Zentralbibliothek",
+              "count": 2
+            },
+            {
+              "value": "Kinderhaus",
+              "count": 1
+            }
+          ]
+        },
+        "hits": [
+          {
+            "matchedIn": [],
+            "distance": 698
+          },
+          {
+            "matchedIn": [],
+            "distance": 698
+          },
+          {
+            "matchedIn": [],
+            "distance": 4603
+          },
+          {
+            "matchedIn": [],
+            "distance": 5910
+          },
+          {
+            "matchedIn": [],
+            "distance": 5910
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "catalog-on-hold",
+      "endpoint": "GET circulation/search-catalog?status=on-hold",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC1\u00bb",
+            "titleId": "\u00abT1\u00bb",
+            "title": "Die Vermessung der Welt",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "genre": "Roman",
+            "branch": "Zentralbibliothek",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "shelfMark": "Kehl",
+            "status": "on-hold"
+          }
+        ],
+        "total": 1,
+        "facets": {
+          "genre": [
+            {
+              "value": "Roman",
+              "count": 1
+            }
+          ],
+          "branch": [
+            {
+              "value": "Zentralbibliothek",
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "catalog-distance-without-point",
+      "endpoint": "GET circulation/search-catalog?sort=distance,title",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "sort by distance needs near",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "search-catalog",
+          "parameter": "near"
+        }
+      }
+    },
+    {
+      "checkpoint": "catalog-point-out-of-range",
+      "endpoint": "GET circulation/search-catalog?near=95,7.6353",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "near must lie within latitude -90 to 90 and longitude -180 to 180",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "search-catalog",
+          "parameter": "near"
+        }
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-unblocked",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "status": "active"
+          }
+        },
+        {
+          "aggregate": "fine",
+          "aggregateId": "\u00abF\u00bb",
+          "event": "fine-paid",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abF\u00bb",
+            "paidOn": "2026-01-12",
+            "status": "paid",
+            "readerId": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-shelved",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "status": "available"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-returned",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "copyId": "\u00abC2\u00bb",
+            "status": "returned",
+            "returnedOn": "2026-01-12"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-held",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "status": "on-hold",
+            "heldFor": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-returned",
+          "playhead": 5,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "copyId": "\u00abC1\u00bb",
+            "status": "returned",
+            "returnedOn": "2026-03-02"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-blocked",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "reason": "unpaid fee",
+            "status": "blocked"
+          }
+        },
+        {
+          "aggregate": "fine",
+          "aggregateId": "\u00abF\u00bb",
+          "event": "fine-charged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abF\u00bb",
+            "amount": 200,
+            "loanId": "\u00abL2\u00bb",
+            "status": "outstanding",
+            "readerId": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-overdue",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "status": "overdue"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "borrower-reminded",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "status": "reminded"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL2\u00bb",
+          "event": "loan-opened",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abL2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "copyId": "\u00abC2\u00bb",
+            "status": "on-loan",
+            "readerId": "\u00abR2\u00bb",
+            "remindAt": "2026-01-05T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-checked-out",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "dueAt": "2026-01-08T17:00:00Z",
+            "email": "ben.richter@example.org",
+            "title": "Tschick",
+            "status": "on-loan",
+            "readerId": "\u00abR2\u00bb",
+            "remindAt": "2026-01-05T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "hold-placed",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "heldFor": "\u00abR2\u00bb"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-renewed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-04-26T17:00:00Z",
+            "status": "on-loan",
+            "remindAt": "2099-04-23T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-renewed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-03-29T17:00:00Z",
+            "status": "on-loan",
+            "remindAt": "2099-03-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "loan",
+          "aggregateId": "\u00abL1\u00bb",
+          "event": "loan-opened",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abL1\u00bb",
+            "dueAt": "2099-03-01T17:00:00Z",
+            "email": "jana.oezkan@example.org",
+            "title": "Die Vermessung der Welt",
+            "copyId": "\u00abC1\u00bb",
+            "status": "on-loan",
+            "readerId": "\u00abR1\u00bb",
+            "remindAt": "2099-02-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-checked-out",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "dueAt": "2099-03-01T17:00:00Z",
+            "email": "jana.oezkan@example.org",
+            "title": "Die Vermessung der Welt",
+            "status": "on-loan",
+            "readerId": "\u00abR1\u00bb",
+            "remindAt": "2099-02-26T08:00:00Z"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC6\u00bb",
+          "event": "copy-withdrawn",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC6\u00bb",
+            "reason": "damaged",
+            "status": "withdrawn"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC6\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC6\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Wolfgang Herrndorf",
+            "titleId": "\u00abT2\u00bb",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "ZB-2010-0790"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC5\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC5\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Hiltrup",
+            "status": "available",
+            "authors": "Frank Sch\u00e4tzing",
+            "titleId": "\u00abT3\u00bb",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "HI-2004-0951"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC4\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC4\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "genre": "Sachbuch",
+            "title": "Das Kind in dir muss Heimat finden",
+            "branch": "Hiltrup",
+            "status": "available",
+            "authors": "Stefanie Stahl",
+            "titleId": "\u00abT4\u00bb",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "shelfMark": "Psy 4 Stah",
+            "inventoryNumber": "HI-2015-0233"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT4\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT4\u00bb",
+            "lat": 51.9036,
+            "lng": -12.3582,
+            "isbn": "978-3-424-63107-4",
+            "year": 2015,
+            "genre": "Sachbuch",
+            "title": "Das Kind in dir muss Heimat finden",
+            "branch": "Hiltrup",
+            "authors": "Stefanie Stahl",
+            "subjects": [
+              "Psychologie",
+              "Selbsthilfe"
+            ],
+            "shelfMark": "Psy 4 Stah",
+            "inventoryNumber": "HI-2015-0233"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC3\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC3\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Frank Sch\u00e4tzing",
+            "titleId": "\u00abT3\u00bb",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "ZB-2004-1180"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT3\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT3\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "isbn": "978-3-596-16453-0",
+            "year": 2004,
+            "genre": "Thriller",
+            "title": "Der Schwarm",
+            "branch": "Zentralbibliothek",
+            "authors": "Frank Sch\u00e4tzing",
+            "subjects": [
+              "Tiefsee",
+              "Klimawandel",
+              "Meeresbiologie"
+            ],
+            "shelfMark": "Sch\u00e4",
+            "inventoryNumber": "ZB-2004-1180"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC2\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC2\u00bb",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Kinderhaus",
+            "status": "available",
+            "authors": "Wolfgang Herrndorf",
+            "titleId": "\u00abT2\u00bb",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "KH-2010-0077"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT2\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT2\u00bb",
+            "lat": 51.9932,
+            "lng": -12.3961,
+            "isbn": "978-3-87134-710-4",
+            "year": 2010,
+            "genre": "Jugendbuch",
+            "title": "Tschick",
+            "branch": "Kinderhaus",
+            "authors": "Wolfgang Herrndorf",
+            "subjects": [
+              "Freundschaft",
+              "Roadtrip",
+              "Erwachsenwerden"
+            ],
+            "shelfMark": "J Herr",
+            "inventoryNumber": "KH-2010-0077"
+          }
+        },
+        {
+          "aggregate": "copy",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "copy-added",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "genre": "Roman",
+            "title": "Die Vermessung der Welt",
+            "branch": "Zentralbibliothek",
+            "status": "available",
+            "authors": "Daniel Kehlmann",
+            "titleId": "\u00abT1\u00bb",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "shelfMark": "Kehl",
+            "inventoryNumber": "ZB-2005-0412"
+          }
+        },
+        {
+          "aggregate": "title",
+          "aggregateId": "\u00abT1\u00bb",
+          "event": "title-cataloged",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abT1\u00bb",
+            "lat": 51.9618,
+            "lng": -12.3704,
+            "isbn": "978-3-499-24100-0",
+            "year": 2005,
+            "genre": "Roman",
+            "title": "Die Vermessung der Welt",
+            "branch": "Zentralbibliothek",
+            "authors": "Daniel Kehlmann",
+            "subjects": [
+              "Alexander von Humboldt",
+              "Carl Friedrich Gau\u00df",
+              "Wissenschaftsgeschichte"
+            ],
+            "shelfMark": "Kehl",
+            "inventoryNumber": "ZB-2005-0412"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "card-issued",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "status": "active",
+            "cardNumber": "MS-100232",
+            "validUntil": "2027-11-30"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR1\u00bb",
+          "event": "card-issued",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abR1\u00bb",
+            "status": "active",
+            "cardNumber": "MS-100231",
+            "validUntil": "2027-11-30"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR2\u00bb",
+          "event": "reader-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abR2\u00bb",
+            "name": "Ben Richter",
+            "email": "ben.richter@example.org",
+            "status": "registered"
+          }
+        },
+        {
+          "aggregate": "reader",
+          "aggregateId": "\u00abR1\u00bb",
+          "event": "reader-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abR1\u00bb",
+            "name": "Jana \u00d6zkan",
+            "email": "jana.oezkan@example.org",
+            "status": "registered"
+          }
+        }
+      ]
+    }
+  ]
+}

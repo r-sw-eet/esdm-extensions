@@ -1,0 +1,157 @@
+{
+  "steps": [
+    {
+      "step": "register-ada",
+      "endpoint": "POST identity/register-user",
+      "status": 200,
+      "body": {
+        "id": "\u00abA\u00bb"
+      }
+    },
+    {
+      "step": "register-ada-twice",
+      "endpoint": "POST identity/register-user",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "register-user breaks at-most-one-user of one-user-per-email",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "register-user",
+          "boundary": "one-user-per-email",
+          "invariant": "at-most-one-user"
+        }
+      }
+    },
+    {
+      "step": "register-bob",
+      "endpoint": "POST identity/register-user",
+      "status": 200,
+      "body": {
+        "id": "\u00abB\u00bb"
+      }
+    },
+    {
+      "step": "remove-ada",
+      "endpoint": "POST identity/remove-user",
+      "status": 200,
+      "body": {
+        "id": "\u00abA\u00bb"
+      }
+    },
+    {
+      "step": "register-ada-again",
+      "endpoint": "POST identity/register-user",
+      "status": 200,
+      "body": {
+        "id": "\u00abA2\u00bb"
+      }
+    },
+    {
+      "step": "register-ada-third",
+      "endpoint": "POST identity/register-user",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "register-user breaks at-most-one-user of one-user-per-email",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "register-user",
+          "boundary": "one-user-per-email",
+          "invariant": "at-most-one-user"
+        }
+      }
+    },
+    {
+      "step": "remove-ada-twice",
+      "endpoint": "POST identity/remove-user",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "remove-user is not allowed while \"removed\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "remove-user"
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "list-users",
+      "endpoint": "GET identity/list-users",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA2\u00bb",
+            "email": "ada@example.org",
+            "name": "Ada Again",
+            "status": "active"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "email": "bob@example.org",
+            "name": "Bob",
+            "status": "active"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "user",
+          "aggregateId": "\u00abA2\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abA2\u00bb",
+            "name": "Ada Again",
+            "email": "ada@example.org",
+            "status": "active"
+          }
+        },
+        {
+          "aggregate": "user",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "removed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "email": "ada@example.org",
+            "status": "removed"
+          }
+        },
+        {
+          "aggregate": "user",
+          "aggregateId": "\u00abB\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abB\u00bb",
+            "name": "Bob",
+            "email": "bob@example.org",
+            "status": "active"
+          }
+        },
+        {
+          "aggregate": "user",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "name": "Ada",
+            "email": "ada@example.org",
+            "status": "active"
+          }
+        }
+      ]
+    }
+  ]
+}

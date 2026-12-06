@@ -1,0 +1,143 @@
+{
+  "format": "esdm-extensions.io/module-map/v1",
+  "source": "proposals/1001-runtime-module-map.md section 2",
+  "concerns": {
+    "always": "every app",
+    "process": "the model has at least one process-manager",
+    "boundary": "the model has at least one dynamic-consistency-boundary",
+    "external": "the model has at least one external-system",
+    "search": "the model has at least one read-model with paradigm search-index"
+  },
+  "modules": [
+    {
+      "id": "store", "number": 1, "scope": "per-store",
+      "functions": {
+        "load": "always", "append": "always", "observe": "always", "head": "always",
+        "query": "boundary", "probe": "always", "recent": "always", "classify": "always"
+      }
+    },
+    {
+      "id": "write", "number": 2, "scope": "shared",
+      "functions": {
+        "create": "always", "mutate": "always", "mutate_checked": "boundary", "backoff": "always",
+        "assert_safe_id": "always", "minted_id": "always", "replayed": "always"
+      }
+    },
+    {
+      "id": "aggregate.<aggregate>", "number": 3, "scope": "per-aggregate",
+      "functions": {
+        "evolve": "always", "fold": "always", "admit": "always", "subject": "always",
+        "decide_<command>": "always", "run_<command>": "always"
+      }
+    },
+    {
+      "id": "errors", "number": 4, "scope": "shared",
+      "functions": {
+        "subject_not_pristine": "always", "concurrency_conflict": "always",
+        "concurrent_write": "boundary", "illegal_transition": "always", "guard_violation": "always",
+        "invariant_violation": "boundary", "invalid_id": "always", "invalid_input": "always",
+        "is_transient": "always", "is_refusal": "always", "is_misconfigured": "always",
+        "to_http": "always"
+      }
+    },
+    {
+      "id": "failure", "number": 5, "scope": "shared",
+      "functions": {
+        "classify": "always", "delay": "always", "handle_or_halt": "always",
+        "value_or_halt": "always", "read_or_halt": "always"
+      }
+    },
+    {
+      "id": "registry", "number": 6, "scope": "shared",
+      "functions": {
+        "register": "always", "retrying": "always", "passed": "always", "failed": "always",
+        "halt": "always", "halt_process": "always", "retry": "always", "skip": "always",
+        "statuses": "always", "halted": "always", "halted_processes": "always", "degraded": "always"
+      }
+    },
+    {
+      "id": "cursor", "number": 7, "scope": "per-read-store",
+      "functions": { "load": "always", "save": "always", "ensure": "always", "carry_over": "always" }
+    },
+    {
+      "id": "subscription", "number": 8, "scope": "shared",
+      "functions": { "run": "always", "window.admit": "always", "window.done": "always", "lanes.queue": "always" }
+    },
+    {
+      "id": "reaction", "number": 9, "scope": "shared",
+      "functions": { "causation_id": "always", "minted_id": "always" }
+    },
+    {
+      "id": "policy.<policy>", "number": 10, "scope": "per-policy",
+      "functions": { "key_<policy>": "always", "on_<policy>": "always" }
+    },
+    {
+      "id": "process", "number": 11, "scope": "shared",
+      "functions": {
+        "key": "process", "on_event": "process", "on_timer": "process", "outbox_id": "process",
+        "handle": "process", "commit": "process", "dispatch": "process", "tick": "process",
+        "park": "process", "retry_instance": "process", "skip_instance": "process",
+        "halted_instances": "process"
+      }
+    },
+    {
+      "id": "projection.<read_model>", "number": 12, "scope": "per-read-model",
+      "functions": { "key_<read_model>": "always", "project_<read_model>": "always" }
+    },
+    {
+      "id": "rows", "number": 13, "scope": "per-read-store",
+      "functions": {
+        "upsert": "always", "delete": "always", "find": "always", "page": "always",
+        "distinct": "always", "candidates": "search", "ensure_indexes": "always"
+      }
+    },
+    {
+      "id": "query", "number": 14, "scope": "shared",
+      "functions": {
+        "parse_params": "always", "run": "always", "reindex": "always", "words": "always",
+        "sort_copy": "always", "stem": "search", "osa_distance": "search", "distance_m": "search"
+      }
+    },
+    {
+      "id": "boundary", "number": 15, "scope": "shared",
+      "functions": { "plan": "boundary", "check": "boundary", "guard": "boundary", "refuse": "boundary" }
+    },
+    {
+      "id": "app", "number": 16, "scope": "shared",
+      "functions": {
+        "main": "always", "probe_stores": "always", "health": "always",
+        "health_subscriptions": "always", "dev_catalog": "always", "dev_bpmn": "always",
+        "dev_events": "always", "ops_status": "always", "ops_retry": "always", "ops_skip": "always",
+        "ops_retry_instance": "always", "ops_skip_instance": "always", "send": "external",
+        "run_effects": "external", "signature_ok": "external", "fingerprint": "external",
+        "seen": "external", "remember": "external"
+      }
+    }
+  ],
+  "names": {
+    "subscriptionIds": {
+      "projection": "<read_model_snake>_1",
+      "policy": "policy_<policy_snake>_1",
+      "process": "pm_<manager_snake>_1",
+      "handler": "handler_<handler_snake>_1"
+    },
+    "subscriptionStart": { "projection": "beginning", "policy": "end", "process": "end", "handler": "end" },
+    "collections": {
+      "subscriptions": "subscriptions",
+      "inboundCalls": "inbound_calls",
+      "rows": "rm_<read_model_snake>",
+      "processInstances": "pm_<manager_snake>",
+      "processInbox": "pm_<manager_snake>_inbox"
+    },
+    "eventStorePostgresql": { "table": "eventstore", "appendLock": 4711, "notifyChannel": "eventstore" },
+    "readStore": "mongodb",
+    "roles": ["api", "worker", "all"],
+    "services": ["api", "worker"],
+    "ops": ["status", "retry", "skip", "retry-instance", "skip-instance"],
+    "healthStatus": ["httpApi", "eventStore", "readStore", "subscriptions", "processes"]
+  },
+  "languages": {
+    "typescript": "camel", "javascript": "camel", "java": "camel", "kotlin": "camel", "php": "camel",
+    "python": "snake", "rust": "snake", "csharp": "pascal", "go": "pascal"
+  }
+}

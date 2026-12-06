@@ -1,0 +1,260 @@
+{
+  "steps": [
+    {
+      "step": "place-o1",
+      "endpoint": "POST shopping/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abplace-o1\u00bb"
+      }
+    },
+    {
+      "step": "expedite-o1",
+      "endpoint": "POST shopping/expedite-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abplace-o1\u00bb"
+      }
+    },
+    {
+      "step": "place-o2",
+      "endpoint": "POST shopping/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abplace-o2\u00bb"
+      }
+    },
+    {
+      "step": "expedite-o2-refused",
+      "endpoint": "POST shopping/expedite-order",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "expedite-order requires: every item in items satisfies item != \"\" and (if quantity > 1 then amount * quantity >= 5000 else amount >= 99999)",
+        "details": {
+          "errorCode": "GUARD_VIOLATION",
+          "command": "expedite-order"
+        }
+      }
+    },
+    {
+      "step": "place-o3",
+      "endpoint": "POST shopping/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abplace-o3\u00bb"
+      }
+    },
+    {
+      "step": "expedite-o3-refused",
+      "endpoint": "POST shopping/expedite-order",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "expedite-order requires: every item in items satisfies item != \"\" and (if quantity > 1 then amount * quantity >= 5000 else amount >= 99999)",
+        "details": {
+          "errorCode": "GUARD_VIOLATION",
+          "command": "expedite-order"
+        }
+      }
+    },
+    {
+      "step": "wait-expired",
+      "endpoint": "GET shopping/list-orders?status=cancelled",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abplace-o1\u00bb",
+            "amount": 5000,
+            "quantity": 3,
+            "status": "cancelled"
+          },
+          {
+            "id": "\u00abplace-o3\u00bb",
+            "amount": 50000,
+            "quantity": 9,
+            "status": "cancelled"
+          },
+          {
+            "id": "\u00abplace-o2\u00bb",
+            "amount": 999,
+            "quantity": 1,
+            "status": "cancelled"
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "step": "place-and-cancel-o5",
+      "endpoint": "POST shopping/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abplace-and-cancel-o5\u00bb"
+      }
+    },
+    {
+      "step": "cancel-o5",
+      "endpoint": "POST shopping/cancel-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abplace-and-cancel-o5\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "list-orders",
+      "endpoint": "GET shopping/list-orders",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abplace-and-cancel-o5\u00bb",
+            "amount": 10,
+            "quantity": 1,
+            "status": "cancelled"
+          },
+          {
+            "id": "\u00abplace-o1\u00bb",
+            "amount": 5000,
+            "quantity": 3,
+            "status": "cancelled"
+          },
+          {
+            "id": "\u00abplace-o3\u00bb",
+            "amount": 50000,
+            "quantity": 9,
+            "status": "cancelled"
+          },
+          {
+            "id": "\u00abplace-o2\u00bb",
+            "amount": 999,
+            "quantity": 1,
+            "status": "cancelled"
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-and-cancel-o5\u00bb",
+          "event": "cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abplace-and-cancel-o5\u00bb",
+            "status": "cancelled"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-and-cancel-o5\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abplace-and-cancel-o5\u00bb",
+            "items": [
+              "spanner"
+            ],
+            "amount": 10,
+            "status": "open",
+            "quantity": 1
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o3\u00bb",
+          "event": "cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abplace-o3\u00bb",
+            "status": "cancelled"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o2\u00bb",
+          "event": "cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abplace-o2\u00bb",
+            "status": "cancelled"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o1\u00bb",
+          "event": "cancelled",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abplace-o1\u00bb",
+            "status": "cancelled"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o3\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abplace-o3\u00bb",
+            "items": [
+              ""
+            ],
+            "amount": 50000,
+            "status": "open",
+            "quantity": 9
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o2\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abplace-o2\u00bb",
+            "items": [
+              "compiler"
+            ],
+            "amount": 999,
+            "status": "open",
+            "quantity": 1
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o1\u00bb",
+          "event": "expedited",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abplace-o1\u00bb",
+            "status": "expedited"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o1\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abplace-o1\u00bb",
+            "items": [
+              "flux capacitor",
+              "hover board"
+            ],
+            "amount": 5000,
+            "status": "open",
+            "quantity": 3
+          }
+        }
+      ]
+    }
+  ]
+}

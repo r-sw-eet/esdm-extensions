@@ -1,0 +1,142 @@
+{
+  "steps": [
+    {
+      "step": "list-company",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abC\u00bb"
+      }
+    },
+    {
+      "step": "list-company-again",
+      "endpoint": "POST listing/list-company",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "Subject /company/com-1 already has events",
+        "details": {
+          "errorCode": "SUBJECT_NOT_PRISTINE"
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "webhook-with-valid-token",
+      "endpoint": "POST hooks/psp/payment-settled",
+      "status": 200,
+      "body": {
+        "id": "\u00abC\u00bb"
+      }
+    },
+    {
+      "checkpoint": "settled-event-stored",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "payment",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "settled",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "amount": 49,
+            "status": "settled"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "name": "Acme Fr\u00e4sen",
+            "email": "welcome@acme.test"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "webhook-with-bad-token",
+      "endpoint": "POST hooks/psp/payment-settled",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "bad or missing token",
+        "details": {
+          "errorCode": "UNAUTHORIZED"
+        }
+      }
+    },
+    {
+      "checkpoint": "nothing-extra-stored",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "payment",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "settled",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "amount": 49,
+            "status": "settled"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "name": "Acme Fr\u00e4sen",
+            "email": "welcome@acme.test"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "outbound-mail-sent",
+      "endpoint": "GET mock/postbox/calls",
+      "status": 200,
+      "body": {
+        "capability": "send-transactional-template",
+        "attempts": 2
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "payment",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "settled",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "amount": 49,
+            "status": "settled"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "name": "Acme Fr\u00e4sen",
+            "email": "welcome@acme.test"
+          }
+        }
+      ]
+    }
+  ]
+}

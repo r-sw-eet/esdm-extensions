@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://esdm-extensions.io/schemas/modules-v1.json",
+  "title": "modules.json (generator proposal 1001 section 5)",
+  "description": "What a generated app emits at its root so conformance/modules.py can check its structure against the 1001 module map.",
+  "type": "object",
+  "required": ["format", "generator", "target", "language", "eventStore", "readStore", "app", "model", "modules", "names"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "esdm-extensions.io/modules/v1" },
+    "generator": { "type": "string", "minLength": 1, "description": "the generator repo, e.g. esdm-2-rust" },
+    "generatorVersion": { "type": "string" },
+    "target": { "type": "string", "minLength": 1, "description": "the target name used by C4 and esdm-bench, e.g. rust-postgres" },
+    "language": { "enum": ["typescript", "javascript", "java", "kotlin", "php", "python", "rust", "csharp", "go"] },
+    "eventStore": { "enum": ["eventsourcingdb", "postgresql"] },
+    "readStore": { "const": "mongodb" },
+    "app": { "type": "string", "minLength": 1, "description": "the model's domain name" },
+    "model": {
+      "type": "object",
+      "description": "the model items the app was generated from, with their model (kebab) names",
+      "required": ["aggregates", "readModels", "policies", "processManagers", "eventHandlers", "boundaries", "externalSystems"],
+      "additionalProperties": false,
+      "properties": {
+        "aggregates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "commands"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "#/$defs/modelName" },
+              "commands": { "type": "array", "items": { "$ref": "#/$defs/modelName" } }
+            }
+          }
+        },
+        "readModels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "search"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "#/$defs/modelName" },
+              "search": { "type": "boolean", "description": "paradigm search-index" }
+            }
+          }
+        },
+        "policies": { "$ref": "#/$defs/names" },
+        "processManagers": { "$ref": "#/$defs/names" },
+        "eventHandlers": { "$ref": "#/$defs/names" },
+        "boundaries": { "$ref": "#/$defs/names" },
+        "externalSystems": { "$ref": "#/$defs/names" }
+      }
+    },
+    "modules": {
+      "type": "object",
+      "description": "one entry per module id of 1001 section 2; per-item modules as aggregate.<name>, policy.<name>, projection.<name> with the model name",
+      "propertyNames": { "pattern": "^(store|write|errors|failure|registry|cursor|subscription|reaction|process|rows|query|boundary|app|(aggregate|policy|projection)\\.[a-z0-9][a-z0-9-]*)$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["files", "functions"],
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[^/].*" },
+            "description": "paths relative to the app root that hold the module"
+          },
+          "functions": {
+            "type": "object",
+            "description": "neutral 1001 name (snake_case, per-model part in snake) -> the symbol in the language's case; Type.method for window.admit, window.done, lanes.queue",
+            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)?$" },
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "names": {
+      "type": "object",
+      "description": "the operator-visible names of 1001 section 4, as the app uses them",
+      "required": ["subscriptions", "collections", "roles", "services", "ops", "healthStatus"],
+      "additionalProperties": false,
+      "properties": {
+        "subscriptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "item", "start"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "kind": { "enum": ["projection", "policy", "process", "handler"] },
+              "item": { "$ref": "#/$defs/modelName" },
+              "start": { "enum": ["beginning", "end"] }
+            }
+          }
+        },
+        "collections": {
+          "type": "object",
+          "required": ["subscriptions", "inboundCalls", "rows", "processInstances", "processInbox"],
+          "additionalProperties": false,
+          "properties": {
+            "subscriptions": { "type": "string" },
+            "inboundCalls": { "type": "string" },
+            "rows": { "$ref": "#/$defs/nameMap" },
+            "processInstances": { "$ref": "#/$defs/nameMap" },
+            "processInbox": { "$ref": "#/$defs/nameMap" }
+          }
+        },
+        "eventStore": {
+          "type": "object",
+          "description": "PostgreSQL targets only",
+          "required": ["table", "appendLock", "notifyChannel"],
+          "additionalProperties": false,
+          "properties": {
+            "table": { "type": "string" },
+            "appendLock": { "type": "integer" },
+            "notifyChannel": { "type": "string" }
+          }
+        },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "services": { "type": "array", "items": { "type": "string" }, "description": "compose service names" },
+        "ops": { "type": "array", "items": { "type": "string" }, "description": "ops CLI subcommands" },
+        "healthStatus": { "type": "array", "items": { "type": "string" }, "description": "keys of /health status" }
+      }
+    }
+  },
+  "$defs": {
+    "modelName": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "names": { "type": "array", "items": { "$ref": "#/$defs/modelName" } },
+    "nameMap": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/modelName" },
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

@@ -67,7 +67,8 @@ data:
   type: object
   properties:
     id: { type: string }
-  required: [id]
+    plan: { type: string, default: free }
+  required: [id, plan]
 ---
 apiVersion: schema.esdm.io/core/v1
 kind: command
@@ -108,10 +109,12 @@ scope:
   domain: trials
   boundedContext: billing
   aggregate: account
+# The plan travels as data with a default, so no generator has to read the projection prose.
 data:
   type: object
   properties:
     id: { type: string }
+    plan: { type: string, default: free }
   required: [id]
 publishes:
   - moved-to-free-plan
@@ -195,7 +198,7 @@ projections:
   - boundedContext: billing
     aggregate: account
     event: moved-to-free-plan
-    rule: Set plan to "free".
+    rule: Set plan to the event's plan.
 ---
 apiVersion: schema.esdm.io/core/v1
 kind: read-model

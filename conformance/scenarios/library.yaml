@@ -1,0 +1,254 @@
+# C4 scenario: library - the merged city-library model (title, copy, loan, fine and reader
+# aggregates, plus holdings and title/reader/loan/fine/copy lifecycles) using proposals 0001 to 0010:
+# executable commands and queries remain scoped to cataloging, circulation, members and fines.
+#
+# lifecycles
+# and FEEL guards (0001, 0002), the console's event window (0004), reaction mappings (0005), a
+# process manager with timers (0006), two boundaries (0007), query parameters (0008), the catalog
+# search (0009) and a mail provider out and a payment provider in (0010).
+# First target in `targets` is the reference oracle; all others diff against it.
+# The scenario starts a mock mailer next to the app; MAILER_BASE_URL points the outbound wiring at
+# it. The webhook posts are signed by the harness (secret: c4-webhook-secret).
+#
+# Every write waits for the reactions it starts (a polled GET) before the next write, so the event
+# window has one order on every target. Loans that must not fire their timers are due in 2099; the
+# overdue loan is due in the past, so its reminder and its overdue timer fire at once (0006 §7).
+# Sort keys never tie: two copies of one title differ by branch, two copies at one branch by title.
+app: library
+model: esdm-extensions/examples/library/model
+wiring: esdm-extensions/examples/library/external-systems
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
+
+steps:
+  # ---- members: one card per e-mail address (0007) ---------------------------------------------
+  - name: register-jana
+    post: members/register-reader
+    body: { name: "Jana Özkan", email: "jana.oezkan@example.org" }
+    capture: R1
+  # The address is held by Jana: the boundary one-card-per-email refuses (409 INVARIANT_VIOLATION).
+  - name: register-jana-twice
+    post: members/register-reader
+    body: { name: "Jana Oezkan", email: "jana.oezkan@example.org" }
+  - name: register-ben
+    post: members/register-reader
+    body: { name: "Ben Richter", email: "ben.richter@example.org" }
+    capture: R2
+  - name: issue-card-jana
+    post: members/issue-card
+    body: { id: "$R1", cardNumber: "MS-100231", validUntil: "2027-11-30" }
+  - name: issue-card-ben
+    post: members/issue-card
+    body: { id: "$R2", cardNumber: "MS-100232", validUntil: "2027-11-30" }
+
+  # ---- cataloging: each title brings its first copy through a mapped policy (0005) --------------
+  - name: catalog-vermessung
+    post: cataloging/catalog-title
+    body: { title: "Die Vermessung der Welt", authors: "Daniel Kehlmann", isbn: "978-3-499-24100-0", genre: "Roman", year: 2005, subjects: ["Alexander von Humboldt", "Carl Friedrich Gauß", "Wissenschaftsgeschichte"], branch: "Zentralbibliothek", lat: 51.9618, lng: -12.3704, inventoryNumber: "ZB-2005-0412", shelfMark: "Kehl" }
+    capture: T1
+  - name: wait-copy-vermessung
+    get: circulation/search-catalog?q=vermessung
+    poll: true
+    capture: C1
+  - name: catalog-tschick
+    post: cataloging/catalog-title
+    body: { title: "Tschick", authors: "Wolfgang Herrndorf", isbn: "978-3-87134-710-4", genre: "Jugendbuch", year: 2010, subjects: ["Freundschaft", "Roadtrip", "Erwachsenwerden"], branch: "Kinderhaus", lat: 51.9932, lng: -12.3961, inventoryNumber: "KH-2010-0077", shelfMark: "J Herr" }
+    capture: T2
+  - name: wait-copy-tschick
+    get: circulation/search-catalog?q=tschick
+    poll: true
+    capture: C2
+  - name: catalog-schwarm
+    post: cataloging/catalog-title
+    body: { title: "Der Schwarm", authors: "Frank Schätzing", isbn: "978-3-596-16453-0", genre: "Thriller", year: 2004, subjects: ["Tiefsee", "Klimawandel", "Meeresbiologie"], branch: "Zentralbibliothek", lat: 51.9618, lng: -12.3704, inventoryNumber: "ZB-2004-1180", shelfMark: "Schä" }
+    capture: T3
+  - name: wait-copy-schwarm
+    get: circulation/search-catalog?q=schwarm
+    poll: true
+    capture: C3
+  - name: catalog-heimat
+    post: cataloging/catalog-title
+    body: { title: "Das Kind in dir muss Heimat finden", authors: "Stefanie Stahl", isbn: "978-3-424-63107-4", genre: "Sachbuch", year: 2015, subjects: ["Psychologie", "Selbsthilfe"], branch: "Hiltrup", lat: 51.9036, lng: -12.3582, inventoryNumber: "HI-2015-0233", shelfMark: "Psy 4 Stah" }
+    capture: T4
+  - name: wait-copy-heimat
+    get: circulation/search-catalog?q=heimat
+    poll: true
+    capture: C4
+  # More copies, added directly. The damaged one is withdrawn: its row and its words leave the index.
+  - name: add-schwarm-hiltrup
+    post: circulation/add-copy
+    body: { titleId: "$T3", title: "Der Schwarm", authors: "Frank Schätzing", subjects: ["Tiefsee", "Klimawandel", "Meeresbiologie"], genre: "Thriller", branch: "Hiltrup", lat: 51.9036, lng: -12.3582, inventoryNumber: "HI-2004-0951", shelfMark: "Schä" }
+    capture: C5
+  - name: add-tschick-zentral
+    post: circulation/add-copy
+    body: { titleId: "$T2", title: "Tschick", authors: "Wolfgang Herrndorf", subjects: ["Freundschaft", "Roadtrip", "Erwachsenwerden"], genre: "Jugendbuch", branch: "Zentralbibliothek", lat: 51.9618, lng: -12.3704, inventoryNumber: "ZB-2010-0790", shelfMark: "J Herr" }
+    capture: C6
+  - name: withdraw-damaged-tschick
+    post: circulation/withdraw-copy
+    body: { id: "$C6", reason: "damaged" }
+
+  # ---- a loan renewed twice, then reserved (0001, 0002, 0007) ----------------------------------
+  - name: check-out-vermessung
+    post: circulation/check-out-copy
+    body: { id: "$C1", readerId: "$R1", email: "jana.oezkan@example.org", dueAt: "2099-03-01T17:00:00Z", remindAt: "2099-02-26T08:00:00Z" }
+  - name: wait-loan-vermessung
+    get: circulation/list-loans?copyId=$C1
+    poll: true
+    capture: L1
+  # The copy is on loan: its lifecycle refuses a second check-out (409 ILLEGAL_TRANSITION).
+  - name: check-out-vermessung-again
+    post: circulation/check-out-copy
+    body: { id: "$C1", readerId: "$R2", email: "ben.richter@example.org", dueAt: "2099-03-02T17:00:00Z", remindAt: "2099-02-27T08:00:00Z" }
+  - name: renew-first
+    post: circulation/renew-loan
+    body: { id: "$L1", dueAt: "2099-03-29T17:00:00Z", remindAt: "2099-03-26T08:00:00Z" }
+  - name: renew-second
+    post: circulation/renew-loan
+    body: { id: "$L1", dueAt: "2099-04-26T17:00:00Z", remindAt: "2099-04-23T08:00:00Z" }
+  # A third renewal breaks the boundary at-most-two-renewals (409 INVARIANT_VIOLATION).
+  - name: renew-third
+    post: circulation/renew-loan
+    body: { id: "$L1", dueAt: "2099-05-24T17:00:00Z", remindAt: "2099-05-21T08:00:00Z" }
+  - name: reserve-vermessung
+    post: circulation/place-hold
+    body: { id: "$L1", heldFor: "$R2" }
+  # Reserved: the FEEL guard heldFor = "" refuses the renewal first (409 GUARD_VIOLATION).
+  - name: renew-reserved
+    post: circulation/renew-loan
+    body: { id: "$L1", dueAt: "2099-05-24T17:00:00Z", remindAt: "2099-05-21T08:00:00Z" }
+
+  # ---- an overdue loan: reminder, overdue, fee, block (0006, 0010 out) --------------------------
+  - name: check-out-tschick
+    post: circulation/check-out-copy
+    body: { id: "$C2", readerId: "$R2", email: "ben.richter@example.org", dueAt: "2026-01-08T17:00:00Z", remindAt: "2026-01-05T08:00:00Z" }
+  - name: wait-overdue
+    get: circulation/list-loans?copyId=$C2&statuses=overdue
+    poll: true
+    capture: L2
+  - name: wait-fee
+    get: fines/list-fines?readerId=$R2
+    poll: true
+    capture: F
+  - name: wait-blocked
+    get: members/list-readers?status=blocked
+    poll: true
+  # Overdue: the lifecycle refuses a renewal (409 ILLEGAL_TRANSITION).
+  - name: renew-overdue
+    post: circulation/renew-loan
+    body: { id: "$L2", dueAt: "2026-02-05T17:00:00Z", remindAt: "2026-02-02T08:00:00Z" }
+
+  # ---- returns: the reserved copy goes to the hold shelf, the other back on the shelf (0006) ----
+  - name: return-vermessung
+    post: circulation/return-loan
+    body: { id: "$L1", returnedOn: "2026-03-02" }
+  - name: wait-hold-shelf
+    get: circulation/search-catalog?status=on-hold
+    poll: true
+  - name: return-tschick
+    post: circulation/return-loan
+    body: { id: "$L2", returnedOn: "2026-01-12" }
+  - name: wait-shelved
+    get: circulation/search-catalog?q=tschick&status=available
+    poll: true
+
+  # ---- odd ids: an unknown copy, and a reader id with characters EventSourcingDB refuses in a
+  # subject (`$` is followed by a dot, so no placeholder matches). Both store nothing.
+  - name: shelve-unknown-copy
+    post: circulation/shelve-copy
+    body: { id: "00000000-0000-0000-0000-000000000000" }
+  - name: block-malformed-reader
+    post: members/block-reader
+    body: { id: "bad$.~:@ü", reason: "probe" }
+
+# Checkpoints run once, in order, because the webhooks change state. A GET is re-read until it is
+# stable and meets its expectation.
+checkpoints:
+  # ---- the payment provider settles the fee (0010 in) -------------------------------------------
+  - name: fee-paid-webhook
+    post: hooks/payments/fee-paid
+    body: { reference: "$F", paidOn: "2026-01-12", amount: 200 }
+    signed: true
+    expect: 200
+  - name: reader-unblocked-stored
+    get: _dev/events
+    contains: reader-unblocked
+  # The same call again: answered 200 from the route's memory, without a second command.
+  - name: fee-paid-webhook-repeated
+    post: hooks/payments/fee-paid
+    body: { reference: "$F", paidOn: "2026-01-12", amount: 200 }
+    signed: true
+    expect: 200
+  - name: fee-paid-webhook-bad-signature
+    post: hooks/payments/fee-paid
+    body: { reference: "$F", paidOn: "2026-01-12", amount: 200 }
+    signed: false
+    expect: 401
+  - name: nothing-extra-stored
+    get: _dev/events
+    count: 32
+  # The reminder mail: one call to mailer send-reminder, retried once on the mock's first 500.
+  - name: reminder-mail-sent
+    get: mock/mailer/calls
+    expect: { capability: send-reminder, attempts: 2 }
+
+  # ---- query parameters (0008) -----------------------------------------------------------------
+  - name: titles-by-title
+    get: cataloging/list-titles
+  - name: titles-thrillers-and-novels-newest-first
+    get: cataloging/list-titles?genres=Thriller&genres=Roman&sort=-year,title
+  - name: titles-page-2
+    get: cataloging/list-titles?pageSize=2&page=2
+  - name: titles-by-author
+    get: cataloging/list-titles?author=Daniel%20Kehlmann
+  - name: titles-page-size-above-maximum
+    get: cataloging/list-titles?pageSize=500
+  - name: title-by-isbn
+    get: cataloging/get-title-by-isbn?isbn=978-3-596-16453-0
+  - name: title-by-isbn-missing
+    get: cataloging/get-title-by-isbn?isbn=978-0-00-000000-0
+  - name: loans-of-jana
+    get: circulation/list-loans?readerId=$R1
+  - name: returned-loans-latest-due-first
+    get: circulation/list-loans?statuses=returned&sort=-dueAt
+  - name: readers
+    get: members/list-readers
+  - name: reader-by-card
+    get: members/get-reader-by-card?cardNumber=MS-100232
+  - name: readers-unknown-parameter
+    get: members/list-readers?state=active
+  - name: fees-of-ben
+    get: fines/list-fines?readerId=$R2
+
+  # ---- the catalog search (0009) ---------------------------------------------------------------
+  # Without words: by title, then branch. The withdrawn copy is gone.
+  - name: catalog-no-words
+    get: circulation/search-catalog
+  - name: catalog-title-word
+    get: circulation/search-catalog?q=vermessung
+  - name: catalog-author-with-umlaut
+    get: circulation/search-catalog?q=Sch%C3%A4tzing
+  # "schatzing" finds "Schätzing" on its second spelling, at half the points.
+  - name: catalog-author-second-spelling
+    get: circulation/search-catalog?q=schatzing
+  - name: catalog-subject-prefix
+    get: circulation/search-catalog?q=humbol
+  - name: catalog-author-typo
+    get: circulation/search-catalog?q=Herrndorff
+  # Three copies score 3 on "der" in their titles: the title decides, then the branch.
+  - name: catalog-equal-scores
+    get: circulation/search-catalog?q=der
+  # A synonym of the catalog: "krimi" finds the thrillers.
+  - name: catalog-synonym
+    get: circulation/search-catalog?q=krimi
+  # The genre counts ignore the genre filter; the branch counts apply it.
+  - name: catalog-facets-with-genre-filter
+    get: circulation/search-catalog?q=der&genres=Thriller
+  - name: catalog-nearest-branch-first
+    get: circulation/search-catalog?sort=distance,title&near=51.9566,-12.3647
+  - name: catalog-on-hold
+    get: circulation/search-catalog?status=on-hold
+  - name: catalog-distance-without-point
+    get: circulation/search-catalog?sort=distance,title
+  - name: catalog-point-out-of-range
+    get: circulation/search-catalog?near=95,7.6353
+  - name: events
+    get: _dev/events

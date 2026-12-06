@@ -1,0 +1,1107 @@
+{
+  "steps": [
+    {
+      "step": "list-acme",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abA\u00bb"
+      }
+    },
+    {
+      "step": "list-bergmann",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abB\u00bb"
+      }
+    },
+    {
+      "step": "list-cramer",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abC\u00bb"
+      }
+    },
+    {
+      "step": "list-dorn",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abD\u00bb"
+      }
+    },
+    {
+      "step": "list-oehler",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abE\u00bb"
+      }
+    },
+    {
+      "step": "list-zimmer",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-zimmer\u00bb"
+      }
+    },
+    {
+      "step": "list-baco",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-baco\u00bb"
+      }
+    },
+    {
+      "step": "list-mueller",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-mueller\u00bb"
+      }
+    },
+    {
+      "step": "list-mueller-umlaut",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-mueller-umlaut\u00bb"
+      }
+    },
+    {
+      "step": "list-five-axes",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-five-axes\u00bb"
+      }
+    },
+    {
+      "step": "list-twelve-axes",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-twelve-axes\u00bb"
+      }
+    },
+    {
+      "step": "rename-cramer",
+      "endpoint": "POST listing/rename-company",
+      "status": 200,
+      "body": {
+        "id": "\u00abC\u00bb"
+      }
+    },
+    {
+      "step": "rename-unknown-company",
+      "endpoint": "POST listing/rename-company",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "rename-company is not allowed while \"undefined\"",
+        "details": {
+          "errorCode": "ILLEGAL_TRANSITION",
+          "command": "rename-company"
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "by-name-page-1",
+      "endpoint": "GET listing/find-companies?sort=name&pageSize=4",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-five-axes\u00bb",
+            "slug": "fuenf-achs",
+            "name": "5-Achs Technik",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-05"
+          },
+          {
+            "id": "\u00ablist-twelve-axes\u00bb",
+            "slug": "zwoelf-achs",
+            "name": "12-Achs Technik",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-07-28"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          }
+        ],
+        "total": 11
+      }
+    },
+    {
+      "checkpoint": "by-name-page-2",
+      "endpoint": "GET listing/find-companies?sort=name&pageSize=4&page=2",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-baco\u00bb",
+            "slug": "baco",
+            "name": "baco Metall",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-20"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Guss",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "listedOn": "2026-05-10"
+          },
+          {
+            "id": "\u00abD\u00bb",
+            "slug": "dorn",
+            "name": "Dorn Blech",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.11"
+            ],
+            "listedOn": "2026-06-20"
+          },
+          {
+            "id": "\u00ablist-mueller\u00bb",
+            "slug": "mueller-arnwalde",
+            "name": "Mueller Draht",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-08-11"
+          }
+        ],
+        "total": 11
+      }
+    },
+    {
+      "checkpoint": "by-name-page-3",
+      "endpoint": "GET listing/find-companies?sort=name&pageSize=4&page=3",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-mueller-umlaut\u00bb",
+            "slug": "mueller-atterholm",
+            "name": "M\u00fcller Draht",
+            "district": "OQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-09-03"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "listedOn": "2026-02-14"
+          },
+          {
+            "id": "\u00ablist-zimmer\u00bb",
+            "slug": "zimmer",
+            "name": "Zimmer Guss",
+            "district": "SP",
+            "branchCodes": [
+              "24.52"
+            ],
+            "listedOn": "2026-07-05"
+          }
+        ],
+        "total": 11
+      }
+    },
+    {
+      "checkpoint": "past-the-last-page",
+      "endpoint": "GET listing/find-companies?page=9",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 11
+      }
+    },
+    {
+      "checkpoint": "newest-first",
+      "endpoint": "GET listing/find-companies?sort=-listedOn",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-mueller-umlaut\u00bb",
+            "slug": "mueller-atterholm",
+            "name": "M\u00fcller Draht",
+            "district": "OQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-09-03"
+          },
+          {
+            "id": "\u00ablist-mueller\u00bb",
+            "slug": "mueller-arnwalde",
+            "name": "Mueller Draht",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-08-11"
+          },
+          {
+            "id": "\u00ablist-twelve-axes\u00bb",
+            "slug": "zwoelf-achs",
+            "name": "12-Achs Technik",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-07-28"
+          },
+          {
+            "id": "\u00ablist-zimmer\u00bb",
+            "slug": "zimmer",
+            "name": "Zimmer Guss",
+            "district": "SP",
+            "branchCodes": [
+              "24.52"
+            ],
+            "listedOn": "2026-07-05"
+          },
+          {
+            "id": "\u00abD\u00bb",
+            "slug": "dorn",
+            "name": "Dorn Blech",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.11"
+            ],
+            "listedOn": "2026-06-20"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Guss",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "listedOn": "2026-05-10"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "listedOn": "2026-02-14"
+          },
+          {
+            "id": "\u00ablist-baco\u00bb",
+            "slug": "baco",
+            "name": "baco Metall",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-20"
+          },
+          {
+            "id": "\u00ablist-five-axes\u00bb",
+            "slug": "fuenf-achs",
+            "name": "5-Achs Technik",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-05"
+          }
+        ],
+        "total": 11
+      }
+    },
+    {
+      "checkpoint": "default-order",
+      "endpoint": "GET listing/find-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-five-axes\u00bb",
+            "slug": "fuenf-achs",
+            "name": "5-Achs Technik",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-05"
+          },
+          {
+            "id": "\u00ablist-twelve-axes\u00bb",
+            "slug": "zwoelf-achs",
+            "name": "12-Achs Technik",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-07-28"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00ablist-baco\u00bb",
+            "slug": "baco",
+            "name": "baco Metall",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-20"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Guss",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "listedOn": "2026-05-10"
+          },
+          {
+            "id": "\u00abD\u00bb",
+            "slug": "dorn",
+            "name": "Dorn Blech",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.11"
+            ],
+            "listedOn": "2026-06-20"
+          },
+          {
+            "id": "\u00ablist-mueller\u00bb",
+            "slug": "mueller-arnwalde",
+            "name": "Mueller Draht",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-08-11"
+          },
+          {
+            "id": "\u00ablist-mueller-umlaut\u00bb",
+            "slug": "mueller-atterholm",
+            "name": "M\u00fcller Draht",
+            "district": "OQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-09-03"
+          },
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "listedOn": "2026-02-14"
+          },
+          {
+            "id": "\u00ablist-zimmer\u00bb",
+            "slug": "zimmer",
+            "name": "Zimmer Guss",
+            "district": "SP",
+            "branchCodes": [
+              "24.52"
+            ],
+            "listedOn": "2026-07-05"
+          }
+        ],
+        "total": 11
+      }
+    },
+    {
+      "checkpoint": "one-district",
+      "endpoint": "GET listing/find-companies?districts=ML",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-twelve-axes\u00bb",
+            "slug": "zwoelf-achs",
+            "name": "12-Achs Technik",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-07-28"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00ablist-baco\u00bb",
+            "slug": "baco",
+            "name": "baco Metall",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-20"
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "two-districts",
+      "endpoint": "GET listing/find-companies?districts=ML&districts=OQ",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-twelve-axes\u00bb",
+            "slug": "zwoelf-achs",
+            "name": "12-Achs Technik",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-07-28"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00ablist-baco\u00bb",
+            "slug": "baco",
+            "name": "baco Metall",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-20"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Guss",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "listedOn": "2026-05-10"
+          },
+          {
+            "id": "\u00ablist-mueller-umlaut\u00bb",
+            "slug": "mueller-atterholm",
+            "name": "M\u00fcller Draht",
+            "district": "OQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-09-03"
+          }
+        ],
+        "total": 6
+      }
+    },
+    {
+      "checkpoint": "one-branch",
+      "endpoint": "GET listing/find-companies?branch=28.41",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "listedOn": "2026-03-01"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "district-and-branch",
+      "endpoint": "GET listing/find-companies?districts=ML&branch=25.73",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "any-of-two-branches",
+      "endpoint": "GET listing/find-companies?branches=24.51&branches=25.73",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Guss",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "listedOn": "2026-05-10"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "no-match",
+      "endpoint": "GET listing/find-companies?districts=SJ",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "page-size-above-maximum",
+      "endpoint": "GET listing/find-companies?pageSize=51",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "pageSize must be at most 50",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "find-companies",
+          "parameter": "pageSize"
+        }
+      }
+    },
+    {
+      "checkpoint": "page-not-a-number",
+      "endpoint": "GET listing/find-companies?page=two",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "page must be an integer",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "find-companies",
+          "parameter": "page"
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-parameter",
+      "endpoint": "GET listing/find-companies?district=ML",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "district is not a parameter of find-companies",
+        "details": {
+          "errorCode": "UNKNOWN_PARAMETER",
+          "query": "find-companies",
+          "parameter": "district"
+        }
+      }
+    },
+    {
+      "checkpoint": "map-all",
+      "endpoint": "GET listing/map-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abE\u00bb",
+            "slug": "oehler",
+            "name": "\u00d6hler Stahl",
+            "district": "SP",
+            "branchCodes": [
+              "24.10"
+            ],
+            "listedOn": "2026-02-14"
+          },
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Guss",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "listedOn": "2026-05-10"
+          },
+          {
+            "id": "\u00ablist-zimmer\u00bb",
+            "slug": "zimmer",
+            "name": "Zimmer Guss",
+            "district": "SP",
+            "branchCodes": [
+              "24.52"
+            ],
+            "listedOn": "2026-07-05"
+          },
+          {
+            "id": "\u00abD\u00bb",
+            "slug": "dorn",
+            "name": "Dorn Blech",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.11"
+            ],
+            "listedOn": "2026-06-20"
+          },
+          {
+            "id": "\u00ablist-five-axes\u00bb",
+            "slug": "fuenf-achs",
+            "name": "5-Achs Technik",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-05"
+          },
+          {
+            "id": "\u00ablist-baco\u00bb",
+            "slug": "baco",
+            "name": "baco Metall",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-01-20"
+          },
+          {
+            "id": "\u00ablist-twelve-axes\u00bb",
+            "slug": "zwoelf-achs",
+            "name": "12-Achs Technik",
+            "district": "ML",
+            "branchCodes": [
+              "25.62"
+            ],
+            "listedOn": "2026-07-28"
+          },
+          {
+            "id": "\u00abC\u00bb",
+            "slug": "cramer",
+            "name": "Altrup Werkzeug",
+            "district": "ML",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ],
+            "listedOn": "2026-04-02"
+          },
+          {
+            "id": "\u00ablist-mueller\u00bb",
+            "slug": "mueller-arnwalde",
+            "name": "Mueller Draht",
+            "district": "HTQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-08-11"
+          },
+          {
+            "id": "\u00ablist-mueller-umlaut\u00bb",
+            "slug": "mueller-atterholm",
+            "name": "M\u00fcller Draht",
+            "district": "OQ",
+            "branchCodes": [
+              "25.93"
+            ],
+            "listedOn": "2026-09-03"
+          },
+          {
+            "id": "\u00abA\u00bb",
+            "slug": "acme",
+            "name": "Acme Fr\u00e4sen",
+            "district": "ML",
+            "branchCodes": [
+              "28.41"
+            ],
+            "listedOn": "2026-03-01"
+          }
+        ],
+        "total": 11
+      }
+    },
+    {
+      "checkpoint": "by-slug",
+      "endpoint": "GET listing/get-company-by-slug?slug=bergmann",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abB\u00bb",
+            "slug": "bergmann",
+            "name": "Bergmann Guss",
+            "district": "OQ",
+            "branchCodes": [
+              "24.51"
+            ],
+            "listedOn": "2026-05-10"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "by-slug-missing",
+      "endpoint": "GET listing/get-company-by-slug?slug=nobody",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "renamed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "name": "Altrup Werkzeug"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-twelve-axes\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-twelve-axes\u00bb",
+            "name": "12-Achs Technik",
+            "slug": "zwoelf-achs",
+            "district": "ML",
+            "listedOn": "2026-07-28",
+            "branchCodes": [
+              "25.62"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-five-axes\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-five-axes\u00bb",
+            "name": "5-Achs Technik",
+            "slug": "fuenf-achs",
+            "district": "HTQ",
+            "listedOn": "2026-01-05",
+            "branchCodes": [
+              "25.62"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-mueller-umlaut\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-mueller-umlaut\u00bb",
+            "name": "M\u00fcller Draht",
+            "slug": "mueller-atterholm",
+            "district": "OQ",
+            "listedOn": "2026-09-03",
+            "branchCodes": [
+              "25.93"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-mueller\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-mueller\u00bb",
+            "name": "Mueller Draht",
+            "slug": "mueller-arnwalde",
+            "district": "HTQ",
+            "listedOn": "2026-08-11",
+            "branchCodes": [
+              "25.93"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-baco\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-baco\u00bb",
+            "name": "baco Metall",
+            "slug": "baco",
+            "district": "ML",
+            "listedOn": "2026-01-20",
+            "branchCodes": [
+              "25.62"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-zimmer\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-zimmer\u00bb",
+            "name": "Zimmer Guss",
+            "slug": "zimmer",
+            "district": "SP",
+            "listedOn": "2026-07-05",
+            "branchCodes": [
+              "24.52"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abE\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abE\u00bb",
+            "name": "\u00d6hler Stahl",
+            "slug": "oehler",
+            "district": "SP",
+            "listedOn": "2026-02-14",
+            "branchCodes": [
+              "24.10"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abD\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abD\u00bb",
+            "name": "Dorn Blech",
+            "slug": "dorn",
+            "district": "HTQ",
+            "listedOn": "2026-06-20",
+            "branchCodes": [
+              "25.11"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC\u00bb",
+            "name": "Cramer Werkzeug",
+            "slug": "cramer",
+            "district": "ML",
+            "listedOn": "2026-04-02",
+            "branchCodes": [
+              "25.73",
+              "28.41"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abB\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abB\u00bb",
+            "name": "Bergmann Guss",
+            "slug": "bergmann",
+            "district": "OQ",
+            "listedOn": "2026-05-10",
+            "branchCodes": [
+              "24.51"
+            ]
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "name": "Acme Fr\u00e4sen",
+            "slug": "acme",
+            "district": "ML",
+            "listedOn": "2026-03-01",
+            "branchCodes": [
+              "28.41"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

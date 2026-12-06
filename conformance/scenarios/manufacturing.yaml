@@ -12,7 +12,9 @@
 # pass through by name. `customerEmail` is deliberately NOT a field of the command,
 # so a generator that copies the handled event wholesale fails here.
 # `tags` is the suite's only collection field: R1 has one and R2 none, so count(tags) >= 1
-# in the accept guard is what admits Q1 and would refuse Q2 even were it in date.
+# in the accept guard is what admits Q1 and would refuse Q2 even were it in date. It is also
+# a `quotes` column, so the suite pins collection *projection*: the relational targets must
+# store JSON and hand back a list, not the stringified array that silently emptied the row.
 # Not expressible in the model today and therefore not exercised: renames and
 # computed values — see proposals/0005-reaction-payload-mapping.md.
 app: manufacturing
@@ -20,7 +22,7 @@ model: esdm-2-symfony/examples/manufacturing/model
 # All six targets: python (django-eventsourcing-postgres) emits policies since
 # 2026-07-14 (synchronous shared/reactions.py reactor); python-esdb runs them in
 # its observe worker.
-targets: [symfony, symfony-esdb, nimbus, nimbus-postgres, python, python-esdb, opencqrs, opencqrs-postgres]
+targets: [symfony, symfony-esdb, nimbus, nimbus-postgres, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
 
 steps:
   - name: submit-r1

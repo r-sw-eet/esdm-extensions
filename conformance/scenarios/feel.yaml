@@ -1,0 +1,55 @@
+# C4 scenario: feel - proposal 0002 full support through one store round.
+# Every new FEEL form runs against a real store: the expedite guard carries a quantifier
+# (every item in items), arithmetic (amount * quantity) and a conditional (if/then/else);
+# the boundary invariant counts consulted events; the process manager's endsWhen holds a
+# conditional over arithmetic, its reminder timer reads a state field (the at form) and its
+# reaction computes a boolean through if/then/else; date arithmetic runs in the guard.
+# The 0001 lint rules (step 22) are compile-time only, so they are proven by the
+# stateMachineLint_test, not here.
+app: feel
+model: esdm-extensions/examples/0002-feel/model
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
+
+steps:
+  # O1: quantity 3, amount 5000, so amount * quantity = 15000 >= 5000 (the then branch).
+  # Every item is non-empty, so the quantifier holds.
+  - name: place-o1
+    post: shopping/place-order
+    body: { id: "o1", amount: 5000, quantity: 3, items: ["flux capacitor", "hover board"] }
+  # The guard admits the expedition.
+  - name: expedite-o1
+    post: shopping/expedite-order
+    body: { id: "o1" }
+  # O2: quantity 1, so the else branch applies: 999 >= 99999 is false, the guard refuses.
+  - name: place-o2
+    post: shopping/place-order
+    body: { id: "o2", amount: 999, quantity: 1, items: ["compiler"] }
+  - name: expedite-o2-refused
+    post: shopping/expedite-order
+    body: { id: "o2" }
+  # O3: an empty item string breaks the quantifier, so the guard refuses even a big order.
+  - name: place-o3
+    post: shopping/place-order
+    body: { id: "o3", amount: 50000, quantity: 9, items: [""] }
+  - name: expedite-o3-refused
+    post: shopping/expedite-order
+    body: { id: "o3" }
+  # O4: nobody cancels it, so the 3-second order-end timer fires and the process manager
+  # emits cancel-order (the PM path with an at-timer beside it).
+  - name: wait-expired
+    get: shopping/list-orders?status=cancelled
+    poll: true
+    min_rows: 3
+    poll_timeout: 30
+  # O5: cancelled by hand before the timer, its instance retires through endsWhen.
+  - name: place-and-cancel-o5
+    post: shopping/place-order
+    body: { id: "o5", amount: 10, quantity: 1, items: ["spanner"] }
+  - name: cancel-o5
+    post: shopping/cancel-order
+    body: { id: "o5" }
+checkpoints:
+  - name: list-orders
+    get: shopping/list-orders
+  - name: events
+    get: _dev/events
