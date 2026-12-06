@@ -79,16 +79,16 @@ reactions:
 Everything in this document except the `rule` strings is core ESDM already. The `rule` strings
 are what this proposal adds. Here is what the generated app does with it, for three accounts:
 
-| When   | What arrives                         | What the generated code does                                                                                                         |
-|--------|--------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| day 0  | `trial-started` for A, a paid plan   | Creates instance A (key: A's `id`), state `{ id: A, paid: true, outcome: null }`. Arms `trial-end` for day 28. Commits both.          |
-| day 0  | `trial-started` for B, a paid plan   | Creates instance B with its own timer.                                                                                                |
-| day 0  | `trial-started` for C, the free plan | Sets `paid` to `false`. `endsWhen` holds at once: instance C retires, and the timer it armed is cancelled.                           |
-| day 3  | `subscribed` for B                   | Sets `outcome` to `"subscribed"`. Instance B retires and its timer is cancelled.                                                     |
-| day 5  | the app restarts                     | Nothing is lost: state, armed timers and the last applied event are stored. No event is applied twice.                               |
-| day 28 | the timer of A fires                 | Sets `outcome` to `"expired"` and commits, together with the command. Instance A retires. Then `move-to-free-plan` is sent for A.    |
-| day 28 | `moved-to-free-plan` for A           | Instance A has retired: ignored.                                                                                                      |
-| (rare) | `move-to-free-plan` for A, again     | Only after a crash between the commit and the send. The account's state machine does not admit it from `free`: rejected.             |
+| When   | What arrives                         | What the generated code does                                                                                                      |
+|--------|--------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| day 0  | `trial-started` for A, a paid plan   | Creates instance A (key: A's `id`), state `{ id: A, paid: true, outcome: null }`. Arms `trial-end` for day 28. Commits both.      |
+| day 0  | `trial-started` for B, a paid plan   | Creates instance B with its own timer.                                                                                            |
+| day 0  | `trial-started` for C, the free plan | Sets `paid` to `false`. `endsWhen` holds at once: instance C retires, and the timer it armed is cancelled.                        |
+| day 3  | `subscribed` for B                   | Sets `outcome` to `"subscribed"`. Instance B retires and its timer is cancelled.                                                  |
+| day 5  | the app restarts                     | Nothing is lost: state, armed timers and the last applied event are stored. No event is applied twice.                            |
+| day 28 | the timer of A fires                 | Sets `outcome` to `"expired"` and commits, together with the command. Instance A retires. Then `move-to-free-plan` is sent for A. |
+| day 28 | `moved-to-free-plan` for A           | Instance A has retired: ignored.                                                                                                  |
+| (rare) | `move-to-free-plan` for A, again     | Only after a crash between the commit and the send. The account's state machine does not admit it from `free`: rejected.          |
 
 The specification below writes each of these behaviours down, so that four generators produce
 the same table.
@@ -380,9 +380,9 @@ Each example is a rule that runs today in one of our products as a hand-written 
 
 | Rule                                                                                               | Product, job      | Timer                            | Here                   |
 |----------------------------------------------------------------------------------------------------|-------------------|----------------------------------|------------------------|
-| A paid trial that ends without a subscription moves to the free plan.                              | storefront, daily | `after` 4 weeks                  | the example at the top |
-| An unpaid invoice is charged again at most once a day, 5 attempts in total.                        | Sample app, daily     | `after` 1 day, re-armed          | Payment retries        |
-| A connection's access token gets one warning 7 days before it expires; a new token gets a new one. | Sample app, hourly    | `at`, re-armed, with a condition | Token expiry warning   |
+| A paid trial that ends without a subscription moves to the free plan.                              | product A, daily  | `after` 4 weeks                  | the example at the top |
+| An unpaid invoice is charged again at most once a day, 5 attempts in total.                        | product B, daily  | `after` 1 day, re-armed          | Payment retries        |
+| A connection's access token gets one warning 7 days before it expires; a new token gets a new one. | product B, hourly | `at`, re-armed, with a condition | Token expiry warning   |
 
 The same products run two more scheduled jobs: a nightly reset of a demo account and a monthly
 invoice run. Neither is a process manager. Both are fixed calendar schedules with no start event
@@ -396,8 +396,8 @@ The two sketches below use camelCase field names, which `correlatedBy.field` and
 
 ### Payment retries (`after`, re-armed)
 
-The sample app job keeps the attempt count in its own database today. In a model, a `charge-failed`
-event and a `charge-invoice` command carry it; both are new to the sample app model.
+The job keeps the attempt count in its own database today. In a model, a `charge-failed`
+event and a `charge-invoice` command carry it; both are new to that model.
 
 ```yaml
 correlatedBy: { source: event-field, field: invoiceNumber }
@@ -431,7 +431,7 @@ the timer that the same reaction armed.
 
 ### Token expiry warning (`at`, re-armed, with a condition)
 
-The sample app job reads the expiry from its own database today. The sketch assumes that
+The job reads the expiry from its own database today. The sketch assumes that
 `connection-established` carries it as `expiresAt`. The e-mail to the owner is a reaction to
 `token-expiring` elsewhere, not part of the process manager.
 

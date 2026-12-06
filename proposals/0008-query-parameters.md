@@ -117,10 +117,10 @@ limits or pages.
 
 ### What products need
 
-| Product                            | Need                                                                                                                                                                                                                      | Today                                                                                                                                                                                |
-|------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| A regional company directory (portal) | the accepted design: filter by branch, district and certification, sort by name or newest, 15 per page with "load more"; the redesign code: a map with a pin for every match (1,453 companies) and a company page by slug | the probe of esdm-2-nimbus gets a lookup by key and an unbounded list (research gaps G01, G02)                                                                                       |
-| A CI runner service (sample app)       | the invoices and jobs of one account                                                                                                                                                                                      | the client reads every subscription, invoice and job, then filters in memory: `its own code`, `its own code` |
+| Product                      | Need                                                                                                                                                                                                                      | Today                                                                        |
+|------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| A regional company directory | the accepted design: filter by branch, district and certification, sort by name or newest, 15 per page with "load more"; the redesign code: a map with a pin for every match (1,453 companies) and a company page by slug | the probe of esdm-2-nimbus gets a lookup by key and an unbounded list        |
+| A subscription service       | the invoices and jobs of one account                                                                                                                                                                                      | the client reads every subscription, invoice and job, then filters in memory |
 
 ### What is open
 
@@ -359,7 +359,7 @@ LIMIT $3 OFFSET ($4 - 1) * $3;
 
 ## Examples
 
-**The invoices of one account** (a sketch of the sample app case):
+**The invoices of one account** (a sketch of the subscription service):
 
 ```yaml
 kind: query
@@ -425,7 +425,7 @@ The full example model is
   empty `items` instead of `404`. A client that reads one row must read `items[0]`.
 - **A list without parameters** answers `{ items, total }` instead of a bare array, and at most 50
   rows unless the client asks for more pages. This breaks every client that reads a list as an
-  array. Such clients must read `items`, and page or filter: the sample app client above reads three
+  array. Such clients must read `items`, and page or filter: the subscription client above reads three
   whole lists today.
 - **The C4 goldens** of every scenario with a list checkpoint change shape and are recorded again.
 - **A query without the annotation** behaves as above for lists and lookups, and its prose

@@ -21,8 +21,7 @@ Core ESDM models an external system as a catalog entry: name, direction, categor
 **DOCUMENTED**, in the core schema: "Authentication, endpoint URLs, request/response schemas and
 rate-limit details are implementation concerns and not modeled here", and capabilities are
 "Documentation, not a callable surface". **MEASURED:** no generator reads `external-system` or the
-`external-call` side effect; every product wires its providers by hand (storefront: Postbox calls in
-`projects/api`, Traefik reconfigured by hand; Sample app: none yet).
+`external-call` side effect; every product wires its providers by hand.
 
 This proposal makes both directions generate, without putting secrets or foreign API shapes into
 the model:
@@ -50,7 +49,7 @@ A payment provider we charge and that calls back. The catalog (core, unchanged):
 ```yaml
 kind: external-system
 name: psp
-scope: { domain: storefront }
+scope: { domain: portal }
 direction: bidirectional
 category: payment
 capabilities: [create-charge, receive-payment-settled]
@@ -94,7 +93,7 @@ The handler that calls out, already writable in core today:
 ```yaml
 kind: event-handler
 name: register-domain-route
-scope: { domain: storefront, boundedContext: listing }
+scope: { domain: portal, boundedContext: listing }
 handles:
   - { boundedContext: listing, aggregate: company, event: domain-added }
 sideEffects:
@@ -113,11 +112,10 @@ foreign response schema in the model.
 
 ### What the products carry by hand today
 
-**MEASURED:** storefront's api calls Postbox from Nest services (`projects/api`, template ids in
-code); the portal's search-side systems (Traefik, Directus) are configured by hand. The portal model
-(storefront-ddd) already writes the full catalog (`external-systems.esdm.yaml`: postbox, traefik
-and more) and full `event-handlers.esdm.yaml` documents with
-`external-call` side effects, so the model side is written and the generator side is empty.
+**MEASURED** in one of our products: the API calls its mail provider from hand-written services,
+with template ids in code, and other systems are configured by hand. Its model already writes the
+catalog and the event handlers with `external-call` side effects, so the model side is written and
+the generator side is empty.
 
 ## Why a convention
 

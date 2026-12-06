@@ -980,7 +980,7 @@ new one; the release notes of each generator list the mapping.
 - The FEEL compiler, the model loader and the CLI of each generator (generator internals, not
   the generated app).
 - Making the five generators share code. Only the cut is shared.
-- The HTTP surface (0004, 1003) and the runtime behaviour (1002): this proposal moves code, it does
+- The HTTP surface (0004) and the runtime behaviour (1002): this proposal moves code, it does
   not change what the code does, except the gaps named in the migration (symfony lanes, opencqrs
   boundaries, decode under the halt rule in nimbus and symfony) and the *F* steps, which carry
   1002 §10 to §17 into every generator.

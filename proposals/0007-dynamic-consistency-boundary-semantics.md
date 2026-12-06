@@ -42,7 +42,7 @@ This proposal closes the gap in two parts, without new syntax and without a sche
 A user signs up with an e-mail address. No two current users may share one address. Removing a
 user frees the address again. **MEASURED** on 2026-10-23: one of our products keeps this rule today
 as a unique key in a side database, next to its event store ([Motivation](#motivation) lists it
-with four more). The full model is in
+with three more). The full model is in
 [`examples/0007-dynamic-consistency-boundary/`](../examples/0007-dynamic-consistency-boundary/).
 This is its boundary, without `scope` and `description`:
 
@@ -70,15 +70,15 @@ Everything in this document except the `criteria` and `rule` strings is core ESD
 strings are what this proposal adds. The commands `register-user` and `remove-user` stay on the
 `user` aggregate. Here is what the generated app does, for one address:
 
-| Step   | Request                                    | Events the check sees for `ada@example.org`  | Check                    | Result                                                                                          |
-|--------|--------------------------------------------|----------------------------------------------|--------------------------|-------------------------------------------------------------------------------------------------|
-| 1      | `register-user` Ada, `ada@example.org`     | registered                                   | 1 - 0 = 1, at most 1     | Accepted. User A holds the address.                                                             |
-| 2      | `register-user` Ada Two, the same address  | registered, registered                       | 2 - 0 = 2                | Refused with 409. Nothing is written.                                                           |
-| 3      | `remove-user` A                            | registered, removed                          | 1 - 1 = 0                | Accepted. The address is free.                                                                  |
-| 4      | `register-user` Ada Again, the same address | registered, removed, registered             | 2 - 1 = 1                | Accepted. User A2 holds the address.                                                            |
-| 5      | `register-user` Ada Three, the same address | registered, removed, registered, registered | 3 - 1 = 2                | Refused with 409.                                                                               |
-| 6      | `remove-user` A, again                     |                                              |                          | Refused by A's state machine (0001), so the address is not freed twice.                         |
-| (rare) | two sign-ups with one new address, at once | both see no event                            | both pass                | The store accepts the first write. The second write fails its store check, the app decides again, sees 2 - 0 = 2, and refuses with 409. |
+| Step   | Request                                     | Events the check sees for `ada@example.org` | Check                | Result                                                                                                                                  |
+|--------|---------------------------------------------|---------------------------------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| 1      | `register-user` Ada, `ada@example.org`      | registered                                  | 1 - 0 = 1, at most 1 | Accepted. User A holds the address.                                                                                                     |
+| 2      | `register-user` Ada Two, the same address   | registered, registered                      | 2 - 0 = 2            | Refused with 409. Nothing is written.                                                                                                   |
+| 3      | `remove-user` A                             | registered, removed                         | 1 - 1 = 0            | Accepted. The address is free.                                                                                                          |
+| 4      | `register-user` Ada Again, the same address | registered, removed, registered             | 2 - 1 = 1            | Accepted. User A2 holds the address.                                                                                                    |
+| 5      | `register-user` Ada Three, the same address | registered, removed, registered, registered | 3 - 1 = 2            | Refused with 409.                                                                                                                       |
+| 6      | `remove-user` A, again                      |                                             |                      | Refused by A's state machine (0001), so the address is not freed twice.                                                                 |
+| (rare) | two sign-ups with one new address, at once  | both see no event                           | both pass            | The store accepts the first write. The second write fails its store check, the app decides again, sees 2 - 0 = 2, and refuses with 409. |
 
 The specification below writes each of these behaviours down, so that four generators produce the
 same table.
@@ -89,13 +89,12 @@ same table.
 
 **MEASURED** on 2026-10-23, read from the product sources. Each rule below covers many records:
 
-| Rule                                                                       | Product          | Where it lives today                                                                                                   |
-|----------------------------------------------------------------------------|------------------|------------------------------------------------------------------------------------------------------------------------|
-| One account per e-mail address. Removing the member frees it.              | Sample app           | A unique key in a side SQLite database. The sign-up writes the events first and the key second.                       |
-| A changed e-mail address must be free; the old address becomes free.       | Sample app           | A check in the same side database before the update.                                                                   |
-| One organisation per verified domain.                                      | Sample app           | A primary key in the side database, set in one transaction with the claim.                                             |
-| One company per domain slug, made from the company name.                   | storefront       | A unique index in the document database, plus a check before the insert. A clash is a 409.                            |
-| One user per e-mail address.                                               | storefront       | **No index.** Only the sign-up form asks first, so two requests at the same moment can both pass.                     |
+| Rule                                                                 | Product   | Where it lives today                                                                            |
+|----------------------------------------------------------------------|-----------|-------------------------------------------------------------------------------------------------|
+| One account per e-mail address. Removing the member frees it.        | product A | A unique key in a side SQLite database. The sign-up writes the events first and the key second. |
+| A changed e-mail address must be free; the old address becomes free. | product A | A check in the same side database before the update.                                            |
+| One organisation per verified domain.                                | product A | A primary key in the side database, set in one transaction with the claim.                      |
+| One company per domain slug, made from the company name.             | product B | A unique index in the document database, plus a check before the insert. A clash is a 409.      |
 
 Two problems follow. First, the rule is not in the model, so a generator cannot keep it, and a
 second write path (an import, a console, another service) can skip it. Second, where the rule sits
@@ -178,10 +177,10 @@ criteria: event.oldEmail = email or event.newEmail = email   # an event that fre
 
 A `rule` is a FEEL boolean expression over two kinds of names:
 
-| Name         | Value                                                                                                   |
-|--------------|---------------------------------------------------------------------------------------------------------|
-| `events`     | The events of this instance: a list of `{ type, data }`, oldest first, **including the events this write appends**. `type` is the event's name, `data` its payload. |
-| each key     | The value of that `identifiedBy` entry for this instance, for example `email`.                         |
+| Name     | Value                                                                                                                                                               |
+|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `events` | The events of this instance: a list of `{ type, data }`, oldest first, **including the events this write appends**. `type` is the event's name, `data` its payload. |
+| each key | The value of that `identifiedBy` entry for this instance, for example `email`.                                                                                      |
 
 Inside a list filter, `type` and `data` name the current item:
 `count(events[type = "removed" and data.reason = "spam"])`.
