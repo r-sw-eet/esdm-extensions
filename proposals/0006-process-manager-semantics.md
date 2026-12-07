@@ -256,8 +256,10 @@ them would either lose a command or apply an event twice.
 - A command goes through the same path as a command from outside: the same validation, the same
   [0001](0001-aggregate-state-machine.md) lifecycle checks, the same 0002 guards.
 - Dispatch starts after the commit and is retried on infrastructure failure until the command is
-  accepted or rejected. A **rejection** (validation, lifecycle, guard) is final: it is logged, not
-  retried, and in v1 the process manager does not react to it.
+  accepted or rejected. A **rejection** by a business rule (lifecycle, guard, invariant) is final: it
+  is logged, not retried, and in v1 the process manager does not react to it. A refusal of the
+  command itself (a schema conflict, an invalid id, a malformed payload) is a failed attempt: 3 halt
+  the instance ([1002](1002-runtime-contract.md) §6).
 - Each command gets a **deterministic id**: process manager name, instance key, trigger (the
   event's position, or the timer's arming id) and the command's index in `emits`. Logs and the
   console use it to trace a command back to its reaction.

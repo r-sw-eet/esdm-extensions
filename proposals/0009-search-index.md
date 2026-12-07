@@ -204,7 +204,10 @@ change, so a model stays honest about what its rows actually say. A synonym list
 **Stemming.** `"light"` turns on one fixed German stemmer, defined by this proposal (not by the
 store): the stem of a word is the word with a fixed suffix list cut (`e`, `en`, `er`, `ern`, `em`,
 `en`, `es`, `s`, `n`), applied only when the rest is at least 5 characters long, never twice,
-and `ue`/`ae`/`oe` never lose their second letter. The stemmer runs on the stored text and on the
+and `ue`/`ae`/`oe` never lose their second letter. The suffixes are tried in the order `ern`, `em`,
+`en`, `er`, `es`, `e`, `s`, `n`. One that would take the second letter of `ae`, `oe` or `ue` is passed
+over and the next one is tried. The first other suffix the word ends with decides, and the word stays
+whole when fewer than 5 characters would remain: `treuen` becomes `treue`, `genauer` stays. The stemmer runs on the stored text and on the
 visitor's words, so both sides meet in the middle. Stemming composes with everything above: a
 stem matches exactly, as a prefix, or with a typo, and the score rules are unchanged. Store
 stemmers are not used, for the reason PostgreSQL's own history gives (below).
@@ -213,7 +216,8 @@ stemmers are not used, for the reason PostgreSQL's own history gives (below).
 prefix: `be`, `ge`, `ver`, `zer`, `ent`, `er`, `miss`. The cut only counts when the rest is a word
 of the branch fields (`branchTitles`, or the fields the model lists in the value: `"branches:
 branchTitles, keywords"`), after the same stemming. A hit through a cut counts half, like a
-second spelling. Stored words never lose their prefix, and a query word that a row stores never
+second spelling. Synonyms also apply to the cut word, at the same half: `verfräsen` finds the synonyms of
+`fräsen`. Stored words never lose their prefix, and a query word that a row stores never
 cuts: the corpus wins before the list. The branch fields are the industrial word list, kept
 in the model; the rule never consults a general dictionary.
 

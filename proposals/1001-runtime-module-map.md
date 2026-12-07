@@ -138,8 +138,8 @@ caller explains it by reading again, 1002 §5). `causation` is stored on every e
 - `classify` parses the store's error (1002 §14). On EventSourcingDB a `409` is split by the
   parsed error body: a failed precondition (`state conflict`) is `Transient`, a schema violation
   (`schema conflict`) is `Refusal`. It never decides by the status alone and never by a substring
-  of the whole response. HTTP 401 and 403, SQLSTATE class `28`, `3D000` and `42P01` are
-  `Misconfigured`; an unresolvable host is `Misconfigured` while `booted` is false and
+  of the whole response. HTTP 401 and 403, SQLSTATE class `28`, `3D000`, `42P01`, `42501`,
+  `42P07` and `42710` are `Misconfigured`; an unresolvable host is `Misconfigured` while `booted` is false and
   `Transient` after boot (1002 §11). A stream the store closes (EventSourcingDB
   `server-shutting-down`, a clean end of the observe stream, a restart) is `Transient`
   (1002 §10).
@@ -156,7 +156,7 @@ Taken from **nimbus** `write/decide.ts` (shared verbatim, store only in the head
 | `mutate_checked` | as `mutate`, plus boundaries | result | domain errors, `InvariantViolation`, `ConcurrentWrite` | 5 (0007 §6) |
 | `backoff` | attempt | duration (`attempt * 5 ms` + 0..9 ms) | none | 5 |
 | `assert_safe_id` | id | nothing | `InvalidId` | 8 |
-| `minted_id` | causation? | id (UUIDv5 of the causation in the URL namespace, else v4) | none | 9 (replay) |
+| `minted_id` | causation? | id (UUIDv5 of the causation in the URL namespace, else UUIDv7) | none | 9 (replay) |
 | `replayed` | `Loaded`, causation | bool | none | 9 (replay) |
 
 `mutate` on a subject whose `version` is empty raises `IllegalTransition(command, "undefined")`
@@ -187,7 +187,7 @@ The 0004 envelope `{ error, message, details: { errorCode, ... } }`. Taken from 
 |---|---|---|---|
 | one constructor per code: `subject_not_pristine`, `concurrency_conflict`, `concurrent_write`, `illegal_transition`, `guard_violation`, `invariant_violation`, `invalid_id`, `invalid_input` | the code's fields | error | 4, 5, 8 |
 | `is_transient` | error | bool (`CONCURRENCY_CONFLICT`, `CONCURRENT_WRITE`, unreachable) | 1, 6 |
-| `is_refusal` | error | bool (a 4xx that is not transient) | 6 |
+| `is_refusal` | error | bool (`ILLEGAL_TRANSITION`, `GUARD_VIOLATION` or `INVARIANT_VIOLATION`) | 6 |
 | `is_misconfigured` | error | bool (the configuration errors of 1002 §11) | 11 |
 | `to_http` | error | status, body | 4, 5, 8 |
 
@@ -236,11 +236,11 @@ Taken from **rust** `Registry` for the API and **python** for the pluggable stor
 
 The **status store** is the `subscriptions` collection of section 4 in MongoDB on every target
 (see *Decided*): one document per subscription, `{ _id: <id>, position, state, event_id,
-event_type, error, attempts, since }`, the cursor (M7) and the status in one document. It is
+event_type, error, attempts, since, failures }`, the cursor (M7) and the status in one document. It is
 durable in every role, also in `all`: the api role reads it for `/health`, the worker writes it,
 and `ops` reads and writes it (section 2, M16). Nothing about a subscription's state is kept only
 in memory. `failed` increments `attempts` with one atomic update outside any transaction the
-failed attempt rolls back; `retrying` writes the state once when the subscription enters it, and
+failed attempt rolls back, and keeps the count of each failing event in the map `failures`; `retrying` writes the state once when the subscription enters it, and
 a transient failure writes nothing more. A restart reads `state` and `attempts` back: a halt
 survives it (1002 §12). `halt_process` writes the `halted` field of the instance document (M11).
 
@@ -278,11 +278,10 @@ A subscription is a value with: `id`, `types` (event types it reads), `start` (`
 
 - A `null` key means "no lane": the event is done at once (it touches nothing).
 - The cursor is saved over the gap-free prefix only, at most every 100 ms and once on stop.
-- A runner **may** batch reads (PostgreSQL pages of 100 to 200) and **may** share one physical
+- A runner **may** batch reads (PostgreSQL: pages of 100) and **may** share one physical
   feed between subscriptions (symfony's `Fanout`), as long as each subscription keeps its own
   cursor and halt state. These are inside `run`, not new modules.
-- A generator that handles one event at a time still emits this module with `IN_FLIGHT = 1`, so
-  the structure is the same (symfony today, section 7).
+- `IN_FLIGHT` is 16 in every generator.
 - `run` never returns on its own (1002 §10): every read goes through M5 `read_or_halt`, a stream
   the store closes is transient and `run` reconnects from the saved cursor. Only a stop of the
   worker ends it.
@@ -348,17 +347,18 @@ Command bus: `send(command, payload, causation) -> Done | Rejected(reason) | Fai
 (rust `Dispatch`). It calls M3 `run_<command>` in process. A transient failure keeps the entry in
 the outbox and does not count; 3 other failures halt the instance (0006 §8).
 
-Instance store port (MongoDB on every target): `load(key)`, `save(instance)` (one atomic write),
-`due(now, limit)`, `pending(limit)`, `lock(key)`, `inbox_add(key, event)`, `inbox_take(key)`. The
-document shape is the one all five already use, with `halted` fixed:
-`{ _id: key, state, position, timers { name: { armingId, due } }, retired, outbox [{ id, command,
-data }], halted, failures }`.
+Instance store port (MongoDB on every target): `load(key)`, `commit(instance, step)` (one
+guarded update of the fields the step owns; no call writes the whole document), `due(now, limit)`, `pending(limit)`, `lock(key)`, `inbox_add(key, event)`, `inbox_take(key)`. The
+document shape is the same in all five:
+`{ _id: key, state, position, retired, retiredAt, timers { name: { armingId, due } }, nextDue,
+outbox [{ id, command, type, data }], halted, failures, stepFailures, failingStep, parked }`.
 
 - `halted` is `null`, or `{ command: { id, type } | null, event: { id, type } | null, error,
   attempts, since }`: `command` names the outbox entry that failed 3 times, `event` the incoming
   event whose handling (decode, `on_event`) failed 3 times. Exactly one of the two is set.
-  `failures` is the stored attempt count of the current head entry or event (1002 §12), written
-  by its own update outside the transaction of the failed attempt.
+  `failures` is the stored attempt count of the head outbox entry, `stepFailures` that of the event
+  or timer step named in `failingStep` (1002 §12), each written by its own update outside the
+  transaction of the failed attempt.
 - A failure on an instance's first event creates the instance document with `halted` set (1002
   §12): a halt never depends on an instance that already exists.
 - **Inbox.** While an instance is halted, `handle` calls `park`: the event goes to the collection
@@ -498,6 +498,7 @@ never to a running process.
 | `ops skip <subscription> <eventId>` | moves the cursor past `<eventId>` (it must be the halted event), clears the halt, logs at critical level | 0 done; 1 not halted, or halted on another event; 2 unknown id; 3 store error |
 | `ops retry-instance <pm> <instance>` | clears the instance's halt; the head outbox entry (or the event) is tried again, then the inbox drains | 0 done; 1 not halted; 2 unknown process or instance; 3 store error |
 | `ops skip-instance <pm> <instance> <commandId>` | drops the outbox entry `<commandId>` (or passes over the halted event when `<commandId>` is its event id), clears the halt, the inbox drains; logs at critical level | 0 done; 1 not halted, or halted on another command or event; 2 unknown process or instance; 3 store error |
+| `ops verify` (PostgreSQL only) | checks the hash chain of the event table | 0 intact; 1 broken; 3 store error; 64 on EventSourcingDB, which keeps its own chain |
 
 - `<subscription>` and `<pm>` are the ids of section 4 (`policy_block_on_fee_1`,
   `pm_loan_watch_1`), exactly as `ops status` and `/health` show them. `<instance>` is the
@@ -513,8 +514,9 @@ never to a running process.
   - `ops retry-instance`: `{ "retried": "<pm>", "instance": "<instance>", "inbox": <events waiting> }`;
   - `ops skip-instance`: `{ "skipped": "<pm>", "instance": "<instance>", "command": { "id", "type" } | null,
     "event": { "id", "type" } | null, "inbox": <events waiting> }`;
-  - any exit 1, 2 or 3: `{ "error": "<CODE>", "message": "<text>" }` with `NOT_HALTED`,
-    `WRONG_EVENT`, `WRONG_COMMAND` (exit 1), `UNKNOWN_SUBSCRIPTION`, `UNKNOWN_PROCESS`,
+  - `ops verify`, exit 0 and 1: `{ "intact", "brokenAt", "checked", "unchecked" }`;
+  - any other exit 1, 2 or 3: `{ "error": "<CODE>", "message": "<text>" }` with `NOT_HALTED`,
+    `WRONG_EVENT` (exit 1, also for another command), `UNKNOWN_SUBSCRIPTION`, `UNKNOWN_PROCESS`,
     `UNKNOWN_INSTANCE` (exit 2), `STORE_UNAVAILABLE`, `MISCONFIGURED` (exit 3).
 - The worker resumes a cleared halt within 10 s without a restart (M8, M11).
 - **Heartbeat.** The worker writes the current time to the file `$OPS_HEARTBEAT` (default
@@ -558,7 +560,7 @@ generator, not just the same words:
 | Process manager subscription id | `pm_<manager_snake>_1` |
 | External handler subscription id | `handler_<handler_snake>_1` |
 | Subscription start | projections `beginning`; policies, process managers and handlers `end` |
-| Cursor and status (one document per subscription, MongoDB) | collection `subscriptions` `{ _id: <id>, position, state, event_id, event_type, error, attempts, since }` |
+| Cursor and status (one document per subscription, MongoDB) | collection `subscriptions` `{ _id: <id>, position, state, event_id, event_type, error, attempts, since, failures }` |
 | PM instances (MongoDB) | `pm_<manager_snake>` |
 | PM inbox of halted instances (MongoDB) | `pm_<manager_snake>_inbox` |
 | Inbound call log (0010, MongoDB) | `inbound_calls` |
@@ -566,7 +568,7 @@ generator, not just the same words:
 | PostgreSQL event table, append lock, notify channel | `eventstore`, `4711`, `eventstore` |
 | Roles (`APP_ROLE`) | `api`, `worker`, `all` |
 | Compose services | `api`, `worker` (fixed); `eventstore`, `readstore` (should) |
-| Repair CLI | `ops` with `status [--alive]`, `retry`, `skip`, `retry-instance`, `skip-instance` (M16) |
+| Repair CLI | `ops` with `status [--alive]`, `retry`, `skip`, `retry-instance`, `skip-instance` (M16); on PostgreSQL also `verify`, which `modules.json` does not list |
 | Worker heartbeat file | `$OPS_HEARTBEAT`, default `/tmp/esdm-worker.alive` |
 | `/health` `status` keys | `httpApi`, `eventStore`, `readStore`, `subscriptions`, `processes` |
 | Exit codes | 0 ok, 1 halted, degraded or refused, 2 unknown id, 3 store error, 64 usage, 78 configuration error at boot |

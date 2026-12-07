@@ -296,9 +296,11 @@ What an expression gives where the sections above left it open. The shared vecto
 [blueprint](../blueprint/vectors/README.md) (`feel`, `feel-product`) hold the cases.
 
 - **`and` and `or` have three values.** `false and null` is false, `true or null` is true, every other
-  mix with null is null.
+  mix with null is null, and so is `not(null)`. Null as the result of a predicate (guard, invariant,
+  `condition`, `endsWhen`) is false.
 - **Null goes through.** Arithmetic with a null operand, the minus of null, a function with a null
-  argument, a path through null or to a field that is not there, and a quantifier over null are null.
+  argument (`count`, `sum`, `contains`, `starts with`, `ends with`, `date`), a date plus or minus a
+  duration where one of them is null, a path through null or to a field that is not there, and a quantifier over null are null.
   `sum` of a list with a null item is null; `count` counts the item.
 - **Equality with null answers true or false**, as in DMN. `null = null` is true, `null = 1` is false and
   `null != 1` is true, for a literal, a field and a computed value alike. So `status != "sent"` is true
@@ -316,7 +318,8 @@ What an expression gives where the sections above left it open. The shared vecto
 - **`sum` adds in list order**, as 64-bit floating point numbers, without correcting the rounding. `sum` of
   an empty list is 0.
 - **Dates.** `today()` is `YYYY-MM-DD`; `now()` is UTC with milliseconds and `Z`. A day that does not
-  exist (`2026-02-30`) is null at run time and refused as a literal. A date plus or minus a duration
+  exist (`2026-02-30`) is null at run time and refused as a literal; a text that is no existing day,
+  plus or minus a duration, is null too. A date plus or minus a duration
   stays a date; a date-time keeps its time of day and is UTC with milliseconds and `Z`. Durations are
   in weeks and days, not in months or years.
 - **A quantifier takes the rest of the expression** as its condition: `some x in xs satisfies x = 1 and a = 2`

@@ -10,7 +10,7 @@
     "HELD(n)": "the feed event with id \"n\" and position n, type `library.loan.hold-placed`, data `{id: \"l1\", heldFor: \"r2\"}`; it changes no timer and sends nothing",
     "OPENED(n)": "the feed event with id \"n\" and position n, type `library.loan.loan-opened`, data `{id: \"l1\", copyId: \"c1\", readerId: \"r1\", remindAt: \"2099-01-01T00:00:00.000Z\", dueAt: \"2099-02-01T00:00:00.000Z\"}`; it starts an instance and arms `remind`",
     "DUE": "a timer arming `{armingId: \"a1\", due: \"2020-01-01T00:00:00.000Z\"}`, due at every run; a firing of `remind` queues one `remind-borrower` with the id `loan-watch:l1:a1:0`",
-    "FEED3": "a subscription `rows_1` (start beginning, one key per subject) over three stored events 1, 2, 3 of type `t.a` on the subjects `/row/1`, `/row/2`, `/row/3`; on PostgreSQL read 1, 2, 3 as their positions"
+    "FEED3": "a subscription `rows_1` (start beginning, one key per subject) over three stored events 1, 2, 3 of type `test.row.a` on the subjects `/row/1`, `/row/2`, `/row/3`; on PostgreSQL read 1, 2, 3 as their positions"
   },
   "tests": [
     {
@@ -336,7 +336,7 @@
         "postgresql"
       ],
       "given": "BASE with `timers: {remind: DUE, overdue: {armingId: \"a2\", due: \"2099-02-01T00:00:00.000Z\"}}`, `nextDue: \"2020-01-01T00:00:00.000Z\"`, `halted` = HALT with `event: {id: \"a1\", type: \"timer:remind\"}`, `stepFailures: 3`, `failingStep: \"timer:remind:a1\"`",
-      "when": "`ops skip-instance loan-watch l1 a1`, then one tick",
+      "when": "`ops skip-instance pm_loan_watch_1 l1 a1`, then one tick",
       "then": "ok; `timers` is `{overdue: {armingId: \"a2\", due: \"2099-02-01T00:00:00.000Z\"}}`, `nextDue` is \"2099-02-01T00:00:00.000Z\", `halted` null, `stepFailures` and `failingStep` absent; the tick queues nothing",
       "oldFails": "`remind` stayed armed with `nextDue` in the past, so it fired and halted again"
     },
@@ -351,9 +351,24 @@
         "postgresql"
       ],
       "given": "the record of R3-11.skip-of-a-timer-halt-drops-the-arming, but `timers.remind.armingId` is \"a9\"",
-      "when": "`ops skip-instance loan-watch l1 a1`",
+      "when": "`ops skip-instance pm_loan_watch_1 l1 a1`",
       "then": "ok; `halted` null, both step counts absent; `timers.remind.armingId` is still \"a9\"",
       "oldFails": "a skip that drops the timer by name lost the newer arming"
+    },
+    {
+      "id": "R3-11.skip-of-an-event-halt-drops-the-parked-event",
+      "ref": "R3-11",
+      "proposal": "0006",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "BASE with `halted` = HALT with `event: {id: \"2\", type: \"library.loan.loan-overdue\"}`, `stepFailures: 3`, `failingStep: \"event:2\"`, `parked: true`; the inbox holds `l1:2` with OVERDUE(2) and `l1:3` with HELD(3)",
+      "when": "`ops skip-instance pm_loan_watch_1 l1 2`, then ticks run",
+      "then": "ok; after the skip `halted` is null, `stepFailures` and `failingStep` are absent, `parked` is true and the inbox holds only `l1:3`; after the ticks `position` is 3, the inbox is empty, `parked` is absent and no `charge-fine` was queued or sent",
+      "oldFails": "the skipped event stayed in the inbox, so the drain applied it or halted on it again"
     },
     {
       "id": "R3-12.another-step-starts-at-one",
@@ -427,6 +442,20 @@
       "when": "the app boots with that role",
       "then": "the process exits 78 and the log names the event store",
       "oldFails": "the app crashed with another code and restarted for ever"
+    },
+    {
+      "id": "R4-1.lost-privilege-halts-the-feed-at-three",
+      "ref": "R4-1",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "postgresql"
+      ],
+      "given": "FEED3, read by a PostgreSQL login role of its own that owns nothing and has SELECT on `eventstore`; the subscription is `running` with the cursor at 3",
+      "when": "SELECT on `eventstore` is revoked from the role and the feed reads again until it stops trying; then SELECT is granted again, a fourth event is stored and `ops retry rows_1` runs",
+      "then": "`halted` with attempts 3 and the event `{id: \"3\", type: \"read-after\"}`, the error names the refused permission, the cursor is still at 3; after the retry `running`, the fourth event is handled once",
+      "oldFails": "the refused read was taken for an outage and retried for ever"
     },
     {
       "id": "R4-2.wrong-typed-id-on-a-create-is-invalid-id",
@@ -954,6 +983,21 @@
       "when": "a drain finds the inbox empty; before it removes `parked`, RENEWED(2) is parked by another worker; then ticks run",
       "then": "the event is drained: `position` 2, inbox empty, `parked` absent",
       "oldFails": "the drain removed the mark of the new entry, which then waited for ever"
+    },
+    {
+      "id": "R6-3.skip-keeps-a-late-park",
+      "ref": "R6-3",
+      "proposal": "0006",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "BASE with `halted` = HALT with `event: {id: \"2\", type: \"library.loan.loan-renewed\"}`, `stepFailures: 3`, `failingStep: \"event:2\"`, `parked: true`; the inbox holds only `l1:2` with RENEWED(2)",
+      "when": "`ops skip-instance pm_loan_watch_1 l1 2` deletes `l1:2` and finds the inbox empty; before it removes `parked`, HELD(3) is parked by the worker; then ticks run",
+      "then": "after the skip and before any tick: `halted` null, `parked` true, the inbox holds only `l1:3`; after the ticks: `position` 3, inbox empty, `parked` absent, `timers` is `{}`",
+      "oldFails": "the skip removed the mark of the new entry, which then waited for ever"
     },
     {
       "id": "R6-3.step-forgives-only-its-own-count",
@@ -1505,7 +1549,7 @@
         "postgresql"
       ],
       "given": "BASE with the outbox `[CHARGE, X]`, where X is CHARGE with the id `loan-watch:l1:1:1`, and `halted` = HALT with `command: {id: \"loan-watch:l1:1:0\", type: \"charge-fine\"}`, `event: null`; another writer pushes Y with the id `loan-watch:l1:2:0` between the read and the write of the repair",
-      "when": "`ops skip-instance loan-watch l1 loan-watch:l1:1:0`",
+      "when": "`ops skip-instance pm_loan_watch_1 l1 loan-watch:l1:1:0`",
       "then": "exit 0; the outbox is `[X, Y]`; `halted` null, `failures` absent",
       "oldFails": "the repair wrote the outbox it had read and lost Y"
     },
@@ -2640,9 +2684,9 @@
         "eventsourcingdb",
         "postgresql"
       ],
-      "given": "a subscription for the type `t.a`; the store holds t.a, t.b, t.b",
+      "given": "a subscription for the type `test.row.a`; the store holds test.row.a, test.row.b, test.row.b",
       "when": "the subscription runs until it is quiet",
-      "then": "one event is handled; the cursor is the position of the last t.b; attempts 0; t.b is not decoded, its payload may be broken",
+      "then": "one event is handled; the cursor is the position of the last test.row.b; attempts 0; test.row.b is not decoded, its payload may be broken",
       "oldFails": "the cursor stayed behind and every start read the rest again"
     },
     {
@@ -2968,7 +3012,7 @@
         "postgresql"
       ],
       "given": "the `library` stack; a planted halted instance of an open loan",
-      "when": "the loan is renewed twice; an event of another loan is stored; `ops retry-instance loan-watch <id>`",
+      "when": "the loan is renewed twice; an event of another loan is stored; `ops retry-instance pm_loan_watch_1 <id>`",
       "then": "before the repair both events are in `app.pm_loan_watch_inbox` with their positions, `position` is unchanged, the other loan goes on; afterwards both are applied in order, the inbox is empty and `parked` is absent or false",
       "oldFails": "events of a halted instance were lost, or stopped the feed"
     },
@@ -2983,7 +3027,7 @@
         "postgresql"
       ],
       "given": "the `library` stack",
-      "when": "`ops status`; `ops retry titles_1` (not halted); `ops retry nope_1`; `ops retry-instance nope l1`; `ops retry-instance loan-watch nope`; `ops` without arguments; `ops fly`",
+      "when": "`ops status`; `ops retry titles_1` (not halted); `ops retry nope_1`; `ops retry-instance nope l1`; `ops retry-instance pm_loan_watch_1 nope`; `ops` without arguments; `ops fly`",
       "then": "0; 1 NOT_HALTED; 2 UNKNOWN_SUBSCRIPTION; 2 UNKNOWN_PROCESS; 2 UNKNOWN_INSTANCE; 64; 64. Each of the first five prints one JSON document on stdout; the usage errors print nothing on stdout and the usage on stderr",
       "oldFails": "a script could not tell a refusal from a typing error"
     },
@@ -3058,7 +3102,7 @@
         "postgresql"
       ],
       "given": "the `library` stack; a planted instance with two owed commands, halted on the first",
-      "when": "`ops skip-instance loan-watch <id> wrong`; then with the id of the halted command; a second time",
+      "when": "`ops skip-instance pm_loan_watch_1 <id> wrong`; then with the id of the halted command; a second time",
       "then": "1 WRONG_EVENT and nothing changed; 0, the first command is gone and the second is sent; 1 NOT_HALTED",
       "oldFails": "the skip emptied the outbox"
     },
@@ -3073,7 +3117,7 @@
         "postgresql"
       ],
       "given": "a planted halted instance with one owed command the write side now accepts and one parked event",
-      "when": "`ops retry-instance loan-watch <id>` twice",
+      "when": "`ops retry-instance pm_loan_watch_1 <id>` twice",
       "then": "0 and 1; the command takes effect once, the parked event is applied, the inbox is empty",
       "oldFails": "the parked events waited for the next event"
     },
@@ -5165,7 +5209,7 @@
       "oldFails": "an old beat spoke for a worker that was not up"
     },
     {
-      "id": "R7-11.unwired-handler-passes-with-a-warning",
+      "id": "R7-11.unwired-handler-halts",
       "ref": "R7-11",
       "proposal": "0010",
       "level": "live",
@@ -5176,8 +5220,8 @@
       ],
       "given": "the `external-systems` example app generated without `external-systems/outbound/postbox.yaml`",
       "when": "one company is listed",
-      "then": "one warning in the log that names `postbox`; `handler_send_welcome_mail_1` is `running`, its cursor is past the event; no second round",
-      "oldFails": "the handler halted on a call nobody had wired"
+      "then": "`handler_send_welcome_mail_1` is `halted` with attempts 3 and an error that names `postbox` and the capability; its cursor has not passed the event; `GET /health` answers 200 with `status.subscriptions` HALTED and the subscription in `haltedSubscriptions`",
+      "oldFails": "the handler passed the event with a warning and the mail was never sent"
     },
     {
       "id": "R7-11.inbound-body-that-is-not-json",

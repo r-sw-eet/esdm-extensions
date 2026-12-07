@@ -277,7 +277,10 @@ This section amends 0004 §1 for queries.
 - **A request that does not fit is refused with `400`** in 0004's error shape: a key that is not a
   parameter of the query, a value that does not convert to the parameter's type, or a value that
   breaks its JSON Schema (`minimum`, `maximum`, `enum`, `required`). The answer names the
-  parameter.
+  parameter. The order in which two faults of one request are found is not fixed.
+- **A number follows the JSON number grammar** and is finite, and an integer lies within 2^53. `5e1` is
+  the number 50; `+1`, `.5`, `1.`, `007`, a space, `NaN` and `Infinity` are refused; `-0` reads as 0.
+  Only `page` has no upper limit: a page beyond 2^53 is a page past the last one.
 - **The catalog** (0004 §2) lists, per query, each parameter with its `type`, `required`,
   `default`, `maximum` and `enum`.
 
