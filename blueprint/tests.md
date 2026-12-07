@@ -7,9 +7,9 @@ and marks it with the ID.
 [tests.json](tests.json) is the machine form. The list below is written from it: edit tests.json, then run
 `python3 conformance/blueprint_tests.py render`.
 
-**Scope:** every test of any generator that is not about its own language, merged into one set: the blueprint rows and
+**Scope:** every test of any generator that is not about its own language, merged into one set: the blueprint rules and
 sections, the proposals behind them, and the [shared vectors](vectors/README.md). Every behaviour here has a stated rule.
-One without a rule gets its row in [BLUEPRINT.md](BLUEPRINT.md) first and its ID after that.
+One without a rule gets its rule in [BLUEPRINT.md](BLUEPRINT.md) first and its ID after that.
 
 ## Start here
 
@@ -17,7 +17,7 @@ Work on one proposal at a time. All commands run in this repository.
 
 1. **See what is missing.** `python3 conformance/blueprint_tests.py check <generator repo> --proposal 0009 --tier core`
    prints `OK <ID>: <file>:<line>` for every ID that has a test and `MISSING <ID>` for the others.
-2. **Read the entry.** Search this page for the ID. `ref` leads to the rule: `R7-5` is a row of BLUEPRINT.md, `§3 query` one
+2. **Read the entry.** Search this page for the ID. `ref` leads to the rule: `R7-5` is a rule of BLUEPRINT.md, `§3 query` one
    of its sections, `0009 §4` a section of a proposal. `BASE`, `HALT`, `RENEWED(n)` and the like are under "Fixtures"
    at the top of the list.
 3. **Look for a test you have.** Many behaviours are tested already, under another name. Compare given, when and then with
@@ -88,13 +88,13 @@ The release gate (change rule 8) needs both tiers green. The markers of both tie
 
 | `ref` | Prefix | Example |
 |---|---|---|
-| a blueprint row, with the letter of its sub-rule | the row | `R6-1.stale-step-keeps-queued-command`, `R6-2b.two-workers-fire-one-arming-once` |
+| a blueprint rule, with the letter of its part | the rule | `R6-1.stale-step-keeps-queued-command`, `R6-2b.two-workers-fire-one-arming-once` |
 | a blueprint section and module: `§3 query.parse_params` | `S<section>-<module>` | `S3-query.parse-params-rejects-unknown` |
 | a proposal, with its section: `1002 §16`, `0008` | `P<number>-<section>`, `P<number>` | `P1002-16.<case>`, `P0008.<case>` |
 | a step of the conformance runner: `C4 §6`, `C4` | `C4-<step>`, `C4` | `C4-5.checkpoint-waits-until-it-settles` |
 | any, when the test is a vector suite | `V` | `V.safe-id` |
 
-A behaviour that a round row states takes the row. Only a behaviour without one takes a section or a proposal.
+A behaviour that a rule with an ID states takes that ID. Only a behaviour without one takes a section or a proposal.
 
 ## The marker
 
@@ -152,7 +152,7 @@ Names in capitals inside the entries stand for these values.
 - **HELD(n)**: the feed event with id "n" and position n, type `library.loan.hold-placed`, data `{id: "l1", heldFor: "r2"}`; it changes no timer and sends nothing
 - **OPENED(n)**: the feed event with id "n" and position n, type `library.loan.loan-opened`, data `{id: "l1", copyId: "c1", readerId: "r1", remindAt: "2099-01-01T00:00:00.000Z", dueAt: "2099-02-01T00:00:00.000Z"}`; it starts an instance and arms `remind`
 - **DUE**: a timer arming `{armingId: "a1", due: "2020-01-01T00:00:00.000Z"}`, due at every run; a firing of `remind` queues one `remind-borrower` with the id `loan-watch:l1:a1:0`
-- **FEED3**: a subscription `rows_1` (start beginning, one key per subject) over three stored events 1, 2, 3 of type `t.a` on the subjects `/row/1`, `/row/2`, `/row/3`; on PostgreSQL read 1, 2, 3 as their positions
+- **FEED3**: a subscription `rows_1` (start beginning, one key per subject) over three stored events 1, 2, 3 of type `test.row.a` on the subjects `/row/1`, `/row/2`, `/row/3`; on PostgreSQL read 1, 2, 3 as their positions
 
 ## Tests
 
@@ -311,7 +311,7 @@ Names in capitals inside the entries stand for these values.
 - Then: every result equals `expect`; a file, case or field the test does not know fails it
 - Old code: a comma inside a list split the mapping, or the order of the fields was lost
 
-### Proposal 0006 (63 tests)
+### Proposal 0006 (65 tests)
 
 **`R3-2.failed-first-event-zero-is-applied-on-retry`** (R3-2, live, core)
 
@@ -351,16 +351,23 @@ Names in capitals inside the entries stand for these values.
 **`R3-11.skip-of-a-timer-halt-drops-the-arming`** (R3-11, live, core)
 
 - Given: BASE with `timers: {remind: DUE, overdue: {armingId: "a2", due: "2099-02-01T00:00:00.000Z"}}`, `nextDue: "2020-01-01T00:00:00.000Z"`, `halted` = HALT with `event: {id: "a1", type: "timer:remind"}`, `stepFailures: 3`, `failingStep: "timer:remind:a1"`
-- When: `ops skip-instance loan-watch l1 a1`, then one tick
+- When: `ops skip-instance pm_loan_watch_1 l1 a1`, then one tick
 - Then: ok; `timers` is `{overdue: {armingId: "a2", due: "2099-02-01T00:00:00.000Z"}}`, `nextDue` is "2099-02-01T00:00:00.000Z", `halted` null, `stepFailures` and `failingStep` absent; the tick queues nothing
 - Old code: `remind` stayed armed with `nextDue` in the past, so it fired and halted again
 
 **`R3-11.skip-keeps-a-newer-arming`** (R3-11, unit, core)
 
 - Given: the record of R3-11.skip-of-a-timer-halt-drops-the-arming, but `timers.remind.armingId` is "a9"
-- When: `ops skip-instance loan-watch l1 a1`
+- When: `ops skip-instance pm_loan_watch_1 l1 a1`
 - Then: ok; `halted` null, both step counts absent; `timers.remind.armingId` is still "a9"
 - Old code: a skip that drops the timer by name lost the newer arming
+
+**`R3-11.skip-of-an-event-halt-drops-the-parked-event`** (R3-11, live, core)
+
+- Given: BASE with `halted` = HALT with `event: {id: "2", type: "library.loan.loan-overdue"}`, `stepFailures: 3`, `failingStep: "event:2"`, `parked: true`; the inbox holds `l1:2` with OVERDUE(2) and `l1:3` with HELD(3)
+- When: `ops skip-instance pm_loan_watch_1 l1 2`, then ticks run
+- Then: ok; after the skip `halted` is null, `stepFailures` and `failingStep` are absent, `parked` is true and the inbox holds only `l1:3`; after the ticks `position` is 3, the inbox is empty, `parked` is absent and no `charge-fine` was queued or sent
+- Old code: the skipped event stayed in the inbox, so the drain applied it or halted on it again
 
 **`R3-12.another-step-starts-at-one`** (R3-12, unit, core)
 
@@ -490,6 +497,13 @@ Names in capitals inside the entries stand for these values.
 - Then: the event is drained: `position` 2, inbox empty, `parked` absent
 - Old code: the drain removed the mark of the new entry, which then waited for ever
 
+**`R6-3.skip-keeps-a-late-park`** (R6-3, unit, core)
+
+- Given: BASE with `halted` = HALT with `event: {id: "2", type: "library.loan.loan-renewed"}`, `stepFailures: 3`, `failingStep: "event:2"`, `parked: true`; the inbox holds only `l1:2` with RENEWED(2)
+- When: `ops skip-instance pm_loan_watch_1 l1 2` deletes `l1:2` and finds the inbox empty; before it removes `parked`, HELD(3) is parked by the worker; then ticks run
+- Then: after the skip and before any tick: `halted` null, `parked` true, the inbox holds only `l1:3`; after the ticks: `position` 3, inbox empty, `parked` absent, `timers` is `{}`
+- Old code: the skip removed the mark of the new entry, which then waited for ever
+
 **`R6-3.step-forgives-only-its-own-count`** (R6-3, unit, core)
 
 - Given: two runs: BASE with `stepFailures: 2`, `failingStep: "timer:remind:a1"`, and BASE with `stepFailures: 1`, `failingStep: "event:2"`
@@ -592,7 +606,7 @@ Names in capitals inside the entries stand for these values.
 **`R6-3.skip-removes-only-the-named-command`** (R6-3, live, core)
 
 - Given: BASE with the outbox `[CHARGE, X]`, where X is CHARGE with the id `loan-watch:l1:1:1`, and `halted` = HALT with `command: {id: "loan-watch:l1:1:0", type: "charge-fine"}`, `event: null`; another writer pushes Y with the id `loan-watch:l1:2:0` between the read and the write of the repair
-- When: `ops skip-instance loan-watch l1 loan-watch:l1:1:0`
+- When: `ops skip-instance pm_loan_watch_1 l1 loan-watch:l1:1:0`
 - Then: exit 0; the outbox is `[X, Y]`; `halted` null, `failures` absent
 - Old code: the repair wrote the outbox it had read and lost Y
 
@@ -1199,12 +1213,12 @@ Names in capitals inside the entries stand for these values.
 - Then: every result equals `expect`; a file, case or field the test does not know fails it
 - Old code: the parsed body was signed, or an unset secret let every call in
 
-**`R7-11.unwired-handler-passes-with-a-warning`** (R7-11, live, core)
+**`R7-11.unwired-handler-halts`** (R7-11, live, core)
 
 - Given: the `external-systems` example app generated without `external-systems/outbound/postbox.yaml`
 - When: one company is listed
-- Then: one warning in the log that names `postbox`; `handler_send_welcome_mail_1` is `running`, its cursor is past the event; no second round
-- Old code: the handler halted on a call nobody had wired
+- Then: `handler_send_welcome_mail_1` is `halted` with attempts 3 and an error that names `postbox` and the capability; its cursor has not passed the event; `GET /health` answers 200 with `status.subscriptions` HALTED and the subscription in `haltedSubscriptions`
+- Old code: the handler passed the event with a warning and the mail was never sent
 
 **`R7-11.inbound-body-that-is-not-json`** (R7-11, blackbox, core)
 
@@ -1768,7 +1782,7 @@ Names in capitals inside the entries stand for these values.
 - Then: 0 and `intact` true with `checked` equal to the number of rows; then 1 and `brokenAt` is the id of the changed event as a text
 - Old code: the check worked only inside the test of the generator
 
-### Proposal 1002 (135 tests)
+### Proposal 1002 (136 tests)
 
 **`R3-1.unsafe-create-id-never-reaches-the-store`** (R3-1, unit, core)
 
@@ -1881,6 +1895,13 @@ Names in capitals inside the entries stand for these values.
 - When: the app boots with that role
 - Then: the process exits 78 and the log names the event store
 - Old code: the app crashed with another code and restarted for ever
+
+**`R4-1.lost-privilege-halts-the-feed-at-three`** (R4-1, live, core, postgresql only)
+
+- Given: FEED3, read by a PostgreSQL login role of its own that owns nothing and has SELECT on `eventstore`; the subscription is `running` with the cursor at 3
+- When: SELECT on `eventstore` is revoked from the role and the feed reads again until it stops trying; then SELECT is granted again, a fourth event is stored and `ops retry rows_1` runs
+- Then: `halted` with attempts 3 and the event `{id: "3", type: "read-after"}`, the error names the refused permission, the cursor is still at 3; after the retry `running`, the fourth event is handled once
+- Old code: the refused read was taken for an outage and retried for ever
 
 **`R4-2.wrong-typed-id-on-a-create-is-invalid-id`** (R4-2, live, core)
 
@@ -2277,9 +2298,9 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-7.unhandled-event-moves-the-cursor`** (1002 §7, live, core)
 
-- Given: a subscription for the type `t.a`; the store holds t.a, t.b, t.b
+- Given: a subscription for the type `test.row.a`; the store holds test.row.a, test.row.b, test.row.b
 - When: the subscription runs until it is quiet
-- Then: one event is handled; the cursor is the position of the last t.b; attempts 0; t.b is not decoded, its payload may be broken
+- Then: one event is handled; the cursor is the position of the last test.row.b; attempts 0; test.row.b is not decoded, its payload may be broken
 - Old code: the cursor stayed behind and every start read the rest again
 
 **`P1002-7.restart-resumes-from-the-cursor`** (1002 §7, blackbox, core)
@@ -2432,14 +2453,14 @@ Names in capitals inside the entries stand for these values.
 **`P1002-12.halted-instance-parks-in-order`** (1002 §12, blackbox, core)
 
 - Given: the `library` stack; a planted halted instance of an open loan
-- When: the loan is renewed twice; an event of another loan is stored; `ops retry-instance loan-watch <id>`
+- When: the loan is renewed twice; an event of another loan is stored; `ops retry-instance pm_loan_watch_1 <id>`
 - Then: before the repair both events are in `app.pm_loan_watch_inbox` with their positions, `position` is unchanged, the other loan goes on; afterwards both are applied in order, the inbox is empty and `parked` is absent or false
 - Old code: events of a halted instance were lost, or stopped the feed
 
 **`P1002-13.ops-prints-json-and-exit-codes`** (1002 §13, blackbox, core)
 
 - Given: the `library` stack
-- When: `ops status`; `ops retry titles_1` (not halted); `ops retry nope_1`; `ops retry-instance nope l1`; `ops retry-instance loan-watch nope`; `ops` without arguments; `ops fly`
+- When: `ops status`; `ops retry titles_1` (not halted); `ops retry nope_1`; `ops retry-instance nope l1`; `ops retry-instance pm_loan_watch_1 nope`; `ops` without arguments; `ops fly`
 - Then: 0; 1 NOT_HALTED; 2 UNKNOWN_SUBSCRIPTION; 2 UNKNOWN_PROCESS; 2 UNKNOWN_INSTANCE; 64; 64. Each of the first five prints one JSON document on stdout; the usage errors print nothing on stdout and the usage on stderr
 - Old code: a script could not tell a refusal from a typing error
 
@@ -2474,14 +2495,14 @@ Names in capitals inside the entries stand for these values.
 **`P1002-13.skip-instance-drops-only-the-named-one`** (1002 §13, blackbox, core)
 
 - Given: the `library` stack; a planted instance with two owed commands, halted on the first
-- When: `ops skip-instance loan-watch <id> wrong`; then with the id of the halted command; a second time
+- When: `ops skip-instance pm_loan_watch_1 <id> wrong`; then with the id of the halted command; a second time
 - Then: 1 WRONG_EVENT and nothing changed; 0, the first command is gone and the second is sent; 1 NOT_HALTED
 - Old code: the skip emptied the outbox
 
 **`P1002-13.retry-instance-applies-its-inbox`** (1002 §13, blackbox, core)
 
 - Given: a planted halted instance with one owed command the write side now accepts and one parked event
-- When: `ops retry-instance loan-watch <id>` twice
+- When: `ops retry-instance pm_loan_watch_1 <id>` twice
 - Then: 0 and 1; the command takes effect once, the parked event is applied, the inbox is empty
 - Old code: the parked events waited for the next event
 

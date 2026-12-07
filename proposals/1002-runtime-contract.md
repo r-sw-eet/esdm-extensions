@@ -121,7 +121,8 @@ inbox (section 12) and are applied in order once the instance is repaired.
 - `status.processes` is `HALTED` when a process manager instance is halted, else `OK`.
 - `haltedSubscriptions` lists every halted subscription, each entry in the subscription shape
   below (`state` `halted`, with `id`, `event: { id, type }`, `error`, `attempts`, `since`).
-- `haltedProcesses` lists every halted process manager instance:
+- `haltedProcesses` lists the halted process manager instances, at most 100 per manager (`ops
+  status` lists all):
   `{ "id": "pm_<manager>_1", "instance": "<key>", "command": { "id", "type" } | null, "error",
   "attempts", "since" }`. `command` is the outbox entry that failed: its id and the command's
   name. When the instance halted on an incoming event instead (it could not decode it, or its
@@ -297,7 +298,8 @@ A failure that a later attempt cannot get past without an operator is a *configu
 
 - HTTP `401` or `403` from a store;
 - PostgreSQL SQLSTATE class `28` (invalid authorization), `3D000` (no such database), `42P01`
-  (no such table);
+  (no such table), `42501` (insufficient privilege), `42P07` and `42710` (the table or object exists
+  already);
 - a store host name that does not resolve, at boot.
 
 A configuration error **must never** be treated as transient. At boot, every process of the app
@@ -357,6 +359,7 @@ commands, arguments, JSON output and exit codes in every generator (1001 M16 fix
 | `ops skip <subscription> <eventId>` | passes over the halted event on purpose, moves the cursor past it, logs at critical level |
 | `ops retry-instance <pm> <instance>` | clears the instance's halt; its failed command is sent again, then its inbox is applied |
 | `ops skip-instance <pm> <instance> <commandId>` | drops the failed command (or, for an instance halted on an event, passes over that event), then applies the inbox |
+| `ops verify` | PostgreSQL only: checks the hash chain of the event table |
 
 - `ops` works on the stores only. The running worker picks up a cleared halt by itself, within
   10 s, without a restart.
@@ -415,9 +418,10 @@ ends it (section 13).
 - One attempt in the sense of section 2 is one run of the handler's effects as 0010 fixes it
   (the call's `retry.times` requests and the handler's second round). A run that ends without a
   `2xx` counts; the scenarios' `attempts: 2` (a first `500`, then `200`) stays one successful
-  run. A provider that cannot be reached at all (refused connection, timeout, a name that does not
-  resolve) is transient under section 1, so an outage of the provider shows as `retrying` and
-  `DEGRADED`, not as a halt.
+  run. A call without any answer (refused connection, timeout, a name that does not resolve, or a
+  connection that breaks before the status line) is transient under section 1, so an outage of the provider shows as `retrying` and
+  `DEGRADED`, not as a halt. After the status line, an answer that is cut off or reset is a failed
+  attempt, whatever its status.
 - Every call **must** send the handler's causation id (`handler_<name>_1:<event id>:<index>`, the
   form of section 9's reactions) as its idempotency key (`Idempotency-Key` header).
 - The handler's cursor moves per event, or the call is idempotent through that key. A crash
