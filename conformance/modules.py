@@ -345,6 +345,20 @@ def _check_names_shape(names: Any, report: Report) -> bool:
 # ---- structure -----------------------------------------------------------------------------
 
 
+def symbol_fits(symbol: str, want: str, neutral: str, language: str) -> bool:
+    """Whether a listed symbol names the neutral function; Go also takes its package forms (1001 section 1)."""
+    if symbol == want:
+        return True
+    if language != "go":
+        return False
+    if neutral == "main":
+        return symbol == "main"
+    last, word = symbol.split(".")[-1], want.split(".")[-1]
+    if last.lower() == word.lower():
+        return all(x == y or x.isupper() for x, y in zip(last, word))
+    return last.startswith(word) and len(last) > len(word) and last[len(word)].isupper()
+
+
 def check_modules(doc: dict[str, Any], module_map: dict[str, Any], report: Report, app_dir: Path | None) -> None:
     style = module_map["languages"][doc["language"]]
     required = required_structure(module_map, doc["model"])
@@ -362,7 +376,7 @@ def check_modules(doc: dict[str, Any], module_map: dict[str, Any], report: Repor
                     report.error("missing-function", "required by the model, not listed", mod_id, neutral)
                 continue
             want = cased(neutral, style)
-            if symbol != want:
+            if not symbol_fits(symbol, want, neutral, doc["language"]):
                 report.error("wrong-symbol", f"symbol {symbol!r}, expected {want!r} ({doc['language']})", mod_id, neutral)
         for neutral in listed:
             if neutral not in funcs:

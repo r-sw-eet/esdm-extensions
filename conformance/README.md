@@ -24,7 +24,7 @@ own repo.
 
 Runners: `esdm-2-nimbus/scripts/conformance.ts` · `esdm-2-symfony/scripts/conformance.php`
 (the oracle — carries `--record`) · `esdm-2-python/scripts/conformance_c4.py` ·
-`esdm-2-opencqrs/scripts/conformance.sh` · `esdm-2-rust/scripts/conformance.sh`.
+`esdm-2-opencqrs/scripts/conformance.sh` · `esdm-2-rust/scripts/conformance.sh` · `esdm-2-golang/scripts/conformance.sh`.
 
 > Mind the name in esdm-2-python: **`conformance_c4.py`** is the C4 runner, while that repo's
 > `scripts/conformance.sh` is its *examples smoke gate* and does something else entirely.
@@ -39,7 +39,7 @@ Runners: `esdm-2-nimbus/scripts/conformance.ts` · `esdm-2-symfony/scripts/confo
 3. **Boot** the emitted compose, both files merged (`docker compose config`), since `compose.yaml` alone has no
    secrets and no console (blueprint R11-23), with only the `api` service published, on a
    host port that cannot collide with dev stacks or other runners
-   (nimbus 1811x, symfony 1812x, python 1813x, opencqrs 1814x, rust 1815x). Ready when
+   (nimbus 1811x, symfony 1812x, python 1813x, opencqrs 1814x, rust 1815x, golang 1816x). Ready when
    `GET /health/ready` returns 200 (timeout 300 s). Run `down -v --remove-orphans` for your own
    compose project before `up` (a killed run leaves volumes whose rows leak into the next one) and
    tear down (`down -v`) after. A scenario with `wiring:` also starts the outbound mock (below)
@@ -96,7 +96,7 @@ outbound system of the wiring, answers the first call of each capability with `5
 later one with `200`, and `GET /mock/<system>/calls` returns one object, `{capability, attempts}`,
 for the capability called last (`{capability: null, attempts: 0}` before any call). That is
 how the scenario sees a retry without a real provider. Ports: nimbus 18114/18115, python
-18134/18135, opencqrs and rust their api port + 9.
+18134/18135, opencqrs, rust and golang their api port + 9.
 
 ## Semantics notes
 

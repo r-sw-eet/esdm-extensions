@@ -7,7 +7,7 @@ every generator implements the same way.
 |---|---|
 | [BLUEPRINT.md](BLUEPRINT.md) | the contract and its change rules |
 | [tests.md](tests.md) | the tests every generator has, with their IDs, tiers and proposals; [tests.json](tests.json) is the machine form |
-| [vectors/](vectors/README.md) | inputs and expected results of the pure functions, the model checks and the search, run by all five generators |
+| [vectors/](vectors/README.md) | inputs and expected results of the pure functions, the model checks and the search, run by all six generators |
 | [CHANGELOG.md](CHANGELOG.md) | what each version added |
 
 Current version: **0.3.0**, released on 2026-12-09 (see rule 8). Generators implementing it carry version `0.3.z`.

@@ -199,6 +199,26 @@ def test_wrong_symbol_case(tmp_path: Path) -> None:
     assert ("wrong-symbol", "window.admit") in found
 
 
+@pytest.mark.parametrize(
+    ("symbol", "neutral", "fits"),
+    [
+        ("HandleOrHalt", "handle_or_halt", True),
+        ("main", "main", True),
+        ("Registry.Register", "register", True),
+        ("LoadCursor", "load", True),
+        ("SignatureOK", "signature_ok", True),
+        ("handleOrHalt", "handle_or_halt", False),
+        ("Main", "main", True),
+        ("Loader", "load", False),
+        ("TryOrHalt", "handle_or_halt", False),
+    ],
+)
+def test_go_takes_its_package_forms(symbol: str, neutral: str, fits: bool) -> None:
+    want = modules.cased(neutral, "pascal")
+    assert modules.symbol_fits(symbol, want, neutral, "go") is fits
+    assert modules.symbol_fits(symbol, want, neutral, "csharp") is (symbol == want)
+
+
 def test_old_name_is_a_wrong_symbol(tmp_path: Path) -> None:
     doc = library_doc("rust")
     doc["modules"]["failure"]["functions"]["handle_or_halt"] = "try_or_halt"

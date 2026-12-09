@@ -344,7 +344,7 @@ const createCharge = async (payload):
 
 ## Implementation status
 
-Implemented in all five generators (see the repository [README](../README.md)), on both event stores, with all
+Implemented in all six generators (see the repository [README](../README.md)), on both event stores, with all
 codes. The scenario [`conformance/scenarios/external-systems.yaml`](../conformance/scenarios/external-systems.yaml) runs the
 example against golden answers that were checked by hand against this text. Readings that came out of the build, now
 normative:

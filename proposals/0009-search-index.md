@@ -534,7 +534,7 @@ The full model is [`examples/0009-search-index/model/`](../examples/0009-search-
 
 ## Implementation status
 
-Implemented in all five generators (see the repository [README](../README.md)), on both event stores,
+Implemented in all six generators (see the repository [README](../README.md)), on both event stores,
 with all codes. The scenario [`conformance/scenarios/search.yaml`](../conformance/scenarios/search.yaml) runs the
 example against golden answers that were checked by hand against this text. The vector suites `words`, `stem`,
 `osa-distance`, `distance-m`, `search`, `search-cases` and `model-gates` hold the pure parts. Readings that came out of

@@ -1,7 +1,7 @@
 # Generator Proposal 1001: The Runtime Module Map
 
 - **Status:** Draft, written 2026-11-30 (not part of upstream ESDM); the owner's decisions of
-  2026-11-30 are in *Decided*. Implemented in all five generators, see
+  2026-11-30 are in *Decided*. Implemented in all six generators, see
   *Implementation status*
 - **Target:** the *structure* of every generated app: one list of modules, each with the same
   function interfaces in every generator. **No schema change, no new kind, no change of behaviour
@@ -91,7 +91,10 @@ several files; it **must not** be merged into another module.
 
 - **Function names** below are written in `snake_case`. Each language applies its own case
   (`handleOrHalt` in TypeScript, Java and PHP; `handle_or_halt` in Python and Rust;
-  `HandleOrHalt` in C# and exported Go). The words stay the same.
+  `HandleOrHalt` in C# and exported Go). The words stay the same. Go keeps one package for
+  several modules, so it may also use its package forms: `main` for the entry point, a method on a
+  type (`Registry.Register` for `register`), the name followed by its module's or item's word
+  (`LoadCursor` for `cursor.load`), and Go's capitals for initialisms (`SignatureOK`).
 - **Per-model functions** carry the model item's name: `decide_<command>`, `project_<read_model>`,
   `key_<read_model>`. Model names keep their kebab form in ids and their language case in code.
 - **Errors** are named by their 1003/1002 `errorCode`. A language **may** use exceptions, result
@@ -681,6 +684,7 @@ minor: a generator implementing blueprint 0.3 is version 0.3.z.
   language's case (section 1): `camel` for TypeScript, JavaScript, Java, Kotlin and PHP, `snake`
   for Python and Rust, `pascal` for C# and Go. A dotted neutral name is a type and a method:
   `window.admit` is `Window.admit` in camel and snake languages, `Window.Admit` in pascal ones.
+  Go also passes with the package forms of section 1.
 - `names` holds the section 4 names as the app uses them: every subscription with its `kind`
   (`projection`, `policy`, `process`, `handler`), the model `item` and its `start`; the collection
   names; `eventStore` (PostgreSQL targets only); the `APP_ROLE` values; the compose services; the
@@ -783,7 +787,7 @@ generator has no such unit today.
 
 ## Implementation status
 
-Implemented in all five generators, on both event stores. Every generated app carries a `modules.json`, and
+Implemented in all six generators, on both event stores. Every generated app carries a `modules.json`, and
 the structure check of section 5 (`conformance/modules.py` with `conformance/module-map.json` and
 `conformance/modules.schema.json`) passes in `enforce` mode for all of them. The parts marked **MEASURED**
 describe the generators before this work, as of 2026-11-30.
