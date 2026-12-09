@@ -1,7 +1,7 @@
-# 0004 example — what a conforming app answers
+# 1003 example — what a conforming app answers
 
 Real wire payloads from the reference generator's `todo` app
-(see [0004 — Domain Console Contract](../../proposals/0004-domain-console-contract.md)):
+(see [1003 — Domain Console Contract](../../proposals/1003-domain-console-contract.md)):
 
 - [`catalog.json`](catalog.json) — the answer to `GET /_dev/catalog`, generated from the
   todo ESDM model by the `symfony-patchlevel-postgres` target. Note the column names are

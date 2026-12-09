@@ -3,10 +3,40 @@
 Newest first. Each version lists the rules it added and the gap each one closed, grouped by the round in which they were
 found. The rules themselves are in [BLUEPRINT.md](BLUEPRINT.md), their cases in [tests.md](tests.md).
 
-## 0.3.0 (not released yet)
+## 0.3.0 (2026-12-09)
 
-Released when the release gate (change rule 8) holds. First tracked version; earlier rounds were a working file next to the
-generators.
+First tracked version; earlier rounds were a working file next to the generators.
+
+### Release notes for the generators
+
+**New**
+
+- The proposals 0001, 0002, 0005 to 0010 and 1001 to 1003 are built completely in all five generators.
+- Models use ESDM 0.15.0, and the EventSourcingDB targets speak the v2 API of the store.
+- Two proposals have a new number: the BPMN mapper is 2001 (was 0003), the console contract is 1003 (was 0004).
+
+**Before you update**
+
+- ESDM 0.15.0: the rejection of a scenario names an invariant (`then.rejection.invariant`). The free text `reason` is gone.
+- An app generated before 0.3 needs an empty output folder once. Older folders have no list of generated files, so old files would
+  stay.
+- EventSourcingDB 1.3.0 or newer is needed. A proxy in front of the store must let the HTTP method `QUERY` through.
+- On PostgreSQL stop the older app once before the 0.3 app starts. It misreads rows while the new columns are added.
+- Docker Compose 2.24 or newer is needed.
+- An old generated `.env` stays as it is, and an old PostgreSQL volume keeps its password.
+
+**In production**
+
+- Name the file: `docker compose -f compose.yaml up`. Without `-f`, Compose also loads the override for development.
+- A public proxy passes on `/health/ready` only. The other health routes are for the operator.
+
+**Known limits**
+
+- A caller that sends the same command twice can have it counted twice. There is no idempotency key for callers yet.
+- On EventSourcingDB a consistency boundary over a value inside events (such as one account per e-mail) gets slower as the store
+  grows, because the store has no index there. The PostgreSQL targets have one.
+
+### Contract
 
 - **Shape.** Every rule stands in the section of its topic, as one sentence with its ID. The tables per round, with what a rule
   replaced and where it was proven, are gone.
@@ -15,12 +45,162 @@ generators.
   `full` on demand and before a release) and a proposal.
 - **Change rules** and the version scheme (rule 7).
 
+### Round 14: the v2 API of EventSourcingDB
+
+- R14-1, the v2 API: v1 is supported until 2027-01-31. A store over the events of its licence looked like a lost race on v1 and was
+  tried again for ever.
+
+### Round 13: ESDM 0.15.0
+
+- R13-1, the rejection of a scenario: ESDM 0.15.0 names the invariant and no longer takes a `reason`.
+
+### Round 12: found by the last runs
+
+- R12-1, a row without a point: a search with `near` was a 500.
+- R12-2, large rows in the upgrade at boot: one request above 16 MB was refused, and the worker ended at every boot.
+- R12-3, a worker that boots beside a busy one: took the event store for another one and ended with 78.
+- R12-4, a shared reader of the feed: gave a page to a subscription that had asked for another one, and events were lost.
+  It also took the end of a page for the place of its open stream, so a subscription that was more than a page behind lost whole ranges.
+
+### Round 11: what breaks a running app
+
+Two reviews broke generated apps: stores that fall silent, backups, restarts, large and old data.
+
+- R11-1, due timers: fired before events that were already stored. After downtime, after a repair and after a replay, customers who had
+  subscribed in time were moved to the free plan. Later corrected: after a restore of the event store a timer still fired, from a halted feed.
+- R11-2, `ops skip` and halts: the skip moved the cursor, so an older event that was still being retried was lost. The feed waited for it
+  without limit.
+- R11-3, arming ids: were random, so a read store that was restored from a backup repeated the effects of timers.
+- R11-4, the event store of a cursor: an event store restored from an older backup lost its new events in silence.
+- R11-5, deadlines on PostgreSQL: gave up the wait and kept the connection, so a pool of silent connections never recovered.
+  Then: closing the socket left the statement on the server, so one blocked table filled the server with connections of one app, and
+  commands that were answered 503 were stored up to 100 s later. The server has a `statement_timeout` now, and given up connections count.
+- R11-6, memory of a feed: grew with every event until the worker died.
+- R11-7, 429, 502, 503 and 504 of a receiver: halted the handler for good after a few seconds.
+- R11-8, isolation level: another default of the database let two bookings take one seat and broke the hash chain.
+- R11-9, events without the correlation field: all landed in one instance with an empty key.
+- R11-10, reads that open and fail: cleared their count each time, so they never halted and never showed as DEGRADED.
+- R11-11, the deadline of an append: did not include the queue, and a timeout on another thread became a 500.
+- R11-12, a worker that stops: did not save its cursor, so mails were sent again after every deploy.
+- R11-13, an instance whose start was skipped: took later events as if it had started.
+- R11-14, several workers: what is guaranteed was open. R11-15, lanes: had two readings, and one blocked key stopped a feed.
+- R11-16, the window of a feed: had a limit in events only, and 1024 waiting events of 1 MiB are more than the memory of a worker.
+- R11-20, the size of a body: had no limit, and 17 MB ended in a 500 or in an event that no projection could store. An event above the 64 KiB of
+  EventSourcingDB was a 500 and is a 413 now. R11-21, pages of the
+  feed: 100 large events did not fit into the memory or the deadline of one read.
+- R11-22, the stop of the api: broke requests off, so a client repeated commands that were stored.
+- R11-23, compose: the file people deploy published both stores on every address, with a password everybody knows. It corrects R10-18.
+- R11-24, missing credentials: a call went out with an empty key, to the real system.
+- R11-25 and R11-26, 16 MB: one page of large rows was a 500, and a search index with many words did not start.
+- R11-27, boot: an error that nobody can wait out was waited out for ever.
+- R11-28 and R11-29, a worker that is gone or stands still: /health said OK for days, and nothing restarted it.
+- R11-30, dead parts: an api with a dead HTTP thread ran on and answered nobody.
+- R11-31, a read store that is gone: each query waited 30 s. R11-33, answers: named the host and the port of the store.
+- R11-32, spans: held what people searched for.
+- R11-34, long ids: were stored and then refused by an index, so the feed halted. R11-35, a full disk: halted feeds for good.
+- R11-36, bytes that are not UTF-8: were replaced and stored. A byte order mark and packed bodies had no rule, and frameworks differ. R11-37, the correlation header: took any text of any length.
+
+Last corrections of these rules: R4-4 and R11-7 agree on answers that are cut off, R11-13 and R6-2f on a missing `position`; a 503 of a command
+has a meaning (1002 §10); api and worker have 15 s to stop; the heartbeat begins before the upgrade of rows, and every step of the boot waits
+out an outage (R11-27, R11-28); an empty password ends an app with PostgreSQL (R11-23b).
+Three rules were read in two ways and are plain now: a mapping is never completed by names (0005, R9-18); a timer step never writes `position`
+(R11-13); 0001 E5 does not apply to a create (R8-17).
+
+**For whoever runs an app.** `docker compose up` reads `compose.override.yaml` too, which is for local work: it binds the api to 127.0.0.1 and turns
+the dev console on. Whoever deployed with plain `docker compose up` names the file from now on: `docker compose -f compose.yaml up -d`,
+with the secret of the event store in the environment.
+
+### Round 10: rules that were missing or unwise
+
+A review of the first complete generator asked what the rules do to the people who run an app.
+
+- R10-1, unset state fields: were an empty text, 0 or false in a rule, so a rule could hold or break on a value nobody gave.
+- R10-2, rules that are broken already: an aggregate that broke its rule could not be deleted, and an overbooked course could not give
+  back a seat. A delete is free, `allowed-while-broken` names the commands that repair, and a clock in an invariant warns.
+- R10-3, value words of a command: `minimum`, `enum`, `maxLength` and the others were in the model and checked by nothing.
+- R10-4, a create on a taken subject by a policy or a process manager: counted as a failure and halted it for ever.
+- R10-5, redirects: were followed, so a key went to an address that the wiring file does not name.
+- R10-6, the error text of a call: was the text of the client library and could hold a filled path.
+- R10-7, the order of `emits`: says now what a change of it does to events that are handled again.
+- R10-8, a repeated webhook: two at once, or one after a crash, could write twice.
+- R10-9, open values: the check ran for commands of a policy too, so one old event could halt it.
+- R10-10, date-time: each form was stored as it came, and as texts `10:00+02:00` was after `09:00Z`.
+- R10-11, lost races on a boundary: after three, most of 20 parallel bookings on 20 free seats were refused.
+- R10-12, reads of a boundary: one head read and one query per boundary.
+- R10-13, names: two aggregates of one name in two contexts shared their streams. The same for two events of one type, and for read
+  models and boundaries.
+- R10-14, types between schemas: only FEEL rules were compared.
+- R10-15, characters of a key: one store refused a quote, the other took it.
+- R10-16, unknown paths: the text page of the framework. R10-17, a duplicate document: had the text of another error.
+- R10-18, compose: the file people deploy switched the event log on. R10-19, old files: a policy taken out of the model went on working.
+- R10-20, comparing values: date-times as text, texts by UTF-16 units, objects by the order of their keys.
+- R10-21, the date of a timer: an old event with another form, or with a text that is no date, armed a wrong timer or halted.
+- R10-22, columns of the event table: an app beside a newer release misread rows when that release added a column.
+- R10-23, names of query parameters: `__proto__` was taken and the whole list came back. R9-11 covers all value words now.
+- R10-24, process managers: a rule could read a state property that nothing sets.
+
+### Round 9: the proposals complete
+
+Every statement of the proposals 0001, 0002, 0005 to 0010 and 1003 was compared with the five generators. What was dropped in silence,
+or had two meanings, has one rule now.
+
+- R9-1, several events of one command: only the first one was stored.
+- R9-2, invariants of an aggregate: were text in a comment.
+- R9-3, several `handles` and `emits`: only the first pair was compiled. R9-17, their order. R9-18, filler values: a field nothing
+  gave was sent as an empty text or 0.
+- R9-4, constraints of a policy and an event handler: were not looked at.
+- R9-5, R9-6 and R9-19, commands bound to a boundary and free-standing events: had no code.
+- R9-7, DEV_CONSOLE: the event log and open CORS were there in every deployment. R9-8, readiness: the runners asked the catalog.
+- R9-9 and R9-20, outbound calls: a hole in a path had no value, and what is logged was open.
+- R9-10, the catalog: the proposal had no shape for the search part, and two generators differed in `listPath`.
+- R9-11, values of a list parameter: their `enum` was not checked.
+- R9-12, open values: were never tested. A key `_bsontype` halted a projection, `__proto__` got lost, and a whole number beyond
+  2^53 came back as another one.
+- R9-13, half a character: the two stores of one generator answered 500 and stored another text.
+- R9-14, codes: each generator had messages of its own, and some checks were missing in some. A key of `esdmgen.yaml` that nothing
+  reads, a config file that is no YAML, a model document that is a list, a second domain and a missing wiring folder were ignored.
+- R9-15, the default of an event: an optional command field left out made an event without a required field.
+- R9-16, a repeated create: met its own first write in a boundary and was refused.
+- The lifecycle of several events of one command, and the `core` checks, are in the tables under *generator*.
+- `modules.json` lists the unit of free-standing events and bound commands as an aggregate with the name of the context (1001 M3).
+
+- The scenario `feel` places each order after the timer of the one before has fired: timers of two instances have no order.
+- `S7.tick-has-its-indexes` also accepts a partial index over the instances with a command in `outbox`.
+
+### Round 8: found in a review of the reference
+
+A review of the first generator that has every test of round 7 found these in code that passed all of them. The numbers R8-7 and
+R8-12 are not used.
+
+- R8-1, pools: a pool with no free connection counted as an error, so load alone could halt a subscription.
+- R8-2, upgrade of older rows: every boot read every row, and a timeout started it again from zero.
+- R8-3, versioned names in PostgreSQL: an older release that booted once more put its own trigger back and broke the chain.
+- R8-4, MAX_WAKE_MS: a timer more than 24.8 days away fired at once, in a loop.
+- R8-5, background work: one failed read in a wake-up ended the process.
+- R8-6, schema statements: every boot and every probe asked for an exclusive lock and stood in line behind a long reader, and
+  everybody else behind it. `ops verify` was one statement over the whole table.
+- R8-8, deep bodies: 10 000 nested lists ended the stack and gave 500.
+- R8-9, absent optional fields: an update without a field set the column to null.
+- R8-10, memory of deleted rows: it only grew. R7-6 also covers a row that a crash left behind.
+- R8-11, null correlation: was read as the text `null`.
+- R8-13, deep pages of the nearest rows: the read store refused a document above 16 MB.
+- R8-14, idle transactions: a process that stood still inside an append kept the lock, and no other process could append.
+- R8-15, standstill: a feed whose event got no answer showed `running` for ever.
+- R8-16, waiting while holding: process manager steps held every thread while they waited for an append that needed one.
+- R8-17, a create under `admits`: 0001 did not say what it means, and one generator built an app that did not compile.
+- R6-6: reading the record and the commit belong to the step, and a refused commit counts on the instance.
+- `failures` of a subscription has the event id itself as its key, without an encoding. Both stores have numeric ids.
+- SQLSTATE 42703 is misconfigured, 55P03 and 25P03 are transient.
+- Section 7 names the two indexes the tick needs. No other index is required.
+- `externalSystems` in `/_dev/catalog` has one shape (1003 §2).
+
 ### Round 7: behaviours that had no rule
 
 R7-1 to R7-14 were found when the test suites of the five generators were merged, R7-15 to R7-18 when the shared vectors were
 made.
 
-- R7-1, lifecycle of a command: was only in code, and one generator lacked the verb `list`.
+- R7-1, lifecycle of a command and the anchor event of a read model: both were only in code. One generator lacked the verb
+  `list`, and one took the insert from the text of the projection rule.
 - R7-2, default event source: was only in code.
 - R7-3, three-valued logic and dates: two generators gave two due dates for one month after 31 January.
 - R7-4, NUL, whole numbers and store times: PostgreSQL cannot store NUL, and the two targets answered differently.

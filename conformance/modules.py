@@ -464,16 +464,16 @@ def read_model(model_dir: Path) -> dict[str, Any]:
     by_kind: dict[str, list[dict[str, Any]]] = {}
     for item in docs:
         by_kind.setdefault(item["kind"], []).append(item)
-    commands: dict[str, list[str]] = {}
-    for cmd in by_kind.get("command", []):
-        aggregate = (cmd.get("scope") or {}).get("aggregate")
-        if aggregate:
-            commands.setdefault(aggregate, []).append(cmd["name"])
+    # Free-standing events and the commands bound to a boundary form one unit, named like the context.
+    commands: dict[str, list[str]] = {item["name"]: [] for item in by_kind.get("aggregate", [])}
+    for item in by_kind.get("event", []) + by_kind.get("command", []):
+        scope = item.get("scope") or {}
+        unit = commands.setdefault(scope.get("aggregate") or scope.get("boundedContext"), [])
+        if item["kind"] == "command":
+            unit.append(item["name"])
     names = lambda kind: sorted(i["name"] for i in by_kind.get(kind, []))  # noqa: E731
     return {
-        "aggregates": [
-            {"name": name, "commands": sorted(commands.get(name, []))} for name in names("aggregate")
-        ],
+        "aggregates": [{"name": name, "commands": sorted(commands[name])} for name in sorted(commands)],
         "readModels": [
             {"name": rm["name"], "search": rm.get("paradigm") == "search-index"}
             for rm in sorted(by_kind.get("read-model", []), key=lambda r: r["name"])

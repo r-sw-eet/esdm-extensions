@@ -2,16 +2,15 @@
 
 - **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM), with two
   changes by the owner: umlauts keep a second spelling (section 2), and the prefix, typo and
-  second-spelling rules are settings of the read model (section 1). Implemented 2026-11-28 in all five generators,
-  see *Implementation status*
+  second-spelling rules are settings of the read model (section 1). See *Implementation status*
 - **Target:** a *convention* over the core `paradigm: search-index` of a read model and a query:
-  six annotations, two reserved parameters and two sort values. **No schema change**
+  nine annotations, two reserved parameters and two sort values. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
 - **Affects:** `read-model` and `query` with `paradigm: search-index` (what a generator compiles
   them to), **by interpretation only**; adds to the answer of
   [0008](0008-query-parameters.md) §5
 - **Related:** builds on [0008](0008-query-parameters.md) (filters, sort, pages, `{ items, total }`,
-  `400`); observable through [0004](0004-domain-console-contract.md)
+  `400`); observable through [1003](1003-domain-console-contract.md)
 
 > This document is a proposal written in ESDM's idiom. It is **not** a description of shipping
 > ESDM behaviour. Where it makes claims about existing ESDM, those are marked **MEASURED** or
@@ -177,9 +176,9 @@ esdm-extensions.io/search-fields: name^3, branchTitles^1.5, city, description
 - Whenever the generated projector writes a row, it also stores the words (section 2) of each
   search field, out of sight: they never appear in an answer.
 
-**Settings.** Three more annotations on the same read model change how words match. Each is
+**Settings.** Six more annotations on the same read model change how words match. Each is
 optional; without it, the default applies. Annotation values are strings, so a number is quoted:
-`"4"`. **MEASURED:** `esdm` v0.12.0 lint rejects an unquoted number
+`"4"`. **MEASURED:** `esdm` v0.15.0 lint rejects an unquoted number
 (`esdm/structure/type-mismatch`).
 
 | Annotation                                  | Default    | Other values                                        | Meaning                                                                                                             |
@@ -198,8 +197,8 @@ settings.
 **Synonyms.** One entry per line, `a = b, c`: a query word `a` also matches the stored words `b`
 and `c`, and the other way round, as an exact match of the same kind (whole word, so a synonym
 never fires a prefix or typo match). Synonyms are query-side only: the stored words do not
-change, so a model stays honest about what its rows actually say. A synonym lists only words
-(warning W3 otherwise).
+change, so a model stays honest about what its rows actually say. Each side of an entry is one word by
+the rule of section 2; an entry such as `5-Achs = fraesen` is an error (E9), since no query word could be it.
 
 **Stemming.** `"light"` turns on one fixed German stemmer, defined by this proposal (not by the
 store): the stem of a word is the word with a fixed suffix list cut (`e`, `en`, `er`, `ern`, `em`,
@@ -275,7 +274,8 @@ the other, where a step inserts, deletes or replaces one character, or swaps two
 part is changed twice.
 
 **A row is a hit when every query word matches a stored word in at least one search field.** The
-words may match in different fields. Second spellings (section 2) are stored words too. There is no stemming and there are no stop words.
+words may match in different fields. Second spellings (section 2) are stored words too. There are no stop words,
+and no stemming unless the read model switches it on (section 1).
 
 ### 4. Relevance
 
@@ -348,6 +348,9 @@ must be in `required`.
   ```
 
 - Rows at the same whole meter go to the next sort field, then to the key.
+- A stored row can lack its point (one of the two fields is missing or null). It stays in `items` and
+  `total`. Sorted by `distance` it comes after every row with a point, in the order of the next sort
+  field and the key, and its entry in `hits` has no `distance`.
 - There is no radius filter (see *Out of scope*).
 
 ### 7. What the caller gets
@@ -374,8 +377,8 @@ as in 0008, and
 `total` counts every row that matches `q` and the applied constraints. `q` above its `maxLength`
 is refused with `400`, as every value that breaks its JSON Schema (0008 §5).
 
-The **catalog** (0004 §2) lists for such a query its search fields and weights, its settings, its
-facets, and whether it takes `near`.
+The **catalog** (1003 §2) lists for such a query its search fields and weights, its settings, its
+facets, and whether it takes `near`. 1003 §2 has the shape.
 
 ### 8. What the store does
 
@@ -384,14 +387,14 @@ The behaviour is the same on every store; the mechanism is the generator's.
 - **The words live next to the row.** The projector writes, per search field, the list of its words
   and the list of its second spellings into the row's document (MongoDB), or into a side table of
   `(key, field, word, second)` (PostgreSQL).
-- **MongoDB** (six of the eight targets keep read models there). An exact match is equality on the
+- **MongoDB** (every target of the family keeps its read models there). An exact match is equality on the
   word list, which MongoDB matches when one element equals the value; a prefix is an anchored,
   case-sensitive regular expression `^<word>` on the list, built from a word, which holds only
   letters and digits. **DOCUMENTED** by MongoDB: such a "prefix expression" lets MongoDB "construct
   a 'range' from that prefix and only match values from the index within the specified range". The
   score, `matchedIn` and the distance are computed in an aggregation or in the generated code.
   `$text` is not used: it joins words with OR and matches no prefix.
-- **PostgreSQL** (two targets). Exact and prefix matches are `word = $1` and `word LIKE $1 || '%'`
+- **PostgreSQL** (for a target that keeps its read models there). Exact and prefix matches are `word = $1` and `word LIKE $1 || '%'`
   on the side table, with the word column in `COLLATE "C"`. `tsvector` is not used: its stemming
   differs between major versions.
 - **Typos.** No store finds a word within an edit distance through an index. The generator keeps the
@@ -411,19 +414,20 @@ centimetres of a half meter, where two languages might round apart.
 
 ## Validation
 
-Errors, raised by a generator's lint:
+Errors. All are raised always, with or without the annotation `esdm-extensions.io/lang`, and also for a read model that no
+query reads:
 
 | Code | Rule                                                                                                                                                                                                                                                                           |
 |------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | E1   | `search-fields` or `geo-point` on a read model that is not `paradigm: search-index`.                                                                                                                                                                                           |
 | E2   | A search field is not in the read model's `schema`, or is not a `string` or an `array` of `string`; or a weight is not a positive multiple of 0.5.                                                                                                                             |
 | E3   | A query declares `q`, but its read model has no search fields; or `q` is not a `string` with a `maxLength`.                                                                                                                                                                    |
-| E4   | A facet field is not in the read model's `schema`, or is not a `string` or an `array` of `string`.                                                                                                                                                                             |
+| E4   | A facet field is not in the read model's `schema`, or is not a `string` or an `array` of `string`; or the query carries `facets` and its read model is no search index. |
 | E5   | A `sort` value names `relevance` while the query does not declare `q`, or names `-relevance`.                                                                                                                                                                                  |
-| E6   | A `sort` value names `distance` while the read model has no `geo-point` or the query does not declare `near`, or names `-distance`.                                                                                                                                            |
-| E7   | A `geo-point` field is not a `number`, or not in `required`.                                                                                                                                                                                                                   |
+| E6   | A `sort` value names `distance` while the read model has no `geo-point` or the query does not declare `near`, or names `-distance`; or the query declares `near` and the read model has no `geo-point`, or `near` is not a `string`. |
+| E7   | A `geo-point` field is not a `number`, or not in `required`; or the annotation does not name exactly two fields. |
 | E8   | A one-row query (0008 §1) declares `q` or `near`, or carries `facets`.                                                                                                                                                                                                         |
-| E9   | `search-prefix`, `search-typos`, `search-second-spelling`, `search-synonyms`, `search-stemming` or `search-prefixes` has a value outside its form (section 1), or sits on a read model without `search-fields`; or `search-prefixes: "branches"` names no field of the schema. |
+| E9   | `search-prefix`, `search-typos`, `search-second-spelling`, `search-synonyms`, `search-stemming` or `search-prefixes` has a value outside its form (section 1), or sits on a read model without `search-fields`; a synonym is not one word; or `search-prefixes: "branches"` names no field of the schema. |
 
 Warnings:
 
@@ -499,7 +503,7 @@ The full model is [`examples/0009-search-index/model/`](../examples/0009-search-
 - **0002.** Unchanged. Word search is not a FEEL rule: `q` needs no constraint.
 - **0008 §4.** The word rule is steps 1 to 4 of 0008's sort copy, so a word and a sort copy always
   agree on what a letter is.
-- **0004.** The catalog lists the search fields, the facets and `near` (section 7).
+- **1003.** The catalog lists the search fields, the facets and `near` (section 7).
 
 ## Backwards compatibility
 
@@ -516,7 +520,8 @@ The full model is [`examples/0009-search-index/model/`](../examples/0009-search-
   keep answering alike. Stop words stay out: cutting `und` and `fuer` helps nothing a smaller page
   does not already do.
 - **Parts inside a compound word**: `bau` does not match `maschinenbau`.
-- **`ü` matching `u`.** The fold writes `ue`, so "Muller" does not find "Müller"; "Mueller" does.
+- **A second spelling on the visitor's side.** A stored `Müller` is also found by `Muller` (section 2), but a stored
+  `Muller` is not found by `Müller`, except as a typo.
 - **A radius filter** ("within 20 km"). No product asks for one yet; the distance sort does not need
   it.
 - **Where the point comes from** (the visitor's position or a chosen town). That is the client's
@@ -529,22 +534,13 @@ The full model is [`examples/0009-search-index/model/`](../examples/0009-search-
 
 ## Implementation status
 
-**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
-[`conformance/scenarios/search.yaml`](../conformance/scenarios/search.yaml) against
-`golden/search.observations.json`, recorded by nimbus and checked by hand against this text. Each
-generator repo carries the example as `examples/search/`. Readings the implementations share, now normative: the stemmer cuts the longest listed suffix only when at least 5 characters remain, and never falls back to a shorter suffix; a match found only by prefix cutting counts half on top of its exact, prefix or typo factor; `matchedIn` is `[]` on a hit found by `near` alone; `branchFields` defaults to `branchTitles`.
-
-The text before this paragraph was the plan; where it says "none" or "the first implementation",
-read it as history.
-
-**Before 2026-11-28: none.** Specification only. Ready today:
-
-- the example model,
-  [`examples/0009-search-index/model/`](../examples/0009-search-index/model/), lint-clean on
-  `esdm` v0.12.0;
-- the conformance scenario
-  [`conformance/scenarios/search.yaml`](../conformance/scenarios/search.yaml). The first
-  implementation records its golden answers.
+Implemented in all five generators (see the repository [README](../README.md)), on both event stores,
+with all codes. The scenario [`conformance/scenarios/search.yaml`](../conformance/scenarios/search.yaml) runs the
+example against golden answers that were checked by hand against this text. The vector suites `words`, `stem`,
+`osa-distance`, `distance-m`, `search`, `search-cases` and `model-gates` hold the pure parts. Readings that came out of
+the build, now normative: the stemmer cuts the longest listed suffix only when at least 5 characters remain, and never
+falls back to a shorter suffix; a match found only by prefix cutting counts half on top of its exact, prefix or typo
+factor; `matchedIn` is `[]` on a hit found by `near` alone; `search-prefixes: "branches"` means the field `branchTitles`.
 
 ## Prior art
 

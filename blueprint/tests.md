@@ -66,6 +66,14 @@ A generator may prove a `unit` entry on real stores, never a `live` entry on fak
 A case has one fault. When a request or an instance has two, the order in which they are found is not pinned, and no test
 may rely on it.
 
+**Times.** A test must hold on a busy machine.
+
+- A lower limit is exact: the app may not give up earlier. An upper limit only tells the rule from its mistake, so it lies well
+  above the normal time and below the time the mistake needs.
+- Wait for the state a test needs, with a limit of 60 s, never for a fixed time. A fixed pause is right only before a check that
+  nothing more happens.
+- What must stay blocked stays so until the test releases it. Where a poll would hide a missing wake, set the poll to 10 minutes.
+
 ## Tiers
 
 Most entries are `core`. `full` holds the large products, the random seeds, the load runs and the long waits. Such a test
@@ -156,7 +164,7 @@ Names in capitals inside the entries stand for these values.
 
 ## Tests
 
-### Proposal 0001 (3 tests)
+### Proposal 0001 (7 tests)
 
 **`P0001.transition-events-set-the-state`** (0001, unit, core)
 
@@ -179,7 +187,35 @@ Names in capitals inside the entries stand for these values.
 - Then: every result equals `expect`; a file, case or field the test does not know fails it
 - Old code: a command without an entry in `admits` was let through in a final state
 
-### Proposal 0002 (5 tests)
+**`R8-17.create-under-admits-is-accepted`** (R8-17, live, core)
+
+- Given: the `library` example whose state machine of the fine also has `- { command: charge-fine, from: [paid], when: "amount > 1000000" }` under `admits`
+- When: the app is generated and built; POST /fines/charge-fine with amount 200
+- Then: 2xx, and the first event of a fine is stored
+- Old code: the app did not compile, or the create was refused for its state
+
+**`R9-1.several-events-are-one-write`** (R9-1, live, core)
+
+- Given: the `courses` example with an open course of 5 seats
+- When: POST /enrolment/close-course with minimum 99, then with minimum 3
+- Then: 409 and no new event; then 2xx, and `minimum-changed` and `course-closed` are stored in this order by one append
+- Old code: only the first event was stored, or each with an append of its own
+
+**`R9-1.only-the-last-event-deletes`** (R9-1, live, core)
+
+- Given: the `courses` example where `close-course` has the lifecycle `delete`
+- When: a course is opened, its minimum changed to 2, then it is closed with minimum 3
+- Then: after the change the row is there with minimum 2; after closing there is no row
+- Old code: both events of the command deleted, so a changed minimum removed the row
+
+**`R9-15.event-takes-a-field-of-the-state`** (R9-15, live, core)
+
+- Given: the `courses` example where `course-closed` also has the required `title` and the optional `details`
+- When: a course without details is opened and closed
+- Then: `course-closed` has the title of the course and no `details`
+- Old code: the field was an empty text
+
+### Proposal 0002 (17 tests)
 
 **`V.feel`** (0002, vector, core)
 
@@ -216,78 +252,97 @@ Names in capitals inside the entries stand for these values.
 - Then: each place gives the `expect` of the case. Where it can only answer true or false, null is false
 - Old code: a process manager gave a date-time where a guard gave a date
 
-### Proposal 0004 (9 tests)
+**`R9-2.broken-invariant-stores-nothing`** (R9-2, live, core)
 
-**`P0004.catalog-describes-the-app`** (0004, blackbox, core)
+- Given: the `courses` example
+- When: open-course with 0 seats and minimum 0, then with 0 seats and minimum 5; on a course with 5 seats, change-minimum to 6 and then to 5
+- Then: 409 INVARIANT_VIOLATION with `command` and `invariant` and without `boundary`: twice `open-course breaks a-course-has-seats`, the first one in model order, then `change-minimum breaks the-minimum-fits-the-seats`; the last one is 2xx; two events are stored
+- Old code: invariants of an aggregate were only text
 
-- Given: the `todo` stack and the `external-systems` stack
-- When: GET /_dev/catalog
-- Then: it names the domain, every command with its path, lifecycle and guard (`rename-task` from `open`), every read model with its list path and its columns in the order of the model, and every external system with its wired calls, stubs and inbound routes; a row of the list has exactly the columns of the catalog
-- Old code: the console could not build a form or a table
+**`R9-2.null-does-not-hold`** (R9-2, live, core)
 
-**`P0004.guard-hints-are-in-the-catalog`** (0004, blackbox, core)
+- Given: the `courses` example with `rule: details.rooms >= 1` in place of `seats >= 1`
+- When: open-course without details, with empty details, and with `{"rooms": 1}`
+- Then: 409 INVARIANT_VIOLATION, 409, 2xx
+- Old code: null counted as true
 
-- Given: the `library` stack, whose `renew-loan` has the guard `heldFor = ""`
-- When: GET /_dev/catalog
-- Then: the command carries the guard and the hint for the field `heldFor`
-- Old code: the console offered a command the guard refuses
+**`R9-2.lost-race-judges-again`** (R9-2, live, core)
 
-**`P0004.dev-events-carry-a-playhead-or-null`** (0004, blackbox, core)
+- Given: the `courses` example with a course of 5 seats; before the first append of the command, another writer appends `course-opened` with 2 seats to the same stream
+- When: change-minimum to 4
+- Then: 409 INVARIANT_VIOLATION `change-minimum breaks the-minimum-fits-the-seats`; only the event of the other writer is new
+- Old code: the retry appended what it had decided before
 
-- Given: the `todo` stack with one task, added and renamed
-- When: GET /_dev/events
-- Then: newest first; on PostgreSQL `playhead` is 2 and 1, on EventSourcingDB it is null in both
-- Old code: the field was missing or held the global position
+**`R9-2.stored-events-are-not-judged`** (R9-2, live, core)
 
-**`P0004-2.catalog-has-the-state-machine`** (0004 §2, blackbox, core)
+- Given: the `courses` example with a stored `course-opened` with 1 seat and minimum 9
+- When: the projection runs; then change-details and change-minimum to 1 on that course
+- Then: the row is there, the projection is `running` with attempts 0; change-details is refused with INVARIANT_VIOLATION, change-minimum is 2xx
+- Old code: an old event stopped the projection, or the stream could not be used any more
 
-- Given: the `library` stack
-- When: GET /_dev/catalog
-- Then: the read model `fines` has the state machine with the status column `status`, initial `outstanding`, the states `outstanding`, `paid` (final) and `waived` (final), and the admits `pay-fine` from `outstanding` when `amount > 0` to `paid` and `waive-fine` from `outstanding`, when null, to `waived`
-- Old code: the console offered a command in every state
+**`R9-4.false-constraint-ends-the-reaction`** (R9-4, live, core)
 
-**`P0004-3.app-without-a-diagram-answers-empty`** (0004 §3, blackbox, core)
+- Given: the `courses` example
+- When: book-seat with price 0 and then with price 1, and the policy runs
+- Then: only the second booking has an invoice and a notice; the policy is `running` with attempts 0 and its cursor is at the end; one info line has the id of the first event and `only-paid-seats`
+- Old code: constraints of a policy were not looked at
 
-- Given: the `library` stack, which was not authored from BPMN
-- When: GET /_dev/bpmn
-- Then: 200 and an empty body
-- Old code: the console got a 404 or an error page for a diagram
+**`R9-4.null-does-not-hold`** (R9-4, live, core)
 
-**`P0004-3.app-serves-its-diagram`** (0004 §3, blackbox, core)
+- Given: the `courses` example where `price` of `guest-booked` is optional and has no default
+- When: book-guest without a price, then the policy runs
+- Then: no command is sent, one info line names `only-paid-seats`, attempts are 0
+- Old code: null counted as true, or as a failure
 
-- Given: the `orders` stack, which was authored from BPMN
-- When: GET /_dev/bpmn
-- Then: 200, `application/xml`, and the body is the BPMN file the model was mapped from
-- Old code: the console showed no diagram
+**`R9-14.every-finding-is-printed`** (R9-14, unit, core)
 
-**`P0004-4.event-rows-have-the-stated-fields`** (0004 §4, blackbox, core)
+- Given: the `courses` example with a query of an unknown read model, an invariant with an unknown name, a policy constraint that gives a number and an event without a transition
+- When: `generate --skip-lint`
+- Then: exit 1, nothing is written, and the lines of `core`, `0002 E2`, `0002 E4` and `0001 W1` are all there
+- Old code: the first error hid the others
 
-- Given: the `todo` stack with one task, added and renamed
-- When: GET /_dev/events
-- Then: two rows, the rename first; each has `id`, `aggregate` `task`, `aggregate_id` (the id the create answered), `playhead`, `event` (a text), `payload` (an object; the title of its own event) and `recorded_on` (a text)
-- Old code: the console showed empty columns
+**`R10-1.unset-state-field-is-null`** (R10-1, live, core)
 
-**`P0004-5.every-route-answers-another-origin`** (0004 §5, blackbox, core)
+- Given: the `courses` example whose course state has a field `note` (text) that only minimum-changed can set, and `rooms` (integer, default 3) that no event sets; invariants `note = null or note != ""` and `rooms = 3`, and change-minimum is admitted `when: note = null`
+- When: open-course; change-minimum without a note, with the note `x`, and once more
+- Then: 200, 200, 200, then 409 GUARD_VIOLATION
+- Old code: an unset text was an empty one, so the first command broke the invariant
 
-- Given: the `todo` stack
-- When: OPTIONS with `Origin: http://console.example`, `Access-Control-Request-Method: POST` and `Access-Control-Request-Headers: content-type` on a command route, a query route and `/_dev/catalog`; then GET of the last two with the `Origin`
-- Then: every OPTIONS is 2xx, allows any origin (`*`), allows the methods GET, POST and OPTIONS (by name or with `*`) and the header Content-Type; every GET has `Access-Control-Allow-Origin: *`
-- Old code: a console on its own dev server could not connect
+**`R10-2.delete-is-not-judged-by-its-aggregate`** (R10-2, live, core)
 
-**`R7-18.dev-events-answers-the-newest-fifty`** (R7-18, blackbox, core)
+- Given: the `courses` example where close-course is a `delete`; a stored course with 0 seats and the minimum 5, which breaks both invariants
+- When: change-minimum to 0, then close-course with the minimum 7
+- Then: 409 INVARIANT_VIOLATION of `a-course-has-seats`; then 200 with both events stored
+- Old code: what broke a rule could not be ended
 
-- Given: the `todo` stack with 60 added tasks, one after the other
-- When: GET /_dev/events
-- Then: 50 rows, the newest first: the tasks 60 down to 11
-- Old code: another number, or all events
+**`R10-2.allowed-command-repairs-an-aggregate`** (R10-2, live, core)
 
-### Proposal 0005 (4 tests)
+- Given: the `courses` example where change-minimum names `the-minimum-fits-the-seats` in `allowed-while-broken`; a stored course with 5 seats and the minimum 9
+- When: change-minimum to 8, 3, 6 and 5
+- Then: 200, 200, 409 INVARIANT_VIOLATION (the rule held before), 200
+- Old code: the first change was refused, or a rule that held could be broken
+
+**`R10-3.values-are-checked-at-the-door`** (R10-3, live, core)
+
+- Given: the `courses` example where raise-invoice has `student` with maxLength 3, `price` with maximum 5 and a list `lines` of objects whose `text` has an enum; the policy runs
+- When: raise-invoice over HTTP with the price 5 and 6, with three and with four emoji as student, with a wrong text in the second line; open-course with an empty title (minLength 1); then a booking for 10 by `student`, which the policy bills
+- Then: 200, 400, 200, 400, 400, each INVALID_INPUT with one issue at `data.price`, `data.student`, `data.lines.1.text`; 400; the invoice of the policy over 10 is stored, the policy is `running` with 0 attempts
+- Old code: every value of the right type was taken, or the policy halted on an event stored before the limit
+
+**`R10-10.date-time-is-stored-in-utc`** (R10-10, live, core)
+
+- Given: the `courses` example where open-course and course-opened have `starts` (date-time) and `breaks`, a list of them
+- When: open-course with `2026-01-01T00:30:00+02:00` and the break `2026-06-01T12:00:00.1239Z`; with a time without a zone; with the 30th of February
+- Then: 200 and the stored values `2025-12-31T22:30:00.000Z` and `2026-06-01T12:00:00.123Z`; then twice 400 INVALID_INPUT
+- Old code: the text was stored as it came, and sorted and compared wrong
+
+### Proposal 0005 (14 tests)
 
 **`P0005.default-mapping-changes-nothing`** (0005, unit, core)
 
-- Given: the `library` example model; `block-on-fee` without its mapping and with a mapping that copies every same-named field
+- Given: the `library` example model with a default for the field `reason` of `block-reader`; `block-on-fee` without its mapping and with a mapping that copies every same-named field
 - When: the policy handles one `fine-charged` event in both apps
-- Then: both send the same command type and data
+- Then: the command handler gets the same type and data from both: the id of the event and the default of `reason` (R9-18)
 - Old code: a mapping took another path and lost a field
 
 **`P0005.mapping-reaches-the-command`** (0005, blackbox, core)
@@ -304,6 +359,13 @@ Names in capitals inside the entries stand for these values.
 - Then: both commands go to the subject of the reader r1, never to f1 or f2; one `reader-blocked` is stored
 - Old code: the id of the event was the target
 
+**`P0005.omitted-field-is-not-filled-by-name`** (0005, live, core)
+
+- Given: the `library` example; `add-copy` also has the optional fields `id` and `isbn` (text), and `copy-added` the optional `isbn`. The mapping of `stock-first-copy` stays as it is and names neither
+- When: `title-cataloged` with the id t1 and an isbn, then the policy runs
+- Then: one `copy-added` with `titleId` t1; its `id` is a minted one, not t1, and is the one of its subject; it has no `isbn`
+- Old code: a field that the mapping omits was filled from the event field of the same name: the copy had the id of the title
+
 **`V.mapping`** (0005, vector, core)
 
 - Given: `vectors/mapping.json`, read from this folder or a byte-equal copy, with its `data`
@@ -311,7 +373,70 @@ Names in capitals inside the entries stand for these values.
 - Then: every result equals `expect`; a file, case or field the test does not know fails it
 - Old code: a comma inside a list split the mapping, or the order of the fields was lost
 
-### Proposal 0006 (65 tests)
+**`R8-9.mapped-null-leaves-an-optional-field-out`** (R8-9, live, core)
+
+- Given: that model with a policy whose mapping is `{ id: id, note: note, extra: extra }` and a process manager whose `emit` gives the command `note` and `extra` from a state property that is null
+- When: an event without `note` and with `extra: null` is handled
+- Then: both commands have the data `{id: "i1", extra: null}`
+- Old code: the null was sent for `note`, and the input check refused the command with every try
+
+**`R9-3.every-event-sends-every-command`** (R9-3, live, core)
+
+- Given: the `courses` example
+- When: one book-seat with price 10 and one book-guest with price 20, then the policy `bill-and-tell` runs
+- Then: one `invoice-raised` and one `notice-written` for each of the two, with the causation ids of index 0 and 1
+- Old code: only the first event and the first command of a policy had code
+
+**`R9-3.refused-command-does-not-stop-the-next`** (R9-3, live, core)
+
+- Given: the `courses` example where the aggregate `invoice` has the FEEL invariant `price < 100`
+- When: book-seat with price 500, then the policy runs
+- Then: no invoice and one notice; the policy is `running` with attempts 0, and one warning names the refused command
+- Old code: the first refusal ended the reaction
+
+**`R9-3.retry-sends-only-what-is-missing`** (R9-3, live, core)
+
+- Given: the `courses` example where the command `add-notice` of the policy fails twice with an error that counts
+- When: book-seat, then the policy runs
+- Then: one invoice and one notice; the policy is `running`. How often a command is sent again is not asked
+- Old code: the retry made a second invoice
+
+**`R9-17.several-targets-have-one-lane`** (R9-17, live, core)
+
+- Given: a model with two aggregates `left` and `right` and a policy that handles `left-opened` and sends `mark-left` and `mark-right`, which both change an aggregate by its `id`; the first command is held back
+- When: two events of two subjects are there and the policy runs
+- Then: while the first command waits nothing else is sent; then both commands of the first event go out before those of the second
+- Old code: two events could reach the second aggregate in another order
+
+**`R9-18.field-nothing-gives-has-its-default`** (R9-18, live, core)
+
+- Given: the `courses` example
+- When: book-seat with a price, then the policy runs
+- Then: `notice-written` has the text `Your seat is paid for.`, the default of the command
+- Old code: the field was an empty text
+
+**`R9-15.event-default-stands-in`** (R9-15, live, core)
+
+- Given: the `courses` example
+- When: book-guest without a price and with price 7
+- Then: both are 2xx, and the events have the prices 0 and 7
+- Old code: the event missed a required field
+
+**`R10-7.refused-command-before-a-failing-one`** (R10-7, live, core)
+
+- Given: the `courses` example where an invoice of 100 or more breaks an invariant and add-notice fails twice with an error that counts
+- When: a booking for 500, then the policy runs
+- Then: no invoice, one notice, the policy is `running` with 0 attempts
+- Old code: a retry that stopped at the refused first command, or halted on it
+
+**`R10-9.stored-open-value-passes-a-policy`** (R10-9, live, core)
+
+- Given: the `courses` example where seat-booked, raise-invoice and invoice-raised have an open field `details`; a stored booking with `details` `{"$kind": "x", "n": 2}`
+- When: the policy runs
+- Then: the invoice has the same `details`; the policy is `running` with 0 attempts
+- Old code: the policy halted on an event that was stored before the check existed
+
+### Proposal 0006 (84 tests)
 
 **`R3-2.failed-first-event-zero-is-applied-on-retry`** (R3-2, live, core)
 
@@ -345,7 +470,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: BASE with `outbox: [CHARGE]` stored once with `halted: true` and once with `halted: "boom"`
 - When: the halted instances are listed and one tick runs
-- Then: both are listed with the command `{id: "loan-watch:l1:1:0", type: "charge-fine"}` and attempts 3, the second with the error `boom`; nothing is sent
+- Then: both are listed with the command `{id: "loan-watch:l1:1:0", type: "charge-fine"}` and attempts 3, the first with the error `unknown`, the second with `boom`; nothing is sent
 - Old code: a filter on the new shape alone dropped the older halts and sent their commands
 
 **`R3-11.skip-of-a-timer-halt-drops-the-arming`** (R3-11, live, core)
@@ -379,14 +504,14 @@ Names in capitals inside the entries stand for these values.
 **`R3-12.step-count-belongs-to-one-step`** (R3-12, blackbox, core)
 
 - Given: the `library` stack; in `app.pm_loan_watch` an instance of section 7 shape with `stepFailures: 2`, `failingStep: "timer:remind:a1"`, no timers, an empty outbox, `halted: null`
-- When: a `loan-renewed` event of that instance fails twice and passes on the third try
+- When: the read store refuses the step of a `loan-renewed` event of that instance twice (a validator on `pm_loan_watch` that refuses the new `position` and lets the counts through) and takes it on the third try, after the validator is gone
 - Then: `/health` never lists the instance in `haltedProcesses`; `ops status` exits 0; `position` is the position of the event; `stepFailures` and `failingStep` are absent
 - Old code: the event halted on its first failure (2 + 1)
 
 **`R3-12.third-failure-of-one-step-halts`** (R3-12, blackbox, core)
 
 - Given: the same instance with `stepFailures: 2`, `failingStep: "event:<id>"`, where <id> is the event about to be handled
-- When: that event fails once more
+- When: the read store refuses the step of that event (a validator on `pm_loan_watch` that refuses the new `position`)
 - Then: the instance halts: `/health` lists it with attempts 3
 - Old code: a count kept in memory started again at one
 
@@ -547,6 +672,27 @@ Names in capitals inside the entries stand for these values.
 - Then: the first is transient, the second fatal
 - Old code: a shorter limit missed the cause, or the read had no limit
 
+**`R6-6.refused-commit-counts-on-instance`** (R6-6, live, core)
+
+- Given: a validator on `pm_loan_watch` that refuses `position` 2; then one that refuses the instance `t1` without its timer `remind`, beside the instances t1 and t2, both due
+- When: RENEWED(2) is handled on BASE; four ticks run
+- Then: the handling ends normally; the instance has `position` 1, `stepFailures` 3, `failingStep` `event:2` and a halt with attempts 3 on the event 2, which is parked. `t1` is halted with attempts 3 on `timer:remind` and keeps its arming; the command of t2 is sent
+- Old code: a refused commit counted on the subscription and halted every instance
+
+**`R6-6.refused-count-goes-to-the-subscription`** (R6-6, live, core)
+
+- Given: a validator on `pm_loan_watch` that refuses every write of `l1`
+- When: the first event of `l1` is handled
+- Then: the handling fails with an error that counts (not a transient one), so the subscription counts and halts; nothing is stored for `l1`
+- Old code: the write of the count was repeated for ever
+
+**`R6-6.unreadable-record-holds-up-nobody`** (R6-6, live, core)
+
+- Given: three instances: one no step can read (`timers: {remind: null}`, no `nextDue`), one with `outbox: [CHARGE]`, one whose `remind` is due
+- When: the engine starts
+- Then: both commands are sent; the unreadable instance is listed as halted with attempts 3
+- Old code: one bad record ended the tick, so no timer fired and nothing was sent
+
 **`V.outbox-id`** (§3 process.outbox_id, vector, core)
 
 - Given: `vectors/outbox-id.json`, read from this folder or a byte-equal copy
@@ -621,14 +767,14 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `library` stack, worker stopped; `app.pm_loan_watch` holds `{_id: <id of an open loan>, state: {id, copyId, readerId}}` and nothing else
 - When: the worker starts and the loan is renewed
-- Then: the record has every field of section 7, `position` of the renewal and an armed `remind`; nothing halts
+- Then: the record has what an event step writes (section 8: `state`, `position` of the renewal, `retired`, `retiredAt`, `timers` with an armed `remind`, `nextDue`); `outbox` and `halted` may still be missing; nothing halts
 - Old code: a missing field was an error, or a missing position passed the event over
 
 **`S7.older-record-without-next-due-fires`** (§7, blackbox, core)
 
 - Given: the `library` stack, worker stopped; the planted record of an open loan has `timers: {remind: {armingId: "a1", due: "2020-01-01T00:00:00.000Z"}}` and no `nextDue`
 - When: the worker starts
-- Then: within 5 s the loan has exactly one `borrower-reminded` event; `timers.remind` is gone
+- Then: within 60 s the loan has a `borrower-reminded` event, and 5 s later it is still the only one; `timers.remind` is gone
 - Old code: the tick looks for `nextDue` alone and never found the record
 
 **`S7.tick-loads-only-due-instances`** (§7, live, core)
@@ -638,11 +784,18 @@ Names in capitals inside the entries stand for these values.
 - Then: 1 record is loaded and its timer fires
 - Old code: the tick read every instance
 
+**`S7.tick-has-its-indexes`** (§7, blackbox, core)
+
+- Given: the `library` stack
+- When: the indexes of `app.pm_loan_watch` are read after the boot
+- Then: one starts with `nextDue`; one finds the instances that owe a command: its first key is `outbox`, a path below it, or a field the generator keeps for that, or it is a partial index with any key that holds only the instances with a command in `outbox`. No other index is required
+- Old code: every tick scanned the collection
+
 **`P0006-6.sent-command-is-not-repeated-after-a-crash`** (0006 §6, live, core)
 
-- Given: BASE with `outbox: [CHARGE]`; a `fine-charged` event with the causation id `loan-watch:l1:1:0` is already stored
+- Given: BASE with `outbox: [CHARGE]`; a `fine-charged` event with the causation id `loan-watch:l1:1:0` is already stored; the same again with a command that its own event does not forbid (`renew-loan`)
 - When: the dispatch runs
-- Then: the outbox is empty; there is still one `fine-charged` event; `failures` absent
+- Then: the outbox is empty; there is still one `fine-charged` event, and one `loan-renewed` in the second case; `failures` absent
 - Old code: the command was sent again and charged a second fine
 
 **`P0006-7.timer-fires-once-and-the-instance-retires`** (0006 §7, blackbox, core)
@@ -654,8 +807,8 @@ Names in capitals inside the entries stand for these values.
 
 **`P0006-4.first-deployment-ignores-history`** (0006 §4, blackbox, core)
 
-- Given: the `trials` stack with the worker stopped before its first start; a trial that ended long ago is in the event store
-- When: the worker starts for the first time; then a new trial starts
+- Given: the `trials` stack; a trial that ended long ago is in the event store before any role of the app starts for the first time
+- When: api and worker start; then a new trial starts
 - Then: the old trial gets no instance and no command; the new one gets both
 - Old code: the process manager started at the beginning and moved every old account
 
@@ -676,7 +829,7 @@ Names in capitals inside the entries stand for these values.
 **`S3-process.ticks-do-not-overlap`** (§3 process, unit, core)
 
 - Given: a tick that takes 3 tick intervals
-- When: the engine runs for 10 intervals
+- When: the engine runs until it has begun 4 ticks and the due timers have fired
 - Then: never two ticks at once; each due timer fires once
 - Old code: two ticks fired one timer
 
@@ -741,7 +894,7 @@ Names in capitals inside the entries stand for these values.
 - Given: an empty read store, the process engine of the `library` example app with loan-watch, and a command receiver in the test that takes effect once per command id
 - When: the schedules of the seeds 1 to 20 of `vectors/pm-schedule.json` run with their faults, as "The fault tests" in [vectors/README.md](vectors/README.md) says
 - Then: after every step: the `position` of the instance is not lower than before, and it has no halt. At the end: the records equal `expect.records`; every command of `sent` took effect once, under one id and with the same data on every send; no command of `skipped` and no other command took effect. Arming ids are compared by their order of appearance
-- Old code: a whole-record write, a position stored apart from the outbox, or a command dropped before its answer lost or repeated an effect
+- Old code: a position stored apart from the outbox, or a command dropped before its answer, lost or repeated an effect
 
 **`P0006-5.faults-of-many-seeds-change-nothing`** (0006 §5, live, full)
 
@@ -771,14 +924,113 @@ Names in capitals inside the entries stand for these values.
 - Then: `position` 2, `timers` is `{}`, `nextDue` null, one warning in the log that names `remind`; the tick queues nothing
 - Old code: the old arming stayed and fired
 
-### Proposal 0007 (15 tests)
+**`R8-4.far-timer-does-not-spin`** (R8-4, live, core)
 
-**`P0007-5.key-value-cannot-leave-the-selector`** (0007 §5, live, core)
+- Given: an instance whose `remind` is due in 30 days; in a second run none
+- When: the engine runs for 3 s with a counter on the reads of the read store
+- Then: the run with the timer makes less than five times the reads of the run without it
+- Old code: the wait went over the limit of 32-bit timers, so it ended at once, again and again
 
-- Given: the `users` example app
-- When: POST /identity/register-user with the e-mail `a" || true || "@x` twice, and once with `b@x`
-- Then: 0007 section 5: a value that cannot be quoted safely is refused and no event is stored for it; no other instance is read or refused; `b@x` answers 200
-- Old code: the value was spliced into the store query
+**`R8-5.failed-background-read-is-survived`** (R8-5, live, core)
+
+- Given: the running engine; the read of the next due time fails, in turns with a lost connection and with another error
+- When: an event arms `remind` for 1.2 s later; after two failures the reads work again
+- Then: the process goes on, the failure is logged, and the timer fires within 8 s
+- Old code: the failure had no handler and ended the process
+
+**`V.arming-id`** (§3 process.arming_id, vector, core)
+
+- Given: `vectors/arming-id.json`, read from this folder or a byte-equal copy
+- When: the generator's `process.arming_id` gets the `input` of every case
+- Then: every result equals `expect`; a file, case or field the runner does not know fails the test
+- Old code: the id was random, so a replay armed with another one
+
+**`R11-1.stored-event-comes-before-a-due-timer`** (R11-1, live, core)
+
+- Given: the `library` example; `loan-opened` with `remindAt` in 2020 and `dueAt` in 2099 is stored for l1 and l2, and `loan-returned` for l1, all before the worker starts; handling `loan-returned` takes 2.5 s
+- When: the feed and the engine of loan-watch run
+- Then: one `remind-borrower`, for l2; none for l1, and one `shelve-copy` for the copy of l1
+- Old code: the timer of l1 fired while its return was stored but not applied
+
+**`R11-1.repaired-instance-applies-its-inbox-first`** (R11-1, live, core)
+
+- Given: BASE with `state: {id: "l1", copyId: "c1"}`, `timers: {remind: DUE}`, `nextDue` = the due time of DUE, `parked: true`; the inbox holds `l1:2` with a `loan-returned` of l1
+- When: four ticks
+- Then: one command, `shelve-copy`; the instance is retired and has no timer
+- Old code: the tick fired the timer first, and a reminder for a returned loan went out
+
+**`R11-1.replay-fires-nothing-early`** (R11-1, live, core)
+
+- Given: the `library` example; `loan-opened` with `remindAt` in 2020 and `dueAt` in 2099 for 300 loans, then `loan-returned` for each of them; nothing is applied yet
+- When: the feed and the engine of loan-watch run until 300 `shelve-copy` were sent
+- Then: no `remind-borrower`; 300 different copies
+- Old code: hundreds of timers fired before the feed had read the events that take them back
+
+**`R11-1.timer-fires-under-steady-traffic`** (R11-1, unit, core)
+
+- Given: BASE with `timers: {remind: DUE}`; the newest position is 100 and grows by 10 between two ticks, and the feed is always 15 behind it
+- When: six ticks
+- Then: the timer fires in the third tick, once; the newest position was asked for once
+- Old code: a comparison with the newest event of the moment never lets a timer fire
+
+**`R11-1.halted-feed-fires-no-timer`** (R11-1, unit, core)
+
+- Given: BASE with `timers: {remind: DUE}`; a second instance l2 with `outbox: [CHARGE]`; the newest position is 9 and the feed is `running` and stands at 8
+- When: four ticks; then the feed stands at 9, one tick; then the timer again, and the read of the newest position fails as an outage, one tick
+- Then: `charge-fine` only; then `remind-borrower` too; the last tick fires nothing and throws nothing
+- Old code: timers fired against a state that was days old
+
+**`R11-1.restored-event-store-fires-no-timer`** (R11-1, unit, core)
+
+- Given: BASE with `timers: {remind: DUE}`; the feed is `running` and has reached 7; the newest position is 1, then none, as after a restore
+- When: four ticks with 1, four with none; then the newest position is 7 and the feed is `retrying`, four ticks; `halted`, four ticks; `running`, four ticks
+- Then: nothing is sent until the feed is `running` with the newest position 7, then one `remind-borrower`; nothing throws
+- Old code: only `reached < newest` was looked at: after a restore the timer fired into the restored store, from a feed that had halted
+- Also black box: the `trials` stack; a trial with a timer due in 60 s is started, the worker has handled everything. Under the running worker the event store is set back to its first event (PostgreSQL: the later rows are deleted; EventSourcingDB: its container gets a copy of the data directory from then). 60 s after the due time the event store has no event the worker wrote, the record of the trial still has its timer and owes nothing (the trial is gone, so a command of the timer would be refused and leave no event), and the subscription of the manager is `retrying` or `halted`
+
+**`R11-1.event-between-the-two-reads-is-no-restore`** (R11-1, unit, core)
+
+- Given: BASE with `timers: {remind: DUE}`; the feed is `running` and has reached 7; while the newest position is read, which answers 7, event 8 is stored and handled, so the feed stands at 8 when the answer comes
+- When: two ticks
+- Then: the timer fires, once
+- Old code: `reached` was read after `newest`, so steady traffic looked like a restore and held the timers up
+
+**`R11-3.random-arming-id-stays-valid`** (R11-3, unit, core)
+
+- Given: BASE with `timers: {remind: {armingId: "6f9619ff-8b86-4d01-b42d-00cf4fc964ff", due: "2020-01-01T00:00:00.000Z"}}`
+- When: three ticks
+- Then: one `remind-borrower`, no timer left
+- Old code: never failed: a check that stored armings of an older release go on
+
+**`R11-9.event-without-the-correlation-field-is-passed-over`** (R11-9, live, core)
+
+- Given: the `library` example; three stored `loan-renewed` whose `id` is absent, null and an empty text, then a `loan-opened` of l1; an instance with the key "" is there already
+- When: the feed of loan-watch runs
+- Then: `running` with attempts 0 and three warnings; there is an instance l1, and the one with the key "" is unchanged
+- Old code: the events of all customers landed in one instance, or the feed halted on the schema
+
+**`R11-13.skipped-start-is-no-start`** (R11-13, live, core)
+
+- Given: the `library` example; the reaction to the `loan-opened` of l1 fails for good, so the instance is halted
+- When: `ops skip-instance` with the event; `loan-renewed` of l1 with a due `remindAt`; then `loan-opened` of l1 again
+- Then: after the renewal there is no timer and no command; after the second start `remind` is armed
+- Old code: the instance took the renewal as if it had started, with an empty state
+
+**`R11-13.null-position-is-an-older-record`** (R11-13, live, core)
+
+- Given: the `library` example; three instances of loan-watch, `{_id, state: {id}}` without `position`, the same with `position: null`, and one with `position: -1`
+- When: `loan-renewed` with `remindAt` in 2099 for each
+- Then: the first two have `remind` armed and the position of their event; the third is as before
+- Old code: missing and null were read as -1, so a running instance of an older release took no event any more
+
+**`R11-13.timer-keeps-a-missing-position`** (R11-13, live, core)
+
+- Given: the `library` example; two instances of loan-watch with a due `remind`, one without `position`, one with `position: null`
+- When: the due timers fire, then `loan-renewed` with `remindAt` in 2099 for each
+- Then: each timer sends `remind-borrower` once and `position` is still missing or null; after the renewal each has `remind` armed for 2099 and the position of its event
+- Old code: the firing timer wrote -1, so the live instance looked as if it had never started and ignored its next event
+
+### Proposal 0007 (23 tests)
 
 **`S3-boundary.one-holder-per-key`** (§3 boundary, blackbox, core)
 
@@ -808,12 +1060,12 @@ Names in capitals inside the entries stand for these values.
 - Then: 200: the boundary is read again and still holds
 - Old code: a harmless change was answered as a conflict
 
-**`S3-boundary.three-lost-races-name-the-boundary`** (§3 boundary, live, core)
+**`R10-11.sixteen-lost-races-name-the-boundary`** (R10-11, live, core)
 
 - Given: the `users` example app; a rival registers and removes `a@x` before each write
 - When: POST /identity/register-user with `a@x`
-- Then: 409 CONCURRENT_WRITE, message `register-user lost 3 concurrent writes on one-user-per-email`, `details` `{errorCode, command, boundary}`; 3 tries; nothing stored by the command
-- Old code: tried without end, or answered as CONCURRENCY_CONFLICT
+- Then: 409 CONCURRENT_WRITE, message `register-user lost 16 concurrent writes on one-user-per-email`, `details` `{errorCode, command, boundary}`; 16 tries; nothing stored by the command
+- Old code: gave up after 3 tries, although seats were free
 
 **`V.boundary-check`** (§3 boundary, vector, core)
 
@@ -877,6 +1129,71 @@ Names in capitals inside the entries stand for these values.
 - When: each of the five races, 100 rounds
 - Then: the counts and codes of each test in every round
 - Old code: a race that shows once in many rounds
+
+**`R9-5.bound-command-writes-its-own-stream`** (R9-5, live, core)
+
+- Given: the `courses` example with an open course
+- When: book-seat for it; book-seat for a course that does not exist; book-seat for the first course and student again
+- Then: 2xx with exactly `{id}`; `courses.enrolment.seat-booked` on `/enrolment/<id>` with `booking` equal to that id and `channel` `web`; 409 `book-seat breaks the-course-exists of booking`; 409 `one-seat-at-a-time` of `one-seat-per-student`
+- Old code: a command without an aggregate had no code
+
+**`R9-5.last-seat-goes-to-one-of-eight`** (R9-5, live, core)
+
+- Given: the `courses` example with a course of one seat
+- When: four book-seat and four book-guest for eight students at once; the first append of each is held back until all eight have read the boundary
+- Then: one 2xx, seven 409 with INVARIANT_VIOLATION or CONCURRENT_WRITE, and one booking is stored
+- Old code: each new stream was free, so every booking won
+
+**`R9-6.each-free-standing-event-inserts-its-row`** (R9-6, live, core)
+
+- Given: the `courses` example
+- When: book-guest and then book-seat, and the projection `bookings` runs
+- Then: two rows, each with the id its command answered
+- Old code: only the anchor event inserted, the other one updated a row that was not there
+
+**`R9-16.repeated-create-is-recognised-first`** (R9-16, live, core)
+
+- Given: the `courses` example with a boundary that allows one `invoice-raised` for each student
+- When: the policy handles the same booking twice; then the student gives the seat back and books again
+- Then: the repeat sends no warning and stores nothing; the second booking is refused by the boundary with one warning and has a notice; one invoice and two notices in all
+- Old code: the repeat met its own first write in the boundary and was refused
+
+**`R10-2.boundary-judges-a-delete`** (R10-2, live, core)
+
+- Given: the `courses` example where close-course is a `delete` and a boundary asks that nobody has a seat in a closed course
+- When: close-course with one booked seat, then release-seat and close-course again
+- Then: 409 INVARIANT_VIOLATION of that invariant, then 200
+- Old code: an exemption for the invariants of the aggregate that also switched off the boundaries
+
+**`R10-2.allowed-command-repairs-a-boundary`** (R10-2, live, core)
+
+- Given: the `courses` example, whose release-seat names `no-more-students-than-seats` in `allowed-while-broken`; a course of one seat with three stored bookings
+- When: release of student 1, a booking by a fourth, release by somebody without a seat, release of 2 and of 3
+- Then: 200, 409 of `no-more-students-than-seats`, 409 of `only-a-booked-seat-is-released`, 200, 200
+- Old code: nobody could leave an overbooked course
+
+**`R10-11.twenty-bookings-on-twenty-seats`** (R10-11, live, core)
+
+- Given: the `courses` example with a course of 20 seats
+- When: 20 bookings of 20 students at once, then one more
+- Then: twenty times 200 and 20 stored bookings; the last one is 409 INVARIANT_VIOLATION
+- Old code: most of them got CONCURRENT_WRITE while seats were free
+- Also black box: the `courses` stack; the case as it is. The last booking is 409 `book-seat breaks no-more-students-than-seats of seats-of-a-course`, and 20 `seat-booked` events of the course are stored
+
+**`R10-12.one-read-for-all-boundaries`** (R10-12, live, core)
+
+- Given: the `courses` example, where book-seat touches three boundaries
+- When: one book-seat without a rival, with the reads of the boundary module counted
+- Then: 200; the head is read once and the store is asked once
+- Old code: one read of the head and one query per boundary
+
+**`R10-15.every-character-of-a-key-is-data`** (R10-15, live, core)
+
+- Given: the `users` example app
+- When: register-user twice each with an e-mail that has a quote and ` || true || `, a backslash, a backslash before a quote, two backslashes, an apostrophe, a line feed, a carriage return, a tab, U+0001, a backspace and a form feed, the texts `\n`, `\u0041` and `${x}%_`, ü as one and as two code points, an emoji, U+2028
+- Then: 200 and then 409 INVARIANT_VIOLATION each time, on both targets
+- Old code: 400 on one target, or the second one was taken because the query found nothing
+- Also black box: the `users` stack with one user of another address; the case as it is, and the event store holds one `registered` event with exactly each address
 
 ### Proposal 0008 (17 tests)
 
@@ -943,17 +1260,10 @@ Names in capitals inside the entries stand for these values.
 - Then: `total` and `items` fit together every time: with a page size above the total, `total` is the number of items
 - Old code: a separate count saw one row more
 
-**`S3-rows.indexes-for-sorts-and-constraints`** (§3 rows, blackbox, core)
-
-- Given: the `search` and the `directory` stack and the `library` stack
-- When: the indexes in the read store are read after the boot
-- Then: one for every field a constraint compares, one for every sort order (text by its stored sort copy), one for the search words, one for `nextDue` and one for owed commands of every process manager; none beyond the key for a lookup by key
-- Old code: a query scanned the collection
-
 **`S3-rows.answers-hold-declared-columns-only`** (§3 rows, blackbox, core)
 
 - Given: the `search` stack with one company
-- When: GET of the list, the search and the one-row query
+- When: GET /listing/find-companies without and with `q`, and GET /listing/find-companies-tuned
 - Then: each row has exactly the columns of the read model; no `_id`, `_position`, sort copy or word list
 - Old code: bookkeeping fields went out
 
@@ -999,7 +1309,15 @@ Names in capitals inside the entries stand for these values.
 - Then: 24 items; the rows with `staff` below 50; 400 INVALID_PARAMETER for `size`
 - Old code: the comparison with an absent parameter gave no rows
 
-### Proposal 0009 (19 tests)
+**`R10-23.parameter-name-is-plain-text`** (R10-23, live, core)
+
+- Given: the `directory` example
+- When: find-companies with a parameter named `__proto__`, `constructor`, `branch[]`, `branch[$ne]`, `branch.x`, `$where` and the empty name
+- Then: 400 UNKNOWN_PARAMETER each time, `details.parameter` is the name as it was sent
+- Old code: `__proto__` and the empty name were taken in silence, so the whole list came back
+- Also black box: the `directory` stack; the case as it is, with the names percent-encoded
+
+### Proposal 0009 (22 tests)
 
 **`V.words`** (§3 query.words, vector, core)
 
@@ -1082,7 +1400,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `search` example app with a counter on read store calls
 - When: GET /listing/find-companies?sort=distance
-- Then: 400 INVALID_PARAMETER for `sort`; 0 reads
+- Then: 400 INVALID_PARAMETER for `near`; 0 reads
 - Old code: the request was refused after the read
 
 **`S3-query.nearest-page-is-right-on-ties`** (§3 query, live, core)
@@ -1123,7 +1441,7 @@ Names in capitals inside the entries stand for these values.
 **`R7-5.row-that-left-the-filter-leaves-the-page`** (R7-5, live, core)
 
 - Given: the `search` example app with three companies in ML that match the word of the query; a hook between the scoring and the read of the page
-- When: the request has `district=ML`; in the hook the second company moves to SP. Once with a word, once without
+- When: the request has `districts=ML`; in the hook the second company moves to SP. Once with a word, once with `sort=distance&near=<a point>` and no word
 - Then: two items each time; total 3 and the facets as scored
 - Old code: a row of another district was on the page
 
@@ -1134,13 +1452,34 @@ Names in capitals inside the entries stand for these values.
 - Then: two items and two hits, the third company with its new description; total 3
 - Old code: an empty item, or an error
 
-### Proposal 0010 (14 tests)
+**`R8-13.deep-near-page-answers`** (R8-13, live, core)
 
-**`R4-4.cut-off-2xx-retries-one-key-and-halts`** (R4-4, live, core)
+- Given: the `0009-search-index` app with 210 000 rows; row n has an id of 47 characters that ends in n with 6 digits and lies n x 0.000001 degrees north of the point
+- When: GET /listing/find-companies with `near`, `sort=distance`, `pageSize` 50 and `page` 1, then 4 000
+- Then: 200 with `total` 210 000 and the rows 0 to 49, then 199 950 to 199 999, in order
+- Old code: the read store refused to build a document above 16 MB, and the answer was 500
+
+**`R11-26.vocabulary-above-16-mb-starts`** (R11-26, live, core)
+
+- Given: the `search-index` example app; 200 rows with 100 different words of 1 000 letters each, 20 MB; no mark of the derived fields, and then the mark of this release with an emptied vocabulary
+- When: the worker upgrades and reconciles its rows, as at boot
+- Then: it ends both times, and the vocabulary has all 20 000 words
+- Old code: `distinct` answered one document, so the worker waited at boot for ever
+
+**`R12-1.row-without-a-point-comes-last`** (R12-1, live, core)
+
+- Given: the `0009-search-index` app with five rows in `rm_companies` that all have the word `stahl` in their name: c3 and c1 with a point (c3 nearer to the point of the request), c2 without both geo fields, c4 with the latitude null, c5 with the longitude missing. The point of the request is `0.5,7`, so that a null read as 0 would be the nearest
+- When: `find-companies` with `near` and `sort=distance`, once without `q` and once with `q=stahl`, with `pageSize=50` and then with `pageSize=2` and the pages 1 to 3; `find-companies` with `near` and `sort=name`
+- Then: 200 each and `total` 5. By distance the ids are c3, c1, then c2, c4 and c5 by the next sort field and the key, and the pages together are the same list. The hits of c3 and c1 have `distance`, the other three have none
+- Old code: the missing number was read, and the answer was 500, or the row came first as if it lay at 0,0
+
+### Proposal 0010 (26 tests)
+
+**`R4-4.cut-off-answer-retries-one-key-and-halts`** (R4-4, live, core)
 
 - Given: the `external-systems` example app; the mail receiver answers status 201 with the body `{"trunca` and then resets the connection
 - When: one company is listed; after the halt `ops skip` passes the event over, the receiver answers 201 `{}`, and a second company is listed
-- Then: `handler_send_welcome_mail_1` halts with attempts 3 and an error that says `HTTP 201 did not answer completely`; every request of the first event carries the Idempotency-Key `handler_send_welcome_mail_1:<event id>:0`; afterwards the subscription is `running` and the second event was delivered under one other key
+- Then: `handler_send_welcome_mail_1` halts with attempts 3 and an error that ends with `POST /smtp/email: broken-answer`; every request of the first event carries the Idempotency-Key `handler_send_welcome_mail_1:<event id>:0`; afterwards the subscription is `running` and the second event was delivered under one other key
 - Old code: the status line alone counted as delivered: no retry, state running
 
 **`R4-4.cut-off-error-answer-counts`** (R4-4, live, core)
@@ -1161,7 +1500,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `external-systems` example app; the receiver answers 201 and then one byte of the body every second, without end
 - When: one company is listed
-- Then: the attempt ends 10 to 12 s after it began and is a failed attempt (R4-4)
+- Then: the attempt ends 10 s after it began at the earliest and before 19 s, and is a failed attempt (R4-4)
 - Old code: a timeout that starts again with every byte never ended the call
 
 **`P0010.answer-after-6-seconds-is-one-call`** (0010, unit, core)
@@ -1234,7 +1573,94 @@ Names in capitals inside the entries stand for these values.
 - Then: 200 with the body `{"id": "p1"}`, as the command route answers
 - Old code: the route answered an empty body
 
-### Proposal 1001 (78 tests)
+**`R9-4.handler-constraint-stops-the-call`** (R9-4, live, core)
+
+- Given: the `0010-external-systems` example where the event handler has the FEEL constraint `email != ""` with the name `reachable`
+- When: a company without and one with an address are listed, then the handler runs
+- Then: one call, for the second one; one info line names `reachable`; the handler is `running`
+- Old code: constraints of an event handler were not looked at
+
+**`R9-9.path-value-is-one-segment`** (R9-9, live, core)
+
+- Given: the `0010-external-systems` example with the path `/smtp/{list}/mails` and `list` from `event.name`
+- When: a company with the name `a/b?c=1#d ü%` is listed
+- Then: the path of the call is `/smtp/a%2Fb%3Fc%3D1%23d%20%C3%BC%25/mails`
+- Old code: the value changed the path or the query
+
+**`R9-9.path-value-that-leaves-the-path-counts`** (R9-9, live, core)
+
+- Given: the `0010-external-systems` example with the path `/smtp/{list}/mails` and `list` from `event.name`
+- When: a company with an empty name is listed, then one with `.`, then one with `..`
+- Then: each time no call is made and the handler is `halted` with attempts 3
+- Old code: the call went to another path
+
+**`R9-20.answer-is-not-logged`** (R9-20, live, core)
+
+- Given: the `0010-external-systems` example; the receiver answers 201 with a JSON text of more than 5000 characters
+- When: a company is listed and the handler runs
+- Then: the log has the status and neither the credential, the address of the mail nor any text of the answer
+- Old code: the whole answer was logged
+
+**`R9-20.logged-answer-is-cut`** (R9-20, live, core)
+
+- Given: the `0010-external-systems` example with `response: { log: true }` on the call; the receiver answers 201 with a JSON text of more than 5000 characters
+- When: a company is listed and the handler runs
+- Then: the log has the first 2000 characters of the answer and no more, and not the credential
+- Old code: the answer had no limit
+
+**`R10-3.webhook-values-are-checked`** (R10-3, live, core)
+
+- Given: the `external-systems` example where `amount` of settle-payment has the minimum 1
+- When: a signed webhook with the amount 0, then with 1
+- Then: 400 INVALID_INPUT, then 200; one event is stored
+- Old code: a webhook took what the command route refuses
+
+**`R10-5.redirect-is-not-followed`** (R10-5, live, core)
+
+- Given: the `external-systems` example; the receiver answers 301, 302, 303, 307 and 308 with the address of a second receiver
+- When: one call each, then one company is listed while it answers 308
+- Then: each call fails with `HTTP <status>` and is not transient; the handler halts after 3 attempts; the second receiver gets no request
+- Old code: body and credential went to the address in the answer
+- Also black box: the `external-systems` stack; the mail receiver answers 301, 302, 303, 307 and then always 308, each with the address of a second receiver. One company is listed: `handler_send_welcome_mail_1` halts at its event with attempts 3 and an error that ends with `POST /smtp/email: HTTP 308`; the second receiver gets no request
+
+**`R10-6.failed-call-names-one-word`** (R10-6, live, core)
+
+- Given: a call with a path hole; a closed port, a host name that does not exist, a TLS call to a plain port, a connection reset before the status line, a 201 cut off in its body, a whole 500
+- When: one call each; then one company is listed while the mail receiver answers 500
+- Then: the texts end with `refused`, `dns`, `tls`, `reset`, `broken-answer` and `HTTP 500` after `<system>.<capability> POST <path with its hole>: `; the first four are transient; the halt has the same form, and neither it nor a log line has the filled path, the credential or the address of the mail
+- Old code: the halt showed the text of the HTTP client with the filled URL
+
+**`R10-8.webhook-repeat-is-known-to-the-event-store`** (R10-8, live, core)
+
+- Given: the `external-systems` example, with settle-payment as a `create`, and in a second run as a `mutate` of a stored payment
+- When: the same signed webhook eight times at once; then every note of the read store about inbound calls is removed and it comes once more
+- Then: 200 each time and one event in all
+- Old code: two calls at once, or a crash before the note, wrote the event twice or answered 409
+- Also black box: the `external-systems` stack, whose webhook creates a payment, and the `library` stack, whose webhook changes a stored fine; 3 rounds each. The same signed webhook eight times at once, then every document of the `inbound` collections in `app` is removed and it comes once more: 200 with the same body each time and one event in all
+
+**`R11-7.overloaded-receiver-is-transient`** (R11-7, live, core)
+
+- Given: the `external-systems` example app; the mail receiver answers 429, 502, 503 and 504 in turn, one of them cut off
+- When: one company is listed; after 12 answers the receiver answers 201
+- Then: the subscription shows `retrying` with attempts 0, never `halted`; then the mail is delivered, with one Idempotency-Key for all calls
+- Old code: three answers of a proxy during a deploy halted the handler
+- Also black box: the `external-systems` stack; the mail receiver answers 429, 502 (cut off inside the body), 503 and 504 in turn, twelve times, then 201. One company is listed: the handler is never `halted` and shows `retrying` with attempts 0; the 13 calls have one Idempotency-Key; afterwards it is `running`
+
+**`R11-7.counting-answer-makes-the-call-count`** (R11-7, unit, core)
+
+- Given: a call with `retry.times` 3; the receiver answers 500, 503, 503; in a second run 503, 503, 301
+- When: one call each
+- Then: neither failure is transient
+- Old code: the last answer alone decided
+
+**`R11-24.call-without-its-key-is-not-sent`** (R11-24, live, core)
+
+- Given: the `external-systems` example app and a recording server for both systems
+- When: `POSTBOX_API_KEY` is unset, then empty; `PSP_BASE_URL` is unset; then a company is listed while the key is empty; then the key is set and `ops retry`
+- Then: the errors `postbox.send-transactional-template POST /smtp/email: POSTBOX_API_KEY is not set` (twice) and `psp.create-charge POST /charges: PSP_BASE_URL is not set`; the handler halts after 3 with that error, and the server saw no request; after the retry it saw exactly one
+- Old code: the call was sent to the real system with an empty key
+
+### Proposal 1001 (104 tests)
 
 **`R3-3.fresh-cursor-has-no-position`** (R3-3, live, core)
 
@@ -1247,7 +1673,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: a generated app
 - When: its MongoDB client settings are read
-- Then: set explicitly: pool size 100, wait for a connection 5 000 ms, connection life time 30 000 ms, connect timeout 10 000 ms, read (socket) timeout 10 000 ms. Where the driver lacks a setting, its nearest bound has the value (for example the idle time for the life time); where it has none, the README of the generator says so and the test asserts the others
+- Then: set explicitly: pool size 100, wait for a connection 5 000 ms, connection life time 30 000 ms, connect timeout 10 000 ms, read (socket) timeout 10 000 ms, search for a server 5 000 ms (R11-31). Where the driver lacks a setting, its nearest bound has the value (for example the idle time for the life time); where it has none, the README of the generator says so and the test asserts the others
 - Old code: driver defaults: after a kill, calls waited 120 s on dead connections
 
 **`R6-5.modules-json-names-versions`** (R6-5, unit, core)
@@ -1338,13 +1764,13 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `todo` stack
 - When: a task is added with the header `x-correlation-id: c1`; the event is read from the store
-- Then: EventSourcingDB: subject `/task/<id>` under the family scheme, source `https://esdm-extensions.io/todo`, type `todo.task.task-added`, data `{payload, nimbusMeta}` with the correlation id in `nimbusMeta`. PostgreSQL: the same values in the columns of section 4
+- Then: EventSourcingDB: subject `/task/<id>` under the family scheme, source `https://esdm-extensions.io/todo`, type `todo.task.task-added`, data `{payload, nimbusMeta}` with the correlation id in `nimbusMeta`. PostgreSQL: the row holds the same values: the aggregate and its id, the source, the type, the payload and the correlation id. The fixed names are those of P1001-4.postgres-names-are-the-family-names; other column names are a generator's own
 - Old code: another generator could not read the store
 
 **`P1001-4.postgres-names-are-the-family-names`** (1001 §4, blackbox, core, postgresql only)
 
 - Given: the `todo` stack on PostgreSQL
-- When: its schema and its locks during an append are read
+- When: an app starts on an empty database while advisory lock 4712 is held, and the locks of an append are read
 - Then: table `eventstore`, advisory locks 4711 (append) and 4712 (schema), notify channel `eventstore`
 - Old code: two generators on one store did not see each other
 
@@ -1357,7 +1783,7 @@ Names in capitals inside the entries stand for these values.
 
 **`P1001-5.model-scenarios-hold`** (1001 §5, unit, core)
 
-- Given: every `feature` of the example models (`orders`, `todo`)
+- Given: every `feature` of the example models of the generator, one of them with a list as a value; in a language with types the emitted test is compiled too
 - When: for each scenario the given events are folded and the command is decided
 - Then: exactly the expected events with the declared fields, or a refusal where the scenario says so
 - Old code: the decide function and the model disagreed
@@ -1397,11 +1823,25 @@ Names in capitals inside the entries stand for these values.
 - Then: counted, counted, misconfigured, misconfigured, misconfigured, transient
 - Old code: a driver wraps the error and the code was not found
 
+**`S3-store.lost-answer-is-not-sent-again`** (§3 store, live, core, postgresql only)
+
+- Given: a proxy in front of PostgreSQL that breaks the connection on the answer to a batch of two appends, after the commit
+- When: three appends to three subjects at once (the first goes alone, so the other two share a batch); then one more
+- Then: the first passes; the other two fail as transient; every subject has exactly one event
+- Old code: the batch was sent again: two events, or a refusal for an event that was stored
+
+**`S3-store.answer-after-a-broken-one-is-whole`** (§3 store, live, core, postgresql only)
+
+- Given: a proxy in front of PostgreSQL; a subject with 3 events; the connection closes in the middle of an answer, after its second row
+- When: after each such break one of these calls runs: load, a feed, a boundary read, recent, head, an append
+- Then: the broken call fails as transient, and the next one answers as without the break: 1, 2, 3 in order for the reads, 3 events, head 3, and the append is stored
+- Old code: the driver put the rows of the next answer behind the rows of the broken one, so the first place was empty
+
 **`S3-cursor.renamed-subscription-keeps-its-cursor`** (§3 cursor, live, core)
 
 - Given: the cursor of an older id of a subscription stands at 7
-- When: the app boots with the new id; it handles events up to 9; it boots again; in a second run there is no old cursor
-- Then: the new id starts at 7; after the second boot it is 9; without an old cursor the declared start counts
+- When: the app boots with the new id; it handles events up to 9; it boots again; in a second run on empty stores there is no old cursor
+- Then: the new id starts at 7 and handles 8 and 9; after the second boot it is 9; without an old cursor the declared start counts (`titles_1` has no position, `policy_block_on_fee_1` stands at the head)
 - Old code: a renamed policy started at the end and missed events
 
 **`S3-cursor.saved-while-running-and-again-after-a-failure`** (§3 cursor, live, core)
@@ -1422,7 +1862,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `library` stack behind proxies; both stores take connections and never answer
 - When: GET /health; GET /health/subscriptions
-- Then: both within 3 s: 200 with `eventStore`, `readStore`, `subscriptions`, `processes` ERROR and empty lists; 503 STORE_UNAVAILABLE
+- Then: both within 3 s: 200 with `eventStore`, `readStore`, `subscriptions`, `processes`, `worker` ERROR and empty lists; 503 STORE_UNAVAILABLE
 - Old code: the reads ran one after the other, or had no deadline
 
 **`S3-app.read-store-probe-needs-the-login`** (§3 app, live, core)
@@ -1464,7 +1904,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: a generated app
 - When: its compose file is read
-- Then: api and worker: 2 cpus, 1 GiB; api healthcheck `GET /health`; every healthcheck: interval 30 s, timeout 5 s, 3 retries, start period 120 s at 1 s; every service `restart: unless-stopped`
+- Then: api and worker: 2 cpus, 1 GiB; the healthcheck of the api asks /health, by any command (a call that names no path must succeed in the api and fail in the worker); every healthcheck: interval 30 s, timeout 5 s, 3 retries, start period 120 s at 1 s; every service `restart: unless-stopped`
 - Old code: a container without a limit took the whole host
 
 **`S4.api-healthcheck-needs-200`** (§4, unit, core)
@@ -1485,28 +1925,28 @@ Names in capitals inside the entries stand for these values.
 
 - Given: a server that takes connections and never answers in place of EventSourcingDB; in a second run a real one with a quiet feed
 - When: load, append, query, head, recent, probe and a feed are called; the quiet feed stays open for 25 s
-- Then: each fails as transient after 10 to 12 s; the quiet feed stays open on its heartbeats
+- Then: each fails as transient after 10 s at the earliest and before 19 s; the quiet feed stays open on its heartbeats
 - Old code: a connect timeout alone left the call hanging
 
 **`S4.silent-postgres-ends-the-call`** (§4, live, core, postgresql only)
 
 - Given: a proxy that stops passing bytes on in front of PostgreSQL
-- When: a feed page, load, head, a boundary read and an append; then the proxy passes bytes again
-- Then: the reads fail as transient after 10 to 12 s, the append within 22 s; the next calls work
+- When: a feed page, load, head, a boundary read, an append, recent, a probe and `verify`; then the proxy passes bytes again
+- Then: the reads fail as transient after 10 s at the earliest and before 19 s, the append before 35 s; the next calls work
 - Old code: the pool kept the dead connection
 
 **`S4.append-waits-for-the-lock-up-to-20-seconds`** (§4, live, full, postgresql only)
 
-- Given: another session holds the advisory lock 4711 for 13 s, in a second run for 30 s
+- Given: another session holds the advisory lock 4711 for 13 s, in a second run for 60 s
 - When: an append
-- Then: it is stored; it fails as transient after 20 to 22 s
+- Then: it is stored; it fails as transient after 20 s at the earliest and before 35 s
 - Old code: a shorter limit failed appends behind one slow batch
 
 **`S4.feeds-share-three-connections`** (§4, live, core, postgresql only)
 
 - Given: 11 subscriptions on one worker of the PostgreSQL target
 - When: they idle, then an event for each is stored
-- Then: every event is handled within 2 s; the worker holds at most its pools and one listener connection
+- Then: every event is handled; the worker holds at most its pools and one listener connection
 - Old code: a waiting feed held a connection, and the twelfth got none
 
 **`S4.cursor-is-saved-in-bursts`** (§4, live, core)
@@ -1544,6 +1984,13 @@ Names in capitals inside the entries stand for these values.
 - Then: the memo is empty but for the new entry; every answer is the same as without a memo; a pair is measured once while it is in the memo
 - Old code: the memo grew for ever
 
+**`S4.silent-postgres-ends-the-schema-change`** (§4, live, core, postgresql only)
+
+- Given: an empty database behind a proxy that passes no byte on from the schema statements on
+- When: the schema is made; then the proxy passes bytes again and the app boots
+- Then: the call fails as transient after 20 s at the earliest and before 35 s (WRITE_DEADLINE_MS); the app boots and stores an event
+- Old code: the boot waited for ever
+
 **`S5.postgres-append-is-one-round-trip`** (§5, live, core, postgresql only)
 
 - Given: the PostgreSQL target with a counter on messages to the server
@@ -1553,9 +2000,9 @@ Names in capitals inside the entries stand for these values.
 
 **`S5.append-wakes-an-idle-feed`** (§5, live, core, postgresql only)
 
-- Given: an idle feed on PostgreSQL (poll 2 s)
+- Given: an idle feed on PostgreSQL whose POLL_INTERVAL_MS is set to 10 minutes for this test; its LISTEN is open (`pg_stat_activity`)
 - When: an event is stored, 5 times
-- Then: it is handled within 1 s each time
+- Then: it is handled each time within 30 s, so the notification woke the feed and not the poll
 - Old code: the feed waited for its poll
 
 **`S5.each-command-is-one-write-request`** (§5, live, core, eventsourcingdb only)
@@ -1569,7 +2016,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: a read store that answers each call after 200 ms
 - When: a search with facets
-- Then: the request takes less than the sum of its independent reads
+- Then: reads that do not need each other run at the same time: counted in steps (a read is one step after the last one that ended before it began), a search with words has at most 3, one by distance 2 and one with filters only 1
 - Old code: the reads waited for each other
 
 **`V.model-gates`** (§3 generator, vector, core)
@@ -1616,10 +2063,10 @@ Names in capitals inside the entries stand for these values.
 
 **`R7-1.rows-follow-anchor-and-delete`** (R7-1, unit, core)
 
-- Given: the `users` example and a second read model `removals` that lists only `removed`
-- When: `registered` and then `removed` of user `u1` are handled
-- Then: after the first: `users` has the row `u1`, `removals` none. After the second: `users` has none, `removals` has the row `u1`
-- Old code: the delete event removed a row from the read model it should have inserted into
+- Given: the `users` example with a command `rename-user` that publishes `renamed` (`id`, `name`), and two more read models: `removals` lists only `removed`; `names` (`id`, `name`) lists `renamed` and then `registered`, both with the rule text `Keep the row.`
+- When: these are handled in turn: `registered` of `u1` with the name A, `renamed` of `u1` to B, `renamed` of `u2`, which was never registered, `removed` of `u1`
+- Then: after the first: `users` has the row `u1`, `removals` none, `names` the row `u1` with A. After the second and the third: `names` has only `u1`, with B. After the last: `users` has none, `removals` has the row `u1`, `names` is unchanged
+- Old code: the delete event removed a row from the read model it should have inserted into, or the first event a read model lists inserted instead of the create
 
 **`R7-2.default-source-is-the-domain`** (R7-2, unit, core)
 
@@ -1628,11 +2075,18 @@ Names in capitals inside the entries stand for these values.
 - Then: the stored event has `source` "https://esdm-extensions.io/directory"
 - Old code: one generator used the name of the app
 
+**`R7-4.nul-in-a-text-is-refused-before-the-store`** (R7-4, live, core)
+
+- Given: the `external-systems` example app
+- When: POST /listing/list-company with U+0000 in the middle of `name`; then inside a text of `branchCodes`
+- Then: each time 400 with `error` INVALID_INPUT and `details.errorCode` INVALID_INPUT; no event is stored
+- Old code: PostgreSQL refused the event and the answer was 500
+
 **`R7-6.deleted-row-stays-deleted`** (R7-6, live, core)
 
 - Given: the `users` example app; `registered` (position 1) and `removed` (position 2) of `u1` are handled
 - When: `registered` at position 1 is handled again; then `removed` again
-- Then: no row `u1` after either; what is kept of the row is its id and the position 2, without its email
+- Then: no row `u1` after either; what is kept of the row is its id, the position 2 and the time of the delete, without its email
 - Old code: the redelivered insert brought the row back
 
 **`R7-6.newer-insert-writes-again`** (R7-6, live, core)
@@ -1642,16 +2096,23 @@ Names in capitals inside the entries stand for these values.
 - Then: the row `u1` has the data of position 3 after both
 - Old code: the memory of the delete blocked the id for ever
 
+**`R7-6.racing-delete-wins`** (R7-6, live, core)
+
+- Given: the `users` example app
+- When: while `registered` (position 1) of `u1` writes its row, `removed` (position 2) is handled whole, between the look at the memory of deletes and the write of the row; every write call of the insert is tried as that place
+- Then: no row `u1`
+- Old code: the insert was written over the delete
+
 **`R7-7.older-rows-are-upgraded-at-boot`** (R7-7, live, core)
 
-- Given: the read store of the `search` example app with 3 companies, put back to an older release: every field with a leading `_` but `_id` and `_position` is taken from the rows, and the indexes and the vocabulary are dropped
+- Given: the read store of the `search` example app with 3 companies, put back to an older release: every field with a leading `_` but `_id` and `_position` is taken from the rows, and the indexes and the vocabulary are dropped, and so are the marks of R8-2
 - When: the app boots; a search for a word of each company and a list with `sort=name` run; the app boots again, with a counter on writes
 - Then: the rows, the indexes and the vocabulary are equal to those before the step back, and so are the answers; the second boot writes nothing to rows and vocabulary
 - Old code: old rows were missing from search and sort
 
 **`R7-10.first-accepted-command-has-its-reactions`** (R7-10, blackbox, core)
 
-- Given: the `trials` stack with empty stores; the start of the worker is delayed by 10 s
+- Given: the `trials` stack with empty stores; the api starts 10 s before the worker, or, where the compose file makes the api wait for the worker, as the compose file says
 - When: from the start on, POST /billing/start-trial with `{plan: "pro", paid: true}` every 200 ms until one answers 200
 - Then: after the first 200, `trial-started` is followed by one `moved-to-free-plan` of the same account within 30 s. No command before it was stored
 - Old code: the reactions started at the end of the log, behind the first event
@@ -1662,6 +2123,13 @@ Names in capitals inside the entries stand for these values.
 - When: a worker starts; while it waits for its stores, `ops status --alive` runs
 - Then: the file is gone before the first probe ends; exit 1
 - Old code: an old beat spoke for a worker that was not up
+
+**`R7-10.command-before-start-positions-is-refused`** (R7-10, live, core)
+
+- Given: the `library` example app with empty stores whose subscriptions have no document yet, and whose rows need no upgrade
+- When: a valid `charge-fine` is sent; then the start positions are stored and it is sent again
+- Then: 503 with `details.errorCode` STARTING and `Retry-After: 1`, and no event is stored; then 2xx and one event
+- Old code: the command was stored and its reactions started behind it
 
 **`R7-12.app-starts-after-healthy-stores`** (R7-12, unit, core)
 
@@ -1686,8 +2154,8 @@ Names in capitals inside the entries stand for these values.
 
 **`R7-12.one-token-for-store-app-and-healthcheck`** (R7-12, unit, core, eventsourcingdb only)
 
-- Given: the compose file of a generated EventSourcingDB app
-- When: it is read as YAML
+- Given: both compose files of a generated EventSourcingDB app, merged
+- When: `docker compose config` is read
 - Then: the API token of the store, of its healthcheck, of `api` and of `worker` is the same and has at least 32 characters
 - Old code: the healthcheck passed with a token the app did not have
 
@@ -1763,9 +2231,9 @@ Names in capitals inside the entries stand for these values.
 
 **`R7-14.verify-without-a-store-exits-3`** (R7-14, live, core, postgresql only)
 
-- Given: an app whose PostgreSQL does not answer
+- Given: an app whose PostgreSQL refuses the connection; in a second run one that takes it and never answers
 - When: `ops verify`
-- Then: exit 3 with STORE_UNAVAILABLE
+- Then: each time exit 3 with STORE_UNAVAILABLE, within 45 s
 - Old code: an outage looked like a broken chain
 
 **`R7-14.verify-is-a-usage-error-on-eventsourcingdb`** (R7-14, unit, core, eventsourcingdb only)
@@ -1782,7 +2250,147 @@ Names in capitals inside the entries stand for these values.
 - Then: 0 and `intact` true with `checked` equal to the number of rows; then 1 and `brokenAt` is the id of the changed event as a text
 - Old code: the check worked only inside the test of the generator
 
-### Proposal 1002 (136 tests)
+**`R8-1.exhausted-pool-is-transient`** (R8-1, live, core)
+
+- Given: the `0009-search-index` app; every connection of the read store's pool is taken, and stays taken until the test gives it back: the test takes them out of the pool itself, or holds them with queries that it ends itself, never with queries that end after a fixed time
+- When: a read through the pool, and GET /listing/find-companies; when both have their answer the connections are given back, and the request is sent again
+- Then: the failure is classified as transient; the request answers 503 with STORE_UNAVAILABLE; afterwards it answers 200
+- Old code: a pool with no free connection was an error that counts, and a 500
+
+**`R8-2.matching-mark-reads-no-rows`** (R8-2, live, core)
+
+- Given: the `0009-search-index` app; `rm_companies` holds 1 250 rows as an older release left them (columns and `_position`, no derived field), and no mark
+- When: the rows are upgraded, and then again, with a counter on the rows the read store returns
+- Then: the first run reads 1 250 rows and leaves none without its sort copy, the second one reads 0 rows; the mark names the definition of the app
+- Old code: every start read every row
+
+**`R8-2.interrupted-upgrade-goes-on`** (R8-2, live, core)
+
+- Given: the `0009-search-index` app; `rm_companies` holds 1 250 rows as an older release left them (columns and `_position`, no derived field), and no mark
+- When: the connection to the read store breaks at the third batch; the upgrade runs again
+- Then: after the break 250 rows are left and there is no finished mark; the second run reads only those 250 and ends; the progress is logged
+- Old code: a timeout started the upgrade from zero
+
+**`R8-2.other-definition-is-upgraded`** (R8-2, live, core)
+
+- Given: 3 rows with sort copies and search words of another definition, and a mark that names an older definition and an unfinished upgrade to a third one that stands at the last row
+- When: the rows are upgraded
+- Then: all 3 rows have the values of this definition (the unfinished upgrade to another definition is not continued), the search finds all 3, and the mark names the definition of the app
+- Old code: only missing fields were filled in, so changed search settings never reached old rows
+
+**`R8-2.row-written-meanwhile-is-kept`** (R8-2, live, core)
+
+- Given: 3 older rows
+- When: between the read and the write of a batch a projection writes one of them anew (position 9, name `Hammerwerk`)
+- Then: that row has the name, position, search words and sort copy of the projection; no row is left without its derived fields
+- Old code: the upgrade wrote words of the old text over the new row
+
+**`R8-2.two-workers-upgrade-at-once`** (R8-2, live, core)
+
+- Given: the `0009-search-index` app; `rm_companies` holds 1 250 rows as an older release left them (columns and `_position`, no derived field), and no mark
+- When: two processes of the app boot as a worker at once
+- Then: both boot; no row is left without its derived fields; the mark is finished and names the definition
+- Old code: two workers undid each other's progress
+
+**`R8-2.api-waits-for-the-mark`** (R8-2, live, core)
+
+- Given: the `0009-search-index` app with empty stores; only the api runs
+- When: GET /health, GET of a query, GET of an unknown path, a POST and GET /_dev/catalog; then a worker boots and they are sent again
+- Then: 200 for /health and 503 with `details.errorCode` STARTING for all others; afterwards no 503, and the query answers 200
+- Old code: search and sort left out every row that was not upgraded yet
+
+**`R8-3.older-release-keeps-the-chain`** (R8-3, live, core, postgresql only)
+
+- Given: a store of this release with one event
+- When: an older release boots (its own trigger and function `eventstore_hash_chain`, which write another hash) and inserts a row; this release stores an event; `ops verify`; this release boots again and stores an event; `ops verify`
+- Then: both times exit 0: `checked` 3, then 4, `unchecked` 0; after the second boot the trigger of the older release is gone
+- Old code: the trigger of the older release ran last, and the chain was broken from there on
+
+**`R8-6.complete-schema-is-left-alone`** (R8-6, live, core, postgresql only)
+
+- Given: a store with the complete schema; another session holds a read lock on `eventstore`
+- When: the app makes its schema again; 300 ms later an event is stored
+- Then: both end while the lock is held, the append within 15 s
+- Old code: the schema statement waited for the reader, and every append behind it
+
+**`R8-6.schema-change-gives-way`** (R8-6, live, core, postgresql only)
+
+- Given: a store that lacks one change (`correlation_id` is NOT NULL, or any other change of this release); another session holds a read lock on `eventstore`
+- When: the app makes its schema; 300 ms later an event is stored; the lock is released and the app tries again
+- Then: the first try fails as transient; the append ends within 15 s, while the lock is held; the second try makes the change
+- Old code: the appends waited as long as the reader
+
+**`R8-6.probe-changes-nothing`** (R8-6, live, core, postgresql only)
+
+- Given: an empty database; then a store with the complete schema, on which another session holds a read lock
+- When: a probe each time
+- Then: misconfigured, and the database is still empty; ok while the lock is held
+- Old code: /health made tables and waited for locks
+
+**`R8-6.conflict-is-found-before-any-change`** (R8-6, live, core, postgresql only)
+
+- Given: a store that lacks a column, the trigger and an index of this release, while another table has an index of the missing one's name
+- When: the app makes its schema
+- Then: misconfigured; the columns and triggers of `eventstore` are as before
+- Old code: the first half of the schema was changed before the conflict was found
+
+**`R8-6.verify-reads-in-pages`** (R8-6, live, core, postgresql only)
+
+- Given: 2 x VERIFY_PAGE + 10 events
+- When: `ops verify`, while 100 more are stored after its first page; then the first row of the second page is changed and it runs again
+- Then: intact with `checked` = 2 x VERIFY_PAGE + 10, in at least 3 statements; then `brokenAt` is the changed row
+- Old code: one statement over the whole table held a snapshot for minutes, or a page did not know the hash before it
+
+**`R8-8.deep-body-is-invalid-input`** (R8-8, live, core)
+
+- Given: the `external-systems` example app
+- When: POST /listing/list-company with an undeclared field `extra` whose nested lists make the body 100 levels deep, then 101, then 50 000; with 50 000 levels in `id`; with 50 000 nested lists as the whole body
+- Then: 2xx for the first, 400 with `details.errorCode` INVALID_INPUT for the others; one event is stored
+- Old code: the check called itself per level and the answer was 500
+
+**`R8-9.absent-optional-field-is-not-stated`** (R8-9, live, core)
+
+- Given: a model with an aggregate and a read model `items` that have the optional fields `note` (text), `size` (integer, default 7) and `extra` (no type)
+- When: the events `item-added` without them; `item-changed` with note `a`, size 3, extra `x`; `item-changed` without them; `item-changed` with `extra: null`
+- Then: after each, the row and the state of the aggregate hold (null, 7, null); (a, 3, x); (a, 3, x); (a, 3, null)
+- Old code: the third event set the row to null
+
+**`R8-10.redelivered-insert-removes-a-leftover-row`** (R8-10, live, core)
+
+- Given: the `users` example app; `removed` (position 2) of `u1` is handled, and a row `u1` with `_position` 1 is there, as a crash between two writes leaves it
+- When: `registered` at position 1 is handled again
+- Then: no row `u1`
+- Old code: the row stayed for ever
+
+**`R8-10.old-deletes-are-forgotten`** (R8-10, live, core)
+
+- Given: the `users` example app; the stored cursor of `users_1` is at c; deletes are kept for three rows: at c - 1, older than a day; at c - 1, 10 minutes younger than a day; above the cursor, older than a day
+- When: the worker starts
+- Then: the first is removed, the other two stay
+- Old code: the memory of deletes only grew
+
+**`R8-11.null-correlation-is-none`** (R8-11, live, core, postgresql only)
+
+- Given: an event in PostgreSQL without a correlation id
+- When: it is loaded, and GET /_dev/events
+- Then: it has no correlation id, and the answer holds no text `null`
+- Old code: the missing value became the text `null`
+
+**`R10-19.files-of-the-last-generation-go`** (R10-19, unit, core)
+
+- Given: the `courses` example generated into a folder, a file of the user in that folder, and an entry `../keep` in `.generated-files`
+- When: the policy is taken out of the model and it is generated again
+- Then: the files of the policy are gone, the file of the user and the one outside are still there, the list names exactly the written files
+- Old code: the app or its tests still loaded the old file
+
+**`R12-2.upgrade-of-large-rows-ends`** (R12-2, live, core)
+
+- Given: the `0009-search-index` app; `rm_companies` holds 60 rows as an older release left them (columns and `_position`, no derived field), each with a `description` of 400 000 characters in different words, so that their derived fields are above 16 MB together; no mark
+- When: the worker upgrades its rows, as at boot
+- Then: it ends without an error, every row has its derived fields, the mark is finished, and a search for a word of the last row finds it; the first write goes out before all 60 rows are derived
+- Old code: one request was above 16 MB, the read store refused it, and the worker ended at every boot
+
+### Proposal 1002 (201 tests)
 
 **`R3-1.unsafe-create-id-never-reaches-the-store`** (R3-1, unit, core)
 
@@ -1863,16 +2471,16 @@ Names in capitals inside the entries stand for these values.
 
 **`R3-9.probe-knows-the-store-by-its-token-answer`** (R3-9, unit, core, eventsourcingdb only)
 
-- Given: a stand-in HTTP server for `POST /api/v1/verify-api-token`
-- When: it answers in turn: (1) 200 `ok` without a `Server` header; (2) 200 `{"type":"something.else"}` with `Server: EventSourcingDB/1.3.0`; (3) 200 `{"specversion":"1.0","type":"io.eventsourcingdb.api.api-token-verified","data":{}}` without the header; (4) 401; (5) the headers of a 200 and then nothing
-- Then: (1) misconfigured, (2) misconfigured, (3) passes, (4) misconfigured, (5) transient after STALL_MS; no call goes to `/api/v1/ping`
+- Given: a stand-in HTTP server for `POST /api/v2/system/verify-token`
+- When: it answers in turn: (1) 200 `ok` without a `Server` header; (2) 200 `{"type":"something.else"}` with `Server: EventSourcingDB/1.3.0`; (3) 200 `{"type":"event","data":{"type":"io.eventsourcingdb.api.token-verified","data":{}}}` without the header; (4) 401; (5) the headers of a 200 and then nothing
+- Then: (1) misconfigured, (2) misconfigured, (3) passes, (4) misconfigured, (5) transient after STALL_MS; no call goes to a `ping`
 - Old code: the probe went by the `Server` header: (3) was refused and (2) passed
 
 **`R3-9.answers-are-classified-by-status-and-body`** (R3-9, unit, core, eventsourcingdb only)
 
 - Given: a stand-in HTTP server for the append call
-- When: it answers in turn 409 `state conflict: precondition failed`, 409 `schema conflict: data does not match`, 401, 429, 503 with and 503 without the `Server` header, 400
-- Then: conflict (a lost race, transient), refused (fatal), misconfigured, unreachable (transient), unreachable, unreachable, refused
+- When: it answers in turn 200 with an `error` item `precondition-violated`, 200 with `event-schema-violated`, 200 with `capacity-exceeded`, 200 with an `event` item but no `end`, 401, 429, 503 with and 503 without the `Server` header, 400
+- Then: conflict (a lost race, transient), refused (fatal), misconfigured, unreachable (transient), misconfigured, unreachable, unreachable, unreachable, refused
 - Old code: a 503 of a proxy without the header was a configuration error
 
 **`R3-9.probe-passes-on-the-real-store`** (R3-9, live, core, eventsourcingdb only)
@@ -2111,7 +2719,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: a stand-in EventSourcingDB that records every path
 - When: the app boots and answers one `GET /health`
-- Then: no request goes to `/api/v1/ping`
+- Then: no request goes to a path that ends with `/ping`, and none to `/api/v1`
 - Old code: the probe used the deprecated call
 
 **`R6-4.own-stop-ends-the-lane`** (R6-4, unit, core)
@@ -2144,9 +2752,9 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-2.third-failure-halts`** (1002 §2, blackbox, core)
 
-- Given: the `todo` stack with a planted `task-added` event whose payload breaks its schema, followed by a good one of another task
+- Given: the `todo` stack with a planted `task-added` event whose payload breaks its schema, followed by a second, good event of the SAME task
 - When: the worker handles the feed
-- Then: `tasks_1` is `halted` with `attempts` 3, the id and type of the planted event and its error; the cursor is before it; the good task has no row; the log has one critical line that names `ops retry tasks_1` or `ops skip tasks_1`
+- Then: `tasks_1` is `halted` with `attempts` 3, the id and type of the planted event and its error; the cursor is before it; the second event has no effect, so the task has no row (an event of another task may have its row, since lanes go by key); the log has a line that names `ops retry tasks_1` or `ops skip tasks_1`. How the line writes its level is free
 - Old code: the event was passed over, or tried for ever
 
 **`P1002-2.lane-key-runs-under-the-rule`** (1002 §2, unit, core)
@@ -2166,7 +2774,7 @@ Names in capitals inside the entries stand for these values.
 **`P1002-2.halt-stops-one-subscription`** (1002 §2, blackbox, core)
 
 - Given: the stack of P1002-2.third-failure-halts
-- When: a third task is added
+- When: a third task is added and deleted
 - Then: `deleted_tasks_1` is `running` and its cursor moves on
 - Old code: one halt stopped the worker
 
@@ -2181,7 +2789,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `library` stack; first healthy, then with one planted halted instance and one halted subscription
 - When: GET /health and GET /health/subscriptions
-- Then: `status` has exactly `httpApi, eventStore, readStore, subscriptions, processes`, OK or HALTED; `haltedSubscriptions`, `haltedProcesses` and `degraded` are lists with the entry shapes of 1002 section 3; a healthy app lists none. The answer is 200 in both cases
+- Then: `status` has `httpApi, eventStore, readStore, subscriptions, processes, worker`, OK or HALTED, and may have further keys (1002 section 3); `haltedSubscriptions`, `haltedProcesses` and `degraded` are lists with the entry shapes of 1002 section 3; a healthy app lists none. The answer is 200 in both cases
 - Old code: a monitor could not read two generators the same way
 
 **`P1002-3.health-lists-100-halted-instances`** (1002 §3, blackbox, core)
@@ -2251,12 +2859,12 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `library` stack; a reader who is already blocked
 - When: a second fine is charged, so `block-on-fee` sends a command the state machine refuses; in further unit runs the refusal is GUARD_VIOLATION and INVARIANT_VIOLATION
-- Then: one send; the policy passes the event; `running` with attempts 0; no second `reader-blocked`
+- Then: the policy passes the event: its cursor moves past it, its state is never `retrying`, `attempts` stays 0, and there is no second `reader-blocked`
 - Old code: the refusal counted and halted the policy
 
-**`P1002-6.other-refusal-counts`** (1002 §6, live, core)
+**`P1002-6.wrong-command-counts`** (1002 §6, live, core)
 
-- Given: BASE with `outbox: [CHARGE]`; every send answers in turn with INVALID_ID, INVALID_INPUT, SUBJECT_NOT_PRISTINE (one run each)
+- Given: BASE with `outbox: [CHARGE]`; every send answers in turn with INVALID_ID and INVALID_INPUT (one run each)
 - When: the dispatch runs until nothing is sent
 - Then: 3 sends in each run; the instance is halted on CHARGE with attempts 3
 - Old code: the command was dropped as if it were done
@@ -2284,9 +2892,9 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-6.outbox-waits-for-the-store`** (1002 §6, blackbox, core)
 
-- Given: the `trials` stack; the event store is stopped just before a trial ends
-- When: the event store starts again
-- Then: the instance kept its command in the outbox, it is sent once, `moved-to-free-plan` is stored once and nothing halted
+- Given: the `trials` stack; `start-trial` with `paid: true` for the account a1; the event store is stopped before the trial ends, so no timer fires (R11-1c)
+- When: while the event store is away, the test gives the instance a1 in `pm_trial_expiry` what a fired timer leaves: `state.outcome` "expired", `timers: {}`, `nextDue: null`, `retired: true`, `retiredAt` the stored `position`, and `outbox: [{id: "trial-expiry:a1:t1:0", command: "move-to-free-plan", type: "trials.account.move-to-free-plan", data: {id: "a1"}}]`; 10 s later the event store starts again
+- Then: the command is still in the outbox when the event store starts; within 60 s `moved-to-free-plan` is stored once, the outbox is empty and `halted` is null
 - Old code: the command was dropped or counted
 
 **`P1002-7.policy-without-read-models-has-a-cursor`** (1002 §7, unit, core)
@@ -2319,7 +2927,7 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-9.keys-run-side-by-side-one-key-in-order`** (1002 §9, unit, core)
 
-- Given: 20 events on 4 subjects, 5 each; the first event of subject 1 takes 500 ms, all others 0
+- Given: 20 events on 4 subjects, 5 each; the first event of subject 1 ends when the 15 events of the other subjects have, all others at once
 - When: the subscription runs
 - Then: the 15 events of the other subjects end before the first of subject 1 ends; within each subject the order is the order of the log; the saved cursor stays before the slow event until it ends
 - Old code: one slow event held back every key
@@ -2375,9 +2983,9 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-10.quiet-feed-shows-running-again`** (1002 §10, blackbox, core)
 
-- Given: the `todo` stack with empty stores; the worker starts while the event store is down
+- Given: the `todo` stack with empty stores; the worker starts while the event store is away: the host name resolves and refuses the connection (a container with the name of the store that listens on nothing, since the name of a stopped container does not resolve and that is a configuration error)
 - When: the event store comes up; no event is stored
-- Then: within 15 s every subscription is `running`
+- Then: within 60 s every subscription is `running`: at most MAX_DELAY_MS (30 s) until the next read, then up to STALL_MS (10 s) until an open stream without events counts as read (R11-10)
 - Old code: without a new event the state stayed `retrying` for ever
 
 **`P1002-10.broken-stream-hands-over-what-came-before`** (1002 §10, unit, core, eventsourcingdb only)
@@ -2390,7 +2998,7 @@ Names in capitals inside the entries stand for these values.
 **`P1002-11.wrong-settings-exit-78`** (1002 §11, blackbox, core)
 
 - Given: the `todo` stack
-- When: api and worker start with, one at a time: a wrong store password or token, a host name that does not resolve, a database that does not exist (PostgreSQL), a wrong read store password
+- When: api and worker start with, one at a time: a wrong store password or token, a host name that does not resolve, a database that does not exist (PostgreSQL), a wrong read store password (a user and a password in MONGO_URL, since the compose file has no login)
 - Then: each exits 78 and logs `configuration error: eventStore: ...` or `configuration error: readStore: ...`; no secret is in the log; with the right settings the app runs
 - Old code: the app waited for ever for a store it can never reach
 
@@ -2398,7 +3006,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the PostgreSQL database holds another table with an index of a name the event store schema creates; in a second run a table `eventstore` with other columns
 - When: the app starts
-- Then: exit 78 and the log names the event store
+- Then: each time exit 78, the log names the event store, and the database is as it was (the second run is SQLSTATE 42703, or the check of R8-6 before it)
 - Old code: the app ran on a log without its index
 
 **`P1002-11.postgres-schema-is-made-twice`** (1002 §11, blackbox, core, postgresql only)
@@ -2410,7 +3018,7 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-11.other-boot-failures-are-retried`** (1002 §11, blackbox, core)
 
-- Given: the `todo` stack with both stores stopped
+- Given: the `todo` stack; for both stores the host name resolves and refuses the connection (a container with the name of the store that listens on nothing, since the name of a stopped container does not resolve and that is a configuration error)
 - When: the app starts; after 10 s the stores start
 - Then: the app does not exit; it becomes healthy and takes commands
 - Old code: an outage at boot ended the app
@@ -2440,7 +3048,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the halted `tasks_1` of P1002-2.third-failure-halts
 - When: the worker restarts; `ops skip tasks_1 <another id>`; `ops skip tasks_1 <the halted id>`
-- Then: the same halt entry after the restart and no new run of the event; exit 1 WRONG_EVENT; exit 0, the next event gets its row, the skip is logged at critical level
+- Then: the same halt entry after the restart and no new run of the event; exit 1 WRONG_EVENT; exit 0, the next event gets its row, a log line names the subscription and the skipped event (how it writes its level is free)
 - Old code: the restart lifted the halt
 
 **`P1002-12.send-count-survives-a-restart`** (1002 §12, live, core)
@@ -2466,7 +3074,7 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-13.ops-without-a-store-exits-3`** (1002 §13, blackbox, core)
 
-- Given: the `todo` stack; the read store is stopped; in a second run its password is wrong
+- Given: the `todo` stack; the read store is away: the host name resolves and refuses the connection (a container with the name of the store that listens on nothing, since the name of a stopped container does not resolve and that is a configuration error); in a second run its password is wrong
 - When: `ops status`
 - Then: exit 3 with STORE_UNAVAILABLE; exit 3 with MISCONFIGURED
 - Old code: an unread status gave exit 0
@@ -2506,6 +3114,13 @@ Names in capitals inside the entries stand for these values.
 - Then: 0 and 1; the command takes effect once, the parked event is applied, the inbox is empty
 - Old code: the parked events waited for the next event
 
+**`P1002-13.skip-instance-refuses-another-id`** (1002 §13, live, core)
+
+- Given: BASE with `outbox: [CHARGE]`, halted once on that command and once on the event 7
+- When: `ops skip-instance pm_loan_watch_1 l1 wrong`
+- Then: each time exit 1 with WRONG_EVENT, and the record is unchanged
+- Old code: the code had another name than the contract
+
 **`P1002-14.schema-conflict-of-a-reaction-counts`** (1002 §14, live, core, eventsourcingdb only)
 
 - Given: EventSourcingDB with a registered schema for `library.fine.fine-charged` that the command of the app breaks
@@ -2529,7 +3144,7 @@ Names in capitals inside the entries stand for these values.
 
 **`P1002-16.answered-error-halts-at-three`** (1002 §16, blackbox, core)
 
-- Given: the `external-systems` stack; the receiver answers 500 (429 in a second run)
+- Given: the `external-systems` stack; the receiver answers 500, an answer that counts (429, 502, 503 and 504 do not, R11-7)
 - When: one company is listed; after the halt the receiver answers 201 and `ops retry handler_send_welcome_mail_1` runs
 - Then: `halted` with attempts 3 after 6 requests (2 rounds each), all with one Idempotency-Key; then one more request with the same key and `running`
 - Old code: the answer was retried for ever, or each request had a key of its own
@@ -2580,7 +3195,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the `todo` stack; the event store is stopped, in a second run the read store
 - When: POST /tasks/add-task; GET /tasks/list-tasks
-- Then: 503 with `error` SERVICE_UNAVAILABLE and `details.errorCode` STORE_UNAVAILABLE as JSON
+- Then: the request that needs the stopped store (the command needs the event store, the list the read store) answers 503 with `error` SERVICE_UNAVAILABLE and `details.errorCode` STORE_UNAVAILABLE as JSON; the other one answers 2xx or the same 503
 - Old code: a 500, or no answer
 
 **`S2-errors.webhook-refusals-have-their-codes`** (§2 errors, blackbox, core)
@@ -2601,7 +3216,7 @@ Names in capitals inside the entries stand for these values.
 
 - Given: the events 1 and 2 on two keys both fail on an outage; 2 passes first, then 1
 - When: the status is read after each change
-- Then: event 1, event 1 (2 has passed), then `running`; when both halt, the halt names event 1
+- Then: event 1, event 1 (2 has passed), then `running`; when 2 halts while 1 is in work and 1 then fails for good too, the halt still names event 2
 - Old code: the status named the last failure and said `running` while event 1 was stuck
 
 **`S3-registry.halt-and-skip-log-critical`** (§3 registry, unit, core)
@@ -2638,13 +3253,6 @@ Names in capitals inside the entries stand for these values.
 - When: the worker starts
 - Then: `running` without a new event
 - Old code: the state stayed `retrying` until the next event
-
-**`S3-registry.event-id-with-special-characters-counts`** (§3 registry, live, core)
-
-- Given: an event with the id `a.b$c%d`, which fails twice and then passes
-- When: it is handled
-- Then: attempts 1, then 2, then no count is left in the status document
-- Old code: the id was used as a field path of the read store
 
 **`S3-reaction.repeated-reaction-has-one-effect`** (§3 reaction, live, core)
 
@@ -2737,13 +3345,603 @@ Names in capitals inside the entries stand for these values.
 - Then: neither names `old_rows_1`; every declared subscription is listed as `running`; `haltedSubscriptions` is empty; `ops status` exits 0
 - Old code: a subscription that was removed from the model made the app unhealthy for ever
 
+**`R8-14.idle-transaction-loses-the-append-lock`** (R8-14, live, core, postgresql only)
+
+- Given: a connection that the app opened itself holds the append lock in an open transaction and does nothing more
+- When: another process, which has booted and said so before the lock was taken, appends an event
+- Then: the append is stored, after 1 s at the earliest (it did wait for the lock) and within WRITE_DEADLINE_MS; the next append of the first process is stored too
+- Old code: the lock stayed taken until the first process ended, and every append ran into its deadline
+
+**`R8-15.event-without-an-answer-shows-as-retrying`** (R8-15, live, core)
+
+- Given: FEED3, each event with its own key; the handler of event 2 gives no answer until the test lets it go on
+- When: the subscription runs; the clock of the app passes STANDSTILL_MS after the start of event 2; later the handler answers
+- Then: before that the state is `running`; then `retrying` with event 2, error `no progress for 30 s`, attempts 0 and `since` at the start of the event (within 2 s), and the document has no `failures`; when 5 minutes have passed since the start, `degraded` lists the subscription; after the answer the state is `running`, the cursor is 3 and the handler ran once for each event
+- Old code: a feed that stood still showed `running`
+
+**`R8-15.standstill-ends-in-the-real-failure`** (R8-15, live, core)
+
+- Given: as in R8-15.event-without-an-answer-shows-as-retrying, but the handler of event 2 ends after STANDSTILL_MS with an error: first a fatal one, every time; in a second run a transient one, every time
+- When: the subscription runs
+- Then: fatal: the handler ran 3 times on event 2, state `halted`, attempts 3; transient: state `retrying`, attempts 0; in both the error is that of the handler
+- Old code: the standstill counted as an attempt, or its text stayed
+
+**`R8-16.more-work-than-connections-ends`** (R8-16, live, core)
+
+- Given: the `library` app with one connection in each pool of both stores, beside those that a feed keeps open to wait for news; a runtime that shares few threads has two
+- When: 32 loans are opened by 32 commands at once and then renewed by 32 commands at once, while the process managers, projections and policies run
+- Then: within 60 s every command is accepted and the instance of each loan exists; no subscription and no instance has a count
+- Old code: the waiting steps held what the awaited append needed
+
+**`R9-8.ready-once-the-worker-has-started`** (R9-8, live, core)
+
+- Given: the `courses` example where only the api role runs, on empty stores
+- When: GET /health/ready; again after the rows are upgraded; again after the start positions are stored
+- Then: 503 STARTING with `Retry-After: 1`, the same again, then 200 `{"ready": true}`
+- Old code: readiness was asked at a route of the console
+
+**`R9-12.open-value-travels-unchanged`** (R9-12, live, core)
+
+- Given: the `courses` example, whose field `details` is `type: object` without `properties`
+- When: seven values are sent with open-course and with change-details: an empty object; nested objects, lists, null; whole numbers up to 2^53 - 1 and decimals; keys with a dot, an empty key, a `$` inside a key; keys like `_id`, `snake_case`; texts like `$title` and a date; keys like `10`, `constructor`
+- Then: the event, the row after an insert and the row after an update have the same JSON value, and the update leaves nothing of the old value
+- Old code: never tested: a driver or a mapper renamed, dropped or converted parts
+
+**`R9-12.open-value-that-cannot-be-kept-is-refused`** (R9-12, live, core)
+
+- Given: the `courses` example
+- When: open-course and change-details with details that have the key `$set`, a nested `$ref`, `__proto__` or `_bsontype`, the number 9007199254740993 or 1e300
+- Then: 400 INVALID_INPUT with one issue at the path `data`, `details` each time; nothing is stored
+- Old code: a projection halted, a key was lost, or the number came back as another one
+
+**`R9-12.stored-open-value-is-not-refused`** (R9-12, live, core)
+
+- Given: the `courses` example with a stored `course-opened` whose details have the key `$kind`
+- When: the projection runs, then change-minimum on that course
+- Then: the row has the details as stored, the projection is `running` with attempts 0, the command is 2xx
+- Old code: the check of the command was also that of the event
+
+**`R9-13.half-a-character-is-refused`** (R9-13, live, core)
+
+- Given: the `courses` example
+- When: open-course with a lone surrogate in the title, in a text inside `details` and in a key of `details`; then with a whole pair
+- Then: 400 with INVALID_INPUT, or INVALID_BODY where the parser refuses it, three times; then 2xx, and the title is stored as sent
+- Old code: 500 on one store, another text on the other
+
+**`V.open-value`** (R9-12, vector, core)
+
+- Given: `vectors/open-value.json`, read from this folder or a byte-equal copy
+- When: the check of an open field in the generator's command input gets the `input` of every case
+- Then: every result equals `expect`; a file, case or field the runner does not know fails the test
+- Old code: each generator had its own cases, so a difference between two of them went unseen
+
+**`R10-4.taken-subject-is-final-for-a-policy`** (R10-4, live, core)
+
+- Given: a policy that opens a `right` with the id its event names; three stored events, the second names the same `right` as the first
+- When: the policy runs, and the first event is handled a second time
+- Then: two `right` are opened; no warning for the repeat of its own write and one for the taken subject; the policy is `running` with 0 attempts
+- Old code: the policy halted on an id that somebody else had taken
+
+**`R10-4.taken-subject-is-final-for-a-process-manager`** (R10-4, live, core)
+
+- Given: BASE with `outbox: [CHARGE]`; the send answers SUBJECT_NOT_PRISTINE
+- When: the dispatch runs three times
+- Then: one send and one warning; `outbox` is empty, nothing is halted or counted
+- Old code: three sends and a halted instance
+
+**`V.door-value`** (R10-3, vector, core)
+
+- Given: `vectors/door-value.json`, read from this folder or a byte-equal copy
+- When: the check of a command value from outside gets the `input` of every case
+- Then: every result equals `expect`; a file, case or field the runner does not know fails the test
+- Old code: each language counted characters, read dates and compared numbers in its own way
+
+**`R10-22.added-column-disturbs-no-running-app`** (R10-22, live, core, postgresql only)
+
+- Given: a running app that has read its event table often; another connection adds a column to the table
+- When: 60 reads of one subject at once on the connections that know the table from before; an event is appended
+- Then: every read has the event of its subject, the subscription gets the new event, and nothing is logged as retried
+- Old code: `SELECT *` in a prepared statement: an app beside a newer release misread rows, answered a wrong 409, and a worker counted failures
+- Also black box: the `todo` stack on PostgreSQL with 60 tasks, each renamed 5 times, 60 commands at once. A column is added to `eventstore`, then all 60 are renamed at once: 60 times 200, every row has its new title within 20 s, every subscription stays `running` with attempts 0, no log line of api or worker tells of a retry
+
+**`R11-2.skip-loses-no-older-event`** (R11-2, live, core)
+
+- Given: FEED3; event 1 fails with an outage of the event store, event 2 fails for good
+- When: the subscription halts on 2; 3.7 s pass; `ops skip rows_1 2`; the outage ends
+- Then: after the halt event 1 is not tried again; the skip leaves `position` as it was and `skipped` is `["2"]`; then 1 and 3 are handled, 2 is not tried again, the cursor is 3, `skipped` is empty and the state `running`
+- Old code: the skip moved the cursor to 2, so event 1 was never handled
+
+**`R11-2.skipped-event-survives-a-restart`** (R11-2, live, core)
+
+- Given: FEED3; the subscription document has `skipped: ["2"]` and no position; event 2 cannot be decoded
+- When: the subscription runs
+- Then: 1 and 3 are handled, the cursor is 3, `skipped` is empty, `running`
+- Old code: the skip was known to one process only, or the event was decoded first and halted again
+
+**`R11-2.halt-behind-the-cursor-of-another-worker`** (R11-2, live, core)
+
+- Given: FEED3; while event 1 fails for good, another worker saves the cursor 1
+- When: the third attempt fails
+- Then: no halt and one warning; 2 and 3 are handled, the cursor is 3, `running`
+- Old code: the write of the halt matched nothing, and the feed waited for a repair that nobody could make
+
+**`R11-2.halt-without-a-record-is-not-lost`** (R11-2, live, core)
+
+- Given: FEED3; the document of the subscription is deleted while event 2 fails for good
+- When: the third attempt fails
+- Then: the feed ends with an error, which ends the worker with exit 1 (S3-app.dead-feed-ends-the-worker)
+- Old code: the halt was dropped, and the feed stood still with the state `running`
+
+**`R11-3.older-read-store-repeats-no-firing`** (R11-3, live, core)
+
+- Given: the `library` example; `loan-opened` with `remindAt` in 2020 and `dueAt` in 2099 for l1; its timer has fired and `borrower-reminded` is stored; then the record of the instance is deleted, as in an older read store, and the loan is renewed
+- When: `loan-opened` is handled again and the timer fires again
+- Then: one `borrower-reminded` in the event store
+- Old code: the new arming had another id, so the command was a new one and had its effect twice
+
+**`R11-4.event-store-of-another-moment-ends-the-boot`** (R11-4, live, core)
+
+- Given: the `library` app with three stored events; the cursor of `readers_1` is 99; in a second run it is 2 with `last: {id: "2", hash: 64 times f}`
+- When: the worker starts
+- Then: exit 78 each time, and the log has `the event store is not the one this read store has read`
+- Old code: the worker said `running`, and every new event below the cursor was lost
+- Also black box: the `library` stack; the worker is stopped and the stored cursor of `readers_1` is changed, once to 90 above the newest event, once to the newest event with another hash in `last`. A worker started on it exits 78 and logs `the event store is not the one this read store has read`; with the right cursor again every subscription runs
+
+**`R11-4.cursor-of-an-older-release-goes-on`** (R11-4, live, core)
+
+- Given: three stored events; one subscription with `position: 2` and no `last`, one with `position: 2` and the right `last` of event 1
+- When: the check at boot, then both run
+- Then: no error; both handle event 3 only, and `last` is `{id: "3", hash: <its hash>}`
+- Old code: a check of `last` at `position` refuses every cursor an older release has moved
+
+**`R11-4.restore-under-a-running-worker-halts`** (R11-4, live, core)
+
+- Given: FEED3, all handled; the event store is replaced by an older one: another empty store (EventSourcingDB), or the events 2 and 3 are deleted (PostgreSQL)
+- When: every connection is cut
+- Then: `halted` with attempts 3 on `{id: "3", type: "read-after"}` and the text of R11-4b; the cursor is still 3
+- Old code: the feed connected again and waited for an event 4 for ever
+
+**`R11-5.silent-connections-are-replaced`** (R11-5, live, core, postgresql only)
+
+- Given: a proxy before PostgreSQL; one event is handled and the pools have opened all their connections; then every one of them stays open and passes no byte, while new ones work
+- When: another process stores event 2
+- Then: the subscription handles it within 20 s (READ_DEADLINE_MS, one pause, one poll) and never halts
+- Old code: the deadline gave up the wait and kept the connection, so the pool had none left
+- Also black box: the `todo` stack with a proxy between the worker and PostgreSQL; four times, after a handled task, every open connection stays open and passes no byte, while new ones work. Each time the row of the next task is there within 90 s, and no subscription is ever `halted`
+
+**`R11-5.read-only-server-is-left`** (R11-5, live, core, postgresql only)
+
+- Given: the default of the database is set to read only and every connection is closed; four appends; then the default is reset, the open connections stay as they are
+- When: more appends, one after another
+- Then: the four fail as transient; one of the later appends is stored within 60 s, without a restart, and so is the next one
+- Old code: the pool kept its read-only connections until the restart of the app
+
+**`R11-5.blocked-table-stays-within-the-bound`** (R11-5, live, core, postgresql only)
+
+- Given: the api of the `todo` app as a process of its own, with two HTTP threads, isolates or processes; another session holds `LOCK TABLE eventstore IN ACCESS EXCLUSIVE MODE` for 45 s
+- When: from the start of the lock until 5 s after its end 40 callers send `add-task`, each the next one with a new id as soon as it has an answer, and 20 callers send `rename-task` for tasks that do not exist; every 500 ms the test counts the sessions of the app in `pg_stat_activity`: those of its database, without the ones the test opened itself
+- Then: never more than 11 sessions (10, and one while one is replaced); every answer is 200, 409 ILLEGAL_TRANSITION or 503 STORE_UNAVAILABLE; `add-task` is 200 again within 60 s after the lock, without a restart; 30 s after the last answer there are at most 10 sessions, and none of them waits for a lock
+- Old code: each deadline closed the socket only and opened a new connection, while the backend went on waiting: 74 connections after 90 s, then `too many clients already` for every app of the server
+- Also black box: the `todo` stack; the lock is held for 100 s, with 100 and 20 callers. Api and worker are counted by their address: never more than 11 and 15. Within 60 s after the lock commands are 200 and every subscription is `running`
+
+**`R11-5.server-ends-what-was-given-up`** (R11-5, live, core, postgresql only)
+
+- Given: another session holds `LOCK TABLE eventstore IN ACCESS EXCLUSIVE MODE` until the test ends it
+- When: one load and one append at once; when both have failed, the test looks every 500 ms at the sessions of the app in `pg_stat_activity`: those of its database, without the ones the test opened itself; once none of them waits for a lock, the lock is released; 5 s later the events are counted
+- Then: both fail as transient, the load after 9.9 s at the earliest and before 19 s, the append after 19.9 s at the earliest and before 35 s; within 10 s after the append failed no session waits; nothing is stored; the next append is
+- Old code: the server kept the statement after the caller was told, and stored the event when the lock was gone
+
+**`R11-5.replaced-connections-do-not-pile-up`** (R11-5, live, core, postgresql only)
+
+- Given: a view in place of the event table, whose every read takes 30 ms on the server (`pg_sleep`), so that calls wait for a connection all the time; 60 callers load one subject after another
+- When: ten times, every 500 ms, the test calls the step with which the app replaces its connections (after a silent or a read-only server), without a fault on the server; then the callers stop
+- Then: no load fails, and loads go on after the last replacement; 30 s after the callers stopped there are at most 10 sessions of the app on the server
+- Old code: a driver reconnected for calls that were still queued in the pool it had ended, so connections stayed open that nobody used
+
+**`R11-5.long-schema-change-is-completed`** (R11-5, live, full, postgresql only)
+
+- Given: an event table with three events that lacks one index of this release; an event trigger of the database (`ddl_command_end`) sleeps for 25 s, so that the schema change takes longer than WRITE_DEADLINE_MS
+- When: the app boots
+- Then: it is up within 120 s, the index is there, and no process ended
+- Old code: the `statement_timeout` of the connections ended the schema change on every try, so an app with a large event table never started
+
+**`R11-6.memory-does-not-grow-with-the-events`** (R11-6, live, full)
+
+- Given: a subscription that does nothing; 1000 events of 8 KB are handled, then 4000 more
+- When: the live memory is measured after each part, after a collection where the language has one
+- Then: it grew by less than 8 MB, while the 4000 events have 32 MB
+- Old code: every wait for the next event raced a promise of the feed, which kept all of them
+
+**`R11-8.other-isolation-default-of-the-database`** (R11-8, live, core, postgresql only)
+
+- Given: the default isolation level of the database is `repeatable read`; two processes
+- When: 150 times each: an append to a subject of its own, then one to a subject both use, with the precondition that it is new
+- Then: 150 of the appends to shared subjects pass in all, 150 events are stored there, `ops verify` is exit 0
+- Old code: the snapshot was older than the lock: both passed the check, and two events had the same predecessor
+- Also black box: the `external-systems` stack with a second api; the default of the database is `repeatable read`. 150 rounds, in each both send a create with an id of their own and at once one with an id they share: every own create is 200, exactly one of two shared ones is 200 and the other 409 SUBJECT_NOT_PRISTINE, 150 events on the shared subjects, `ops verify` exits 0
+
+**`R11-10.stream-that-opens-and-fails-goes-on-counting`** (R11-10, live, core, eventsourcingdb only)
+
+- Given: a server in place of EventSourcingDB that opens the stream with status 200 and closes it after 20 ms, each time
+- When: the subscription runs through 8 pauses
+- Then: the pauses are 500, 1000, 2000, 4000, 8000, 16000, 30000 and 30000 ms; the state is `retrying` with 0 attempts and one `since` all the time
+- Old code: each opened stream cleared the failure, so the pause stayed at 500 ms and DEGRADED never came
+
+**`R11-12.stopped-worker-sends-nothing-twice`** (R11-12, live, core)
+
+- Given: the `external-systems` example app with three listed companies; the mail receiver takes 1.5 s for an answer
+- When: SIGTERM while the three calls run; then the worker starts again and runs for 6 s
+- Then: the first worker ends with exit 0 within 8 s; the receiver got three calls in all
+- Old code: the worker ended without saving its cursor, and the three mails were sent again
+- Also black box: the `external-systems` stack; the mail receiver takes 3 s for an answer. SIGTERM to the worker while the calls of three companies run: exit 0 within 8 s and the time to close its stores. It starts again and handles a fourth company: each of the three has exactly one call
+
+**`R11-14.two-workers-take-effect-once`** (R11-14, live, full)
+
+- Given: the `library` app with two workers on the same stores; 40 loans whose reminder and due date have passed
+- When: both run until 40 fines are charged; a sent command stays in the outbox for two ticks, so that both workers send it
+- Then: 40 `borrower-reminded`, 40 `loan-overdue`, 40 `fine-charged`, nothing halted; the mail receiver got 40 different Idempotency-Keys and at most 80 calls; both workers have sent at least 10 of the same commands, else the test proves nothing
+- Old code: never tested: what two workers may do twice
+- Also black box: the case as it is, with the container of the worker scaled to 2
+
+**`R11-15.one-blocked-key-does-not-stop-the-feed`** (R11-15, live, core)
+
+- Given: 40 events on one subject, then one event on each of 30 subjects; the handler waits on the first subject until it is released, and 50 ms on the others
+- When: the subscription runs; after the 30 others are done the first subject is released
+- Then: the 30 are handled while the 40 wait; then the 40; 16 handlers at most run at once
+- Old code: the waiting events of one key filled the 16 places
+
+**`R11-16.window-ends-at-its-size`** (R11-16, live, core)
+
+- Given: 80 events of one type on 80 subjects, each with a text of 1 048 576 characters `x`, and a subscription with its own cursor whose handler waits on the first one until it is released and does nothing on the others; then four events of another type on four subjects, the first with a text of 68 157 440 characters (65 MiB), the others with an empty one, and a second subscription with the same handler. EventSourcingDB stores no event above 64 KiB: there a server in its place sends them, with a heartbeat each second behind them
+- When: the subscription runs; the test waits until 63 events behind the first are handled (in the second case until the first is being handled), then 2 s more; then the first event is released
+- Then: 63 events behind the open one were handled and no more (in the second case none); after the release all 79 (in the second case all 3) are handled
+- Old code: the window counted events only, so all 79 were taken in, and 1024 of this size are more than the memory of a worker
+
+**`R11-11.wait-in-the-queue-counts`** (R11-11, live, full, postgresql only)
+
+- Given: the api of the `todo` app with a free HTTP thread or process for each request; another session holds the append lock (4711)
+- When: one `add-task`, and one second later eight more; after the answers the lock is released
+- Then: all nine have answered 503 STORE_UNAVAILABLE 35 s after the first was sent; the next `add-task` is stored
+- Old code: the eight got a new 20 s when they left the queue, or the deadline came back as 500 from another thread
+
+**`R11-20.body-above-the-limit-is-413`** (R11-20, live, core)
+
+- Given: the api of the `external-systems` example app; bodies that are valid JSON of `/listing/list-company`, filled up with blanks behind it
+- When: POST with 1 048 576 bytes, once with a `Content-Length` and once chunked without one; with 1 048 577 bytes, both ways; with 17 MiB; 1 048 577 bytes to `/hooks/psp/payment-settled` without a signature
+- Then: 200 and 200; the other four 413 with the envelope `BODY_TOO_LARGE` of section 2; /health answers; exactly the two events are stored
+- Old code: 17 MB ended in a 500 after the whole body was in memory, or in an event that no projection could store
+- Also black box: the case as it is, over a plain TCP connection to the published port
+
+**`R11-20.event-above-the-limit-of-the-store-is-413`** (R11-20, live, core, eventsourcingdb only)
+
+- Given: the `external-systems` example app; the `courses` example app with one open course
+- When: `list-company` with a `name` of 100 000 letters `x`; `book-seat` for the course with a `student` of 100 000 letters `x`, which is also the key of a boundary; then both commands with short texts
+- Then: the first two are 413 with the envelope `BODY_TOO_LARGE` and the message of section 2; nothing is stored by them; the last two are 200
+- Old code: the refusal of the store was a 500
+- Also black box: the `external-systems` stack; `list-company` with a name of 100 000 letters is 413 BODY_TOO_LARGE and stores nothing, the next one with a short name is 200
+
+**`R11-20.too-large-event-of-a-reaction-counts`** (R11-20, live, core, eventsourcingdb only)
+
+- Given: FEED3; handling event 2 sends a command whose event has a text of 100 000 letters
+- When: the subscription runs; after the halt `ops skip rows_1 2`
+- Then: `halted` on event 2 with attempts 3 and an error with `event is too large`; after the skip event 3 is handled and the state is `running`
+- Old code: a 413 taken for a domain refusal would be dropped after one send, without a trace
+
+**`R11-21.feed-page-ends-at-its-size`** (R11-21, live, core, postgresql only)
+
+- Given: an empty event store; events with a payload text of 9, 5, 5, 5 and 0 MiB; each time the feed hands over an event, the test marks all later ones in the table
+- When: the feed is read from the start
+- Then: all five arrive in order, and the marks show the pages: the first event alone, the second and the third together, the fourth with the fifth
+- Old code: a page took 100 events of any size: it ran out of memory or into its deadline, for ever
+
+**`R11-22.stored-commands-are-answered-on-a-stop`** (R11-22, live, core)
+
+- Given: the api of the `external-systems` example app as a process of its own with two HTTP threads or processes; every answer of its store is delayed by 500 ms, for example by a proxy that holds back what the store sends; 40 clients that send one create after another, each with its own id
+- When: SIGTERM after 60 answers; the clients go on until the process has ended
+- Then: the process exits 0, and every id that is stored was answered with 200
+- Old code: the stop broke the requests off: the client repeated a command that was stored
+
+**`R11-22.stop-ends-at-its-deadline`** (R11-22, live, core)
+
+- Given: the same app without the change; one connection has sent the head of a POST and one byte of its body
+- When: SIGTERM
+- Then: exit 0 after 7.5 s at the earliest and before 15 s
+- Old code: the process waited for the client until it was killed, or left at once
+- Also black box: the case as it is, with the container of the api: the time between the signal and the end is the one Docker reports
+
+**`R11-22.compose-waits-for-the-stop`** (R11-22, unit, core)
+
+- Given: a generated app of each target
+- When: its `compose.yaml` is read
+- Then: api and worker have `stop_grace_period: 15s`
+- Old code: Docker killed a worker after 10 s while it closed its stores
+
+**`R11-25.page-of-large-rows-answers`** (R11-25, live, core)
+
+- Given: the `search-index` example app; 5 rows of 4 MiB in `rm_companies`; in the full tier 28 rows, more than 100 MB
+- When: `find-companies?pageSize=50`, the same with `near=51,7&sort=distance`, and `pageSize=2&page=2`
+- Then: 200 each with the right total; the first has all rows in order and whole; the last has the third and the fourth
+- Old code: the page was one document: 16 MB ended in a 500
+- Also black box: the `search` stack; the `description` of the stored rows is set to 4 MiB, for 5 companies and then for 28. `find-companies` with `pageSize=50`, with `near` and `sort=distance`, and the second page of two rows: 200, the right total and whole rows
+
+**`R11-27.third-failure-at-boot-ends-the-process`** (R11-27, live, core)
+
+- Given: the read store refuses every write into `derived_fields` with a validator (`Document failed validation`, code 121)
+- When: the worker starts
+- Then: it exits 1 after the third try, and its output has the boot step and `Document failed validation`
+- Old code: it was tried again for ever, and the container looked like one that starts
+- Also black box: the `search` stack with empty stores and the same validator on `derived_fields`: the container of the worker exits 1 and its log has `Document failed validation`
+
+**`R11-27.outage-at-any-step-is-waited-out`** (R11-27, live, core)
+
+- Given: the `library` example app with empty stores; the first three writes into the collection `subscriptions` fail as an outage of the read store (a fault planted in the driver, or a proxy that closes the connection on them)
+- When: the worker starts
+- Then: it does not end, logs that it waits, and every subscription has its document and is `running` within 60 s
+- Old code: the step that stores the start positions had no retry, so an outage in that moment ended the process
+
+**`R11-28.silent-worker-is-degraded`** (R11-28, live, core)
+
+- Given: the `search-index` example app without a worker; the document `{_id: "worker", at}` in `heartbeats`
+- When: GET /health without the document, with one of 50 s ago and with one of 70 s ago; then `ops status`
+- Then: 200 each; `status.worker` is OK, OK, DEGRADED and `status.subscriptions` stays OK; only the last one has a `degraded` entry: `{id: "worker", since: <at>, error: "no heartbeat for 60 s"}`; `ops status` has the same and exits 1
+- Old code: /health said OK while no worker ran
+- Also black box: the `search` stack, worker stopped, api started anew; no document in `heartbeats`, then one of 40 s and one of 70 s ago. /health: `status.worker` OK, OK and DEGRADED, the last with `{id: "worker", since: <at>, error: "no heartbeat for 60 s"}` first in `degraded`; `ops status` exits 1; with a worker it is OK again
+
+**`R11-28.worker-beats-in-the-read-store`** (R11-28, live, core)
+
+- Given: a running worker
+- When: the document `worker` in `heartbeats` is read until `at` changes
+- Then: `at` is there, and the next one is 8 s later at the earliest and before 30 s
+- Old code: there was only a file inside the container of the worker
+
+**`R11-28.worker-beats-during-the-upgrade`** (R11-28, live, core)
+
+- Given: the `search-index` example app; the upgrade of rows at boot is held until the test releases it (a stand-in for the step, or a planted wait in its first read)
+- When: the worker starts; the document `worker` in `heartbeats` is read until `at` has changed twice; `ops status --alive`; then the upgrade is released
+- Then: `at` changes while the upgrade is held, the command exits 0, no subscription has handled anything before the release, and all are `running` after it
+- Old code: the heartbeat began after the upgrade, so after 60 s a worker that upgraded a large read model was shown as dead
+
+**`R11-29.worker-that-stands-still-ends-itself`** (R11-29, live, full)
+
+- Given: a worker with an endless loop planted on its main thread 3 s after its start, or for a runtime with several threads on every thread that carries feeds
+- When: the process is watched
+- Then: it ends by itself 25 s at the earliest and before 90 s after the loop began, not with 0, and its output says that it stood still
+- Old code: the container was unhealthy for ever, and nothing restarted it
+
+**`R11-30.part-that-cannot-serve-ends-the-process`** (R11-30, live, core)
+
+- Given: another process listens on the port of the api
+- When: the api starts, with one HTTP thread or process and with two
+- Then: it exits 1
+- Old code: the process ran on and served nobody
+
+**`R11-31.lost-read-store-answers-503-in-5-s`** (R11-31, live, core)
+
+- Given: the api of the `search-index` example app behind a proxy to its read store; the proxy goes away, and one query has failed already
+- When: `find-companies`
+- Then: 503 STORE_UNAVAILABLE after 4 s at the earliest and before 20 s
+- Old code: the driver looked for a server for 30 s
+- Also black box: the `search` stack; a container that refuses connections takes the name of the read store. The second `find-companies` answers 503 STORE_UNAVAILABLE within 10 s
+
+**`R11-32.span-has-no-query`** (R11-32, live, core)
+
+- Given: the api of the `search-index` example app with spans in memory
+- When: `GET /listing/find-companies?q=geheim&city=Hamm` and `GET /nothing?card=4711`
+- Then: `http.target` and `url.path` of both spans are the path, and no attribute holds `geheim`, `Hamm` or `4711`
+- Old code: `http.target` had the whole URL, so the traces held what people searched for
+
+**`R11-33.answers-name-no-host`** (R11-33, live, core)
+
+- Given: the app of R11-31.lost-read-store-answers-503-in-5-s
+- When: `find-companies` and `GET /health/subscriptions`
+- Then: both bodies are exactly `{error: "SERVICE_UNAVAILABLE", message: "A store gave no answer in time", details: {errorCode: "STORE_UNAVAILABLE"}}`; the log has the host and the port
+- Old code: the message was the text of the driver with the address of the store
+- Also black box: the `search` stack without its read store: `find-companies` and `/health/subscriptions` answer exactly the envelope of section 2, and the log of the api has host and port of the store
+
+**`R11-34.id-has-a-maximum`** (R11-34, live, core)
+
+- Given: the `external-systems` example app
+- When: `list-company` with an id of 200 letters, of 201 letters and of 201 slashes; then the command sent as a reaction sends it, with an id of 300 letters
+- Then: 200; 400 INVALID_ID with `The id may have at most 200 characters`; 400 INVALID_ID with the text of R4-3 about the characters; the last one is stored
+- Old code: a long id was stored, and an index refused it later
+
+**`R11-34.longer-id-of-before-still-works`** (R11-34, live, core)
+
+- Given: the `library` example app; a stored `fine-charged` of an aggregate whose id has 300 letters
+- When: `pay-fine` of that id
+- Then: 200, and the event is on the same subject
+- Old code: a limit on every id would lock out what is stored
+- Also black box: the `library` stack; a `fine-charged` event whose id has 300 letters is planted. `pay-fine` of it is 200, and both events are on one subject
+
+**`R11-36.body-that-is-no-utf-8-is-400`** (R11-36, live, core)
+
+- Given: the `external-systems` example app
+- When: `list-company` with a name of the bytes ff; c3; c0 af; ed a0 80; f4 90 80 80; and c3 a4
+- Then: the first five are 400 INVALID_BODY; the last is 200, and the stored name is `ä`; nothing else is stored
+- Old code: each wrong byte was stored as U+FFFD
+- Also black box: the case as it is, over a plain TCP connection to the published port
+
+**`R11-36.marked-or-encoded-body-is-400`** (R11-36, live, core)
+
+- Given: the `external-systems` example app
+- When: a valid body of `list-company` with the bytes ef bb bf before it; packed with gzip and `Content-Encoding: gzip`; plain with `Content-Encoding: gzip`; packed with gzip, 50 MiB of blanks when unpacked; the first two to `/hooks/psp/payment-settled`, each with the right signature of the bytes that are sent; a valid body with `Content-Encoding: identity`
+- Then: the first six are 400 INVALID_BODY, the last is 200; exactly one event is stored
+- Old code: some parsers drop the mark and some refuse it, and some frameworks unpack a body behind the limit of its size
+- Also black box: the case as it is, over a plain TCP connection to the published port
+
+**`R11-37.correlation-header-counts-when-it-is-plain`** (R11-37, live, core)
+
+- Given: the `external-systems` example app
+- When: `list-company` with `x-correlation-id` of 200 letters; of 201 letters; empty with `x-request-id: second`; `two words` with `request-id: third`; `café`; and no header
+- Then: the answer header and the stored event have the 200 letters; a ULID; `second`; `third`; a ULID; a ULID
+- Old code: any text of any length was stored with every event
+- Also black box: the case as it is, over a plain TCP connection to the published port; the id of the answer is the one of the stored event
+
+**`R12-3.worker-beside-a-busy-one-boots`** (R12-3, live, core)
+
+- Given: three stored events; the cursor of one subscription stands at the third; another process appends events and saves each at once in that cursor, without a pause
+- When: the check at boot (R11-4b) runs 300 times meanwhile; each read of the cursors is held back for 10 ms
+- Then: none of them fails, and the other process was still writing at the end
+- Old code: the head was read before the cursors, so the cursor of a busy worker was above it: exit 78
+
+**`R12-4.restarted-subscription-takes-no-page-of-another`** (R12-4, live, core)
+
+- Given: two subscriptions of one worker with different event types on one store, 50 stored events of each kind in turn; the answer to a page that was asked for one of them is held back
+- When: the other one fails on an event, stands still and is started again from its stored cursor while that page is under way; then the page is released
+- Then: both handle each of their 50 events, in order, and both cursors end at the head; where no reader is shared, the same holds
+- Old code: the subscription took the page that was under way, moved its cursor over its own events, and they were lost
+
+**`R12-4.subscription-far-behind-loses-nothing`** (R12-4, live, core)
+
+- Given: two subscriptions of one worker on one store with 350 stored events, more than three pages of the feed; one stands at the head and follows new events, the other has its cursor at 0
+- When: both run; while the second one catches up, 50 more events are appended
+- Then: the second one handles all 400 events once each and in order, the first one the 50 new ones, and both cursors end at the head
+- Old code: the reader kept the end of a page as the place of its open stream, so the next request was answered from far ahead, and the cursor jumped over the events between
+
+**`R14-1.dropped-write-is-sent-once`** (R14-1, live, core, eventsourcingdb only)
+
+- Given: a proxy in front of a real EventSourcingDB that passes a write on and drops the connection before the answer begins, once on a new connection and once on one that was used before
+- When: one event without a precondition is appended each time
+- Then: the store got one request for each append and holds one event of each; each append ends as transient, because its outcome is unknown
+- Old code: the HTTP client sent the request a second time by itself, and the event was stored twice
+
+**`R14-1.answer-without-its-end-is-cut-off`** (R14-1, live, core, eventsourcingdb only)
+
+- Given: a stand-in EventSourcingDB whose answers 200 hold their items but no `end`
+- When: the app appends an event, loads a subject and runs a query
+- Then: all three are transient; the load and the query return nothing
+- Old code: the part that had arrived was taken for the whole: a command was decided on an older state
+
+**`R14-1.write-ends-in-time-with-heartbeats`** (R14-1, live, core, eventsourcingdb only)
+
+- Given: a stand-in EventSourcingDB that answers a write with the headers and then one `heartbeat` item per second, without end
+- When: an event is appended
+- Then: it ends as transient after STALL_MS, at most 3 seconds later
+- Old code: each heartbeat began the time anew, and the request stayed open for ever
+
+### Proposal 1003 (16 tests)
+
+**`P1003.catalog-describes-the-app`** (1003, blackbox, core)
+
+- Given: the `todo` stack and the `external-systems` stack
+- When: GET /_dev/catalog
+- Then: it names the domain, every command with its path, lifecycle and guard (`rename-task` from `open`), every read model with its list path and its columns in the order of the model, and every external system with `capabilities` and `routes` in the shape of 1003 §2; a row of the list has exactly the columns of the catalog
+- Old code: the console could not build a form or a table
+
+**`P1003.guard-hints-are-in-the-catalog`** (1003, blackbox, core)
+
+- Given: the `library` stack, whose `renew-loan` and `place-hold` have the guard `heldFor = ""`
+- When: GET /_dev/catalog
+- Then: `renew-loan` carries the guard; `place-hold`, which has the field `heldFor`, carries its hint
+- Old code: the console offered a command the guard refuses
+
+**`P1003.dev-events-carry-a-playhead-or-null`** (1003, blackbox, core)
+
+- Given: the `todo` stack with one task, added and renamed
+- When: GET /_dev/events
+- Then: newest first; on PostgreSQL `playhead` is 2 and 1, on EventSourcingDB it is null in both
+- Old code: the field was missing or held the global position
+
+**`P1003.external-systems-have-one-shape`** (1003, live, core)
+
+- Given: the `external-systems` example app
+- When: GET /_dev/catalog
+- Then: `externalSystems` is `[{name: "psp", direction: "bidirectional", category: "payment", capabilities: [{name: "create-charge", wired: "call", method: "POST", path: "/charges"}, {name: "receive-payment-settled", wired: "route", method: "POST", path: "/hooks/psp/payment-settled"}], routes: [{capability: "receive-payment-settled", path: "/hooks/psp/payment-settled", command: "settle-payment"}]}, {name: "postbox", direction: "outbound", category: "mail", capabilities: [{name: "send-transactional-template", wired: "call", method: "POST", path: "/smtp/email"}], routes: []}]`, with no other field
+- Old code: four generators had three shapes, one had none
+
+**`P1003-2.catalog-has-the-state-machine`** (1003 §2, blackbox, core)
+
+- Given: the `library` stack
+- When: GET /_dev/catalog
+- Then: the read model `fines` has the state machine with the status column `status`, initial `outstanding`, the states `outstanding`, `paid` (final) and `waived` (final), and the admits `pay-fine` from `outstanding` when `amount > 0` to `paid` and `waive-fine` from `outstanding`, when null, to `waived`
+- Old code: the console offered a command in every state
+
+**`P1003-3.app-without-a-diagram-answers-empty`** (1003 §3, blackbox, core)
+
+- Given: the `library` stack, which was not authored from BPMN
+- When: GET /_dev/bpmn
+- Then: 200 and an empty body
+- Old code: the console got a 404 or an error page for a diagram
+
+**`P1003-3.app-serves-its-diagram`** (1003 §3, blackbox, core)
+
+- Given: the `orders` stack, which was authored from BPMN
+- When: GET /_dev/bpmn
+- Then: 200, `application/xml`, and the body is the BPMN file the model was mapped from
+- Old code: the console showed no diagram
+
+**`P1003-4.event-rows-have-the-stated-fields`** (1003 §4, blackbox, core)
+
+- Given: the `todo` stack with one task, added and renamed
+- When: GET /_dev/events
+- Then: two rows, the rename first; each has `id`, `aggregate` `task`, `aggregate_id` (the id the create answered), `playhead`, `event` (a text), `payload` (an object; the title of its own event) and `recorded_on` (a text)
+- Old code: the console showed empty columns
+
+**`P1003-5.every-route-answers-another-origin`** (1003 §5, blackbox, core)
+
+- Given: the `todo` stack
+- When: OPTIONS with `Origin: http://console.example`, `Access-Control-Request-Method: POST` and `Access-Control-Request-Headers: content-type` on a command route, a query route and `/_dev/catalog`; then GET of the last two with the `Origin`
+- Then: every OPTIONS is 2xx, allows any origin (`*`), allows the methods GET, POST and OPTIONS (by name or with `*`) and the header Content-Type; every GET has `Access-Control-Allow-Origin: *`
+- Old code: a console on its own dev server could not connect
+
+**`R7-18.dev-events-answers-the-newest-fifty`** (R7-18, blackbox, core)
+
+- Given: the `todo` stack with 60 added tasks, one after the other
+- When: GET /_dev/events
+- Then: 50 rows, the newest first: the tasks 60 down to 11
+- Old code: another number, or all events
+
+**`R9-7.console-routes-need-the-switch`** (R9-7, live, core)
+
+- Given: the `courses` example, without DEV_CONSOLE, and with the values empty, `1`, `TRUE`, `true ` and `true`
+- When: GET of the three `/_dev/` routes and of a list, with an Origin header
+- Then: only with exactly `true` the three are 200 and the list has `access-control-allow-origin: *`; else they are 404 and the header is missing
+- Old code: the event log was open in every deployment
+
+**`R9-10.catalog-has-the-shape-of-the-proposal`** (R9-10, live, core)
+
+- Given: the `0009-search-index` example
+- When: GET /_dev/catalog
+- Then: the query `find-companies` has the search part of 1003 section 2 with fields, weights, facets and settings; `listPath` is the first list query that needs no parameter; `identity` is the row key
+- Old code: each generator had its own names
+
+**`R10-16.unknown-path-has-the-envelope`** (R10-16, live, core)
+
+- Given: the `courses` example without DEV_CONSOLE
+- When: GET of `/`, of an unknown path, of `/_dev/catalog`, of `/_dev/events` and of a command path; POST to an unknown command
+- Then: 404 `{"error": "NOT_FOUND", "message": "There is nothing at this path", "details": {"errorCode": "NOT_FOUND"}}` as application/json each time
+- Old code: a text of the framework
+- Also black box: the `courses` stack and beside it a second container of the role `api` without DEV_CONSOLE, asked at its own address; the case as it is
+
+**`R10-18.compose-is-safe-to-deploy`** (R10-18, unit, core)
+
+- Given: the `courses` example
+- When: it is generated
+- Then: `compose.yaml` has no `DEV_CONSOLE`; `compose.override.yaml` sets it to the text `true` for the api and for no other service
+- Old code: the file that was deployed opened the event log
+
+**`R11-23.compose-needs-its-secret`** (R11-23, live, core)
+
+- Given: a generated app of each target; no variable of its secrets is set (EventSourcingDB: `ESDB_API_TOKEN`, PostgreSQL: the password of the event store)
+- When: `docker compose -f compose.yaml up -d --wait eventstore` without the variable, with an empty one and with it; `docker compose config` of `compose.yaml` with the variable, and of both files without it
+- Then: the first one fails and names the variable; the second one fails (PostgreSQL: on a new volume); the third one is healthy. `compose.yaml` publishes only the port of the api; both files publish the stores and the api on 127.0.0.1 only; api and worker have the secret that was given, or the local one
+- Old code: the file people deploy published both stores on every address with a password everybody knows
+- Also black box: the `library` app; its event store alone is started from `compose.yaml` in a project of its own: without the variable compose names it and starts nothing, with an empty one the store does not become healthy (PostgreSQL: on a new volume), with a value it does. `docker compose config`: `compose.yaml` publishes the api only; with `compose.override.yaml` the stores and the api have a port on 127.0.0.1 each; api and worker carry the secret of their store in both
+
+**`R11-23.empty-password-ends-the-app`** (R11-23, live, core, postgresql only)
+
+- Given: a PostgreSQL that lets every login in without a password, with the schema of the app; the connection settings of the app have an empty password, as `compose.yaml` makes them from an empty variable
+- When: api and worker start
+- Then: each exits 78, and its log names the event store and the password; no session of the app was opened
+- Old code: the app ran against a store without a password, because the volume was older than the variable
+
 ### C4: the conformance runner (7 tests)
 
 **`C4-3.override-publishes-only-the-api`** (C4 §3, unit, core)
 
 - Given: the conformance runner and the scenario of `external-systems`
-- When: its compose override is built
-- Then: only the api publishes a port; api and worker get `<SYSTEM>_BASE_URL` of the mock for every system of the wiring and the route secrets
+- When: the compose file of a run is built from both files of the app
+- Then: only the api publishes a port; api and worker get `<SYSTEM>_BASE_URL` of the mock for every system of the wiring, a value for every credential of it (R11-24) and the route secrets
 - Old code: the worker called the real system
 
 **`C4-5.checkpoint-waits-until-it-settles`** (C4 §5, unit, core)

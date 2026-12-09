@@ -36,13 +36,15 @@ Runners: `esdm-2-nimbus/scripts/conformance.ts` · `esdm-2-symfony/scripts/confo
    scenario's `targets:` list; skip the rest silently.
 2. **Generate** from the canonical model (`model:` is workspace-relative; pass it
    explicitly — never use your repo's own example copy, they drift).
-3. **Boot** the emitted compose with only the `api` service published, on a
+3. **Boot** the emitted compose, both files merged (`docker compose config`), since `compose.yaml` alone has no
+   secrets and no console (blueprint R11-23), with only the `api` service published, on a
    host port that cannot collide with dev stacks or other runners
    (nimbus 1811x, symfony 1812x, python 1813x, opencqrs 1814x, rust 1815x). Ready when
-   `GET /_dev/catalog` returns 200 (timeout 300 s). Run `down -v --remove-orphans` for your own
+   `GET /health/ready` returns 200 (timeout 300 s). Run `down -v --remove-orphans` for your own
    compose project before `up` (a killed run leaves volumes whose rows leak into the next one) and
    tear down (`down -v`) after. A scenario with `wiring:` also starts the outbound mock (below)
-   on a port of your range and passes `<SYSTEM>_BASE_URL` and the route secrets to the app.
+   on a port of your range and passes `<SYSTEM>_BASE_URL`, a value for every credential of the wiring (without one nothing is
+   sent, R11-24) and the route secrets to the app.
 4. **Steps**, in order:
    - POST step: resolve `$NAME` placeholders from captures, send JSON, record
      `{step, endpoint: "POST <path>", status, body}`. If the step has
@@ -50,11 +52,13 @@ Runners: `esdm-2-nimbus/scripts/conformance.ts` · `esdm-2-symfony/scripts/confo
      without `capture:` stores it under the step's own name, so no raw id
      reaches the golden.
    - GET step: with `poll: true`, re-read every 1 s until the array has
-     `min_rows` rows (default 1) or `poll_timeout` (default 45 s) elapses. With
+     `min_rows` rows (default 1) and, with `row_has: { field: value }`, one of them
+     has all these values, or until `poll_timeout` (default 45 s) elapses. With
      `capture:`, sort rows by canonical JSON and capture `capture_field`
      (default `id`) of the first row whose value is not already captured.
 5. **Converge** — poll all checkpoints until two consecutive identical reads
-   (1 s interval, 90 s timeout), then record them like steps
+   (1 s interval, 90 s timeout); while a list is empty, more than 2 s of
+   identical reads, since its row may still be on the way. Then record them like steps
    (`checkpoint` instead of `step`). A scenario whose checkpoints include a
    POST runs its checkpoints once, in order: a POST checkpoint with
    `signed: true` sends the HMAC of 0010 (lowercase hex HMAC-SHA256 of the raw
@@ -79,6 +83,8 @@ Runners: `esdm-2-nimbus/scripts/conformance.ts` · `esdm-2-symfony/scripts/confo
    is a divergence `(endpoint, field, golden, got)`. Mask it iff a registry
    entry's `endpoint` and `field` globs match (fnmatch) and, when the entry has
    `targets:`, your target is listed. Unregistered divergences → exit 1.
+   Values are compared exactly: `"10"` is not `10`, `true` is not `1`, and `10.0` is not
+   `10` in every language that can tell them apart after reading the answer.
 8. **`--record`** (oracle runner only): instead of comparing, write your
    normalized observations to `golden/<app>.observations.json`. Golden files
    only change deliberately, with the diff reviewed like a spec change.
@@ -114,7 +120,10 @@ how the scenario sees a retry without a real provider. Ports: nimbus 18114/18115
 - C4 is level 1. Level 2 (load conformance: concurrent writers, search narrowing, read-model
   indexes, odd inputs) is `esdm-bench conform`, see the esdm-bench README. Every generator must
   pass both, through its `scripts/conformance-full.sh`.
-- Keep scenarios under 50 events total: `/_dev/events` (proposal 0004) serves a
+- Every order in a scenario is one the contract fixes. A step that makes a reaction or a timer write
+  waits for that write (a polled GET) before the next step writes: events and timers of two
+  instances have no order between them (1002 section 9).
+- Keep scenarios under 50 events total: `/_dev/events` (proposal 1003) serves a
   50-row window and is the event-sequence tap.
 - The registry is for *inherent* differences only (currently one: `playhead` is
   null on EventSourcingDB-backed stores, an integer on Postgres-backed ones).

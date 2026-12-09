@@ -313,7 +313,7 @@
             "copyId": "\u00abC1\u00bb",
             "readerId": "\u00abR1\u00bb",
             "title": "Die Vermessung der Welt",
-            "dueAt": "2099-03-01T17:00:00Z",
+            "dueAt": "2099-03-01T17:00:00.000Z",
             "heldFor": "",
             "returnedOn": "",
             "status": "on-loan"
@@ -406,7 +406,7 @@
             "copyId": "\u00abC2\u00bb",
             "readerId": "\u00abR2\u00bb",
             "title": "Tschick",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "heldFor": "",
             "returnedOn": "",
             "status": "overdue"
@@ -718,7 +718,7 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abL2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "status": "reminded"
@@ -731,13 +731,13 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abL2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "copyId": "\u00abC2\u00bb",
             "status": "on-loan",
             "readerId": "\u00abR2\u00bb",
-            "remindAt": "2026-01-05T08:00:00Z"
+            "remindAt": "2026-01-05T08:00:00.000Z"
           }
         },
         {
@@ -747,12 +747,12 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abC2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "status": "on-loan",
             "readerId": "\u00abR2\u00bb",
-            "remindAt": "2026-01-05T08:00:00Z"
+            "remindAt": "2026-01-05T08:00:00.000Z"
           }
         },
         {
@@ -772,9 +772,9 @@
           "playhead": 3,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-04-26T17:00:00Z",
+            "dueAt": "2099-04-26T17:00:00.000Z",
             "status": "on-loan",
-            "remindAt": "2099-04-23T08:00:00Z"
+            "remindAt": "2099-04-23T08:00:00.000Z"
           }
         },
         {
@@ -784,9 +784,9 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-03-29T17:00:00Z",
+            "dueAt": "2099-03-29T17:00:00.000Z",
             "status": "on-loan",
-            "remindAt": "2099-03-26T08:00:00Z"
+            "remindAt": "2099-03-26T08:00:00.000Z"
           }
         },
         {
@@ -796,13 +796,13 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-03-01T17:00:00Z",
+            "dueAt": "2099-03-01T17:00:00.000Z",
             "email": "jana.oezkan@example.org",
             "title": "Die Vermessung der Welt",
             "copyId": "\u00abC1\u00bb",
             "status": "on-loan",
             "readerId": "\u00abR1\u00bb",
-            "remindAt": "2099-02-26T08:00:00Z"
+            "remindAt": "2099-02-26T08:00:00.000Z"
           }
         },
         {
@@ -812,12 +812,12 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abC1\u00bb",
-            "dueAt": "2099-03-01T17:00:00Z",
+            "dueAt": "2099-03-01T17:00:00.000Z",
             "email": "jana.oezkan@example.org",
             "title": "Die Vermessung der Welt",
             "status": "on-loan",
             "readerId": "\u00abR1\u00bb",
-            "remindAt": "2099-02-26T08:00:00Z"
+            "remindAt": "2099-02-26T08:00:00.000Z"
           }
         },
         {
@@ -1252,7 +1252,7 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abL2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "status": "reminded"
@@ -1265,13 +1265,13 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abL2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "copyId": "\u00abC2\u00bb",
             "status": "on-loan",
             "readerId": "\u00abR2\u00bb",
-            "remindAt": "2026-01-05T08:00:00Z"
+            "remindAt": "2026-01-05T08:00:00.000Z"
           }
         },
         {
@@ -1281,12 +1281,12 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abC2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "status": "on-loan",
             "readerId": "\u00abR2\u00bb",
-            "remindAt": "2026-01-05T08:00:00Z"
+            "remindAt": "2026-01-05T08:00:00.000Z"
           }
         },
         {
@@ -1306,9 +1306,9 @@
           "playhead": 3,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-04-26T17:00:00Z",
+            "dueAt": "2099-04-26T17:00:00.000Z",
             "status": "on-loan",
-            "remindAt": "2099-04-23T08:00:00Z"
+            "remindAt": "2099-04-23T08:00:00.000Z"
           }
         },
         {
@@ -1318,9 +1318,9 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-03-29T17:00:00Z",
+            "dueAt": "2099-03-29T17:00:00.000Z",
             "status": "on-loan",
-            "remindAt": "2099-03-26T08:00:00Z"
+            "remindAt": "2099-03-26T08:00:00.000Z"
           }
         },
         {
@@ -1330,13 +1330,13 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-03-01T17:00:00Z",
+            "dueAt": "2099-03-01T17:00:00.000Z",
             "email": "jana.oezkan@example.org",
             "title": "Die Vermessung der Welt",
             "copyId": "\u00abC1\u00bb",
             "status": "on-loan",
             "readerId": "\u00abR1\u00bb",
-            "remindAt": "2099-02-26T08:00:00Z"
+            "remindAt": "2099-02-26T08:00:00.000Z"
           }
         },
         {
@@ -1346,12 +1346,12 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abC1\u00bb",
-            "dueAt": "2099-03-01T17:00:00Z",
+            "dueAt": "2099-03-01T17:00:00.000Z",
             "email": "jana.oezkan@example.org",
             "title": "Die Vermessung der Welt",
             "status": "on-loan",
             "readerId": "\u00abR1\u00bb",
-            "remindAt": "2099-02-26T08:00:00Z"
+            "remindAt": "2099-02-26T08:00:00.000Z"
           }
         },
         {
@@ -1875,7 +1875,7 @@
             "copyId": "\u00abC1\u00bb",
             "readerId": "\u00abR1\u00bb",
             "title": "Die Vermessung der Welt",
-            "dueAt": "2099-04-26T17:00:00Z",
+            "dueAt": "2099-04-26T17:00:00.000Z",
             "heldFor": "\u00abR2\u00bb",
             "returnedOn": "2026-03-02",
             "status": "returned"
@@ -1895,7 +1895,7 @@
             "copyId": "\u00abC1\u00bb",
             "readerId": "\u00abR1\u00bb",
             "title": "Die Vermessung der Welt",
-            "dueAt": "2099-04-26T17:00:00Z",
+            "dueAt": "2099-04-26T17:00:00.000Z",
             "heldFor": "\u00abR2\u00bb",
             "returnedOn": "2026-03-02",
             "status": "returned"
@@ -1905,7 +1905,7 @@
             "copyId": "\u00abC2\u00bb",
             "readerId": "\u00abR2\u00bb",
             "title": "Tschick",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "heldFor": "",
             "returnedOn": "2026-01-12",
             "status": "returned"
@@ -2994,7 +2994,7 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abL2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "status": "reminded"
@@ -3007,13 +3007,13 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abL2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "copyId": "\u00abC2\u00bb",
             "status": "on-loan",
             "readerId": "\u00abR2\u00bb",
-            "remindAt": "2026-01-05T08:00:00Z"
+            "remindAt": "2026-01-05T08:00:00.000Z"
           }
         },
         {
@@ -3023,12 +3023,12 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abC2\u00bb",
-            "dueAt": "2026-01-08T17:00:00Z",
+            "dueAt": "2026-01-08T17:00:00.000Z",
             "email": "ben.richter@example.org",
             "title": "Tschick",
             "status": "on-loan",
             "readerId": "\u00abR2\u00bb",
-            "remindAt": "2026-01-05T08:00:00Z"
+            "remindAt": "2026-01-05T08:00:00.000Z"
           }
         },
         {
@@ -3048,9 +3048,9 @@
           "playhead": 3,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-04-26T17:00:00Z",
+            "dueAt": "2099-04-26T17:00:00.000Z",
             "status": "on-loan",
-            "remindAt": "2099-04-23T08:00:00Z"
+            "remindAt": "2099-04-23T08:00:00.000Z"
           }
         },
         {
@@ -3060,9 +3060,9 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-03-29T17:00:00Z",
+            "dueAt": "2099-03-29T17:00:00.000Z",
             "status": "on-loan",
-            "remindAt": "2099-03-26T08:00:00Z"
+            "remindAt": "2099-03-26T08:00:00.000Z"
           }
         },
         {
@@ -3072,13 +3072,13 @@
           "playhead": 1,
           "payload": {
             "id": "\u00abL1\u00bb",
-            "dueAt": "2099-03-01T17:00:00Z",
+            "dueAt": "2099-03-01T17:00:00.000Z",
             "email": "jana.oezkan@example.org",
             "title": "Die Vermessung der Welt",
             "copyId": "\u00abC1\u00bb",
             "status": "on-loan",
             "readerId": "\u00abR1\u00bb",
-            "remindAt": "2099-02-26T08:00:00Z"
+            "remindAt": "2099-02-26T08:00:00.000Z"
           }
         },
         {
@@ -3088,12 +3088,12 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abC1\u00bb",
-            "dueAt": "2099-03-01T17:00:00Z",
+            "dueAt": "2099-03-01T17:00:00.000Z",
             "email": "jana.oezkan@example.org",
             "title": "Die Vermessung der Welt",
             "status": "on-loan",
             "readerId": "\u00abR1\u00bb",
-            "remindAt": "2099-02-26T08:00:00Z"
+            "remindAt": "2099-02-26T08:00:00.000Z"
           }
         },
         {

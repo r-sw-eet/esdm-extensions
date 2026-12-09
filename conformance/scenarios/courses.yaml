@@ -1,0 +1,116 @@
+# C4 scenario: courses - the rules of an aggregate (0002), commands bound to a boundary and free-standing
+# events (0007 section 8), a policy with several events, several commands and a constraint (0005).
+# First target in `targets` is the reference oracle; all others diff against it.
+app: courses
+model: esdm-extensions/examples/courses/model
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres]
+
+steps:
+  - name: open-yoga
+    post: enrolment/open-course
+    body:
+      title: "Yoga"
+      seats: 2
+      minimum: 1
+      details: { room: { name: "A", sizes: [12, 7.5] }, tags: ["mat", null, true], note: null, extra: {} }
+    capture: Y
+  # Both invariants are judged on the state the command would lead to; the first broken one is named.
+  - name: open-without-seats
+    post: enrolment/open-course
+    body: { title: "Nobody", seats: 0, minimum: 4 }
+  - name: open-with-a-minimum-too-high
+    post: enrolment/open-course
+    body: { title: "Choir", seats: 3, minimum: 4 }
+  - name: raise-the-minimum
+    post: enrolment/change-minimum
+    body: { id: "$Y", minimum: 2 }
+  - name: raise-the-minimum-too-far
+    post: enrolment/change-minimum
+    body: { id: "$Y", minimum: 3 }
+  # An open object travels as it is, and a new one takes the place of the old one as a whole.
+  - name: yoga-has-its-details
+    get: enrolment/list-courses
+    poll: true
+    min_rows: 1
+    row_has: { minimum: 2 }
+    capture: Y
+  - name: change-the-details
+    post: enrolment/change-details
+    body: { id: "$Y", details: { room: { name: "B" }, "a.b": { "c.": 1 }, prices: [{ from: 1, to: 10.25 }, []] } }
+  # A command bound to a boundary: no aggregate, a minted id, the keys from the payload.
+  - name: book-ada
+    post: enrolment/book-seat
+    body: { course: "$Y", student: "ada", price: 40 }
+    capture: ADA
+  # The policy sends two commands for one event: the invoice, then the notice.
+  - name: ada-has-her-notice
+    get: office/list-notices
+    poll: true
+    min_rows: 1
+    capture: N1
+  - name: ada-has-her-invoice
+    get: office/list-invoices
+    poll: true
+    min_rows: 1
+    capture: I1
+  - name: book-ada-twice
+    post: enrolment/book-seat
+    body: { course: "$Y", student: "ada", price: 40 }
+  # The constraint of the policy is false for a free seat: no invoice, no notice.
+  - name: book-bob-for-free
+    post: enrolment/book-seat
+    body: { course: "$Y", student: "bob", price: 0 }
+    capture: BOB
+  - name: book-eve-into-a-full-course
+    post: enrolment/book-seat
+    body: { course: "$Y", student: "eve", price: 15 }
+  - name: release-bob
+    post: enrolment/release-seat
+    body: { course: "$Y", student: "bob" }
+    capture: R
+  - name: release-bob-twice
+    post: enrolment/release-seat
+    body: { course: "$Y", student: "bob" }
+  # The second event the policy handles, of another command.
+  - name: book-eve-as-a-guest
+    post: enrolment/book-guest
+    body: { course: "$Y", student: "eve", price: 15 }
+    capture: EVE
+  - name: eve-has-her-notice
+    get: office/list-notices
+    poll: true
+    min_rows: 2
+    capture: N2
+  - name: eve-has-her-invoice
+    get: office/list-invoices
+    poll: true
+    min_rows: 2
+    capture: I2
+  - name: book-an-unknown-course
+    post: enrolment/book-seat
+    body: { course: "nowhere", student: "dan", price: 15 }
+  # Two events in one write: the broken invariant keeps both out.
+  - name: close-with-a-minimum-too-high
+    post: enrolment/close-course
+    body: { id: "$Y", minimum: 5 }
+  - name: close-yoga
+    post: enrolment/close-course
+    body: { id: "$Y", minimum: 0 }
+  - name: book-a-closed-course
+    post: enrolment/book-seat
+    body: { course: "$Y", student: "dan", price: 15 }
+  - name: unknown-command
+    post: enrolment/cancel-course
+    body: { id: "$Y" }
+
+checkpoints:
+  - name: list-courses
+    get: enrolment/list-courses
+  - name: list-bookings
+    get: enrolment/list-bookings
+  - name: list-invoices
+    get: office/list-invoices
+  - name: list-notices
+    get: office/list-notices
+  - name: events
+    get: _dev/events

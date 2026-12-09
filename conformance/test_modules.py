@@ -171,6 +171,12 @@ def test_missing_required_function(tmp_path: Path) -> None:
     assert ("missing-function", "aggregate.fine", "decide_pay_fine") in found
 
 
+def test_free_standing_events_and_bound_commands_are_a_unit_of_the_context() -> None:
+    model = modules.read_model(ROOT / "examples" / "courses" / "model")
+    assert [a["name"] for a in model["aggregates"]] == ["course", "enrolment", "invoice", "notice"]
+    assert model["aggregates"][1]["commands"] == ["book-guest", "book-seat", "release-seat"]
+
+
 def test_gated_function_may_be_left_out_when_the_model_lacks_the_concern(tmp_path: Path) -> None:
     doc = modules.skeleton(copy.deepcopy(PLAIN_MODEL), "g", "t", "typescript", "eventsourcingdb")
     assert "on_event" not in doc["modules"]["process"]["functions"]

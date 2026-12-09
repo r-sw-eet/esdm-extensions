@@ -1,15 +1,15 @@
 # ESDM Extension Proposal 0010: External Systems In and Out
 
-- **Status:** Accepted in esdm-extensions on 2026-11-07 (not part of upstream ESDM). Implemented 2026-11-28 in all five generators, see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-11-07 (not part of upstream ESDM), see *Implementation status*
 - **Target:** a *convention* over the core `external-system` kind and the core
   `event-handler.sideEffects` `external-call`: two new file conventions, an auth rule, and a route
   mapping. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
 - **Affects:** `external-system` and `event-handler` (what a generator compiles them to), **by
-  interpretation only**; adds an inbound HTTP route to the app 0004 describes
+  interpretation only**; adds an inbound HTTP route to the app 1003 describes
 - **Related:** uses [0005](0005-reaction-payload-mapping.md) for the payload mapping of an inbound
-  call; the catalog surface extends [0004](0004-domain-console-contract.md); the outbound retry
-  composes with the outbox decision
+  call; the catalog surface extends [1003](1003-domain-console-contract.md); a failed outbound call is
+  the matter of [1002](1002-runtime-contract.md) §16
 
 > This document is a proposal written in ESDM's idiom. It is **not** a description of shipping
 > ESDM behaviour. Where it makes claims about existing ESDM, those are marked **MEASURED** or
@@ -66,8 +66,8 @@ calls:
     method: POST
     path: /charges
     body:
-      amount: { type: integer, from: command.amount }
-      currency: { type: string, from: command.currency }
+      amount: { type: integer, from: event.amount }
+      currency: { type: string, from: event.currency }
     retry: { times: 3, backoff: 2s }
 ```
 
@@ -93,7 +93,7 @@ The handler that calls out, already writable in core today:
 ```yaml
 kind: event-handler
 name: register-domain-route
-scope: { domain: portal, boundedContext: listing }
+scope: { domain: portal }
 handles:
   - { boundedContext: listing, aggregate: company, event: domain-added }
 sideEffects:
@@ -153,10 +153,38 @@ Each call:
 
 | Key                 | Rule                                                                                                                                                           |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `method` and `path` | an HTTP method and a path; the path may hold `{param}` holes                                                                                                   |
-| `body`              | a map of field name to `{ type, from }`, or `{ type, value }` for a constant; `from` is a FEEL expression over `event` and `command` (0002 subset, as in 0005) |
-| `retry`             | optional `{ times, backoff }`; without it, one attempt                                                                                                         |
-| `response`          | optional `log: true`. We never model a foreign response shape; the generated code logs what came back                                                          |
+| `method` and `path` | `GET`, `HEAD`, `POST`, `PUT`, `PATCH` or `DELETE`, and a path that begins with `/`; the path may hold `{name}` holes |
+| `params` | a map of hole name to the value that fills it, written like a `body` field. Every hole needs an entry, and every entry a hole |
+| `body` | a map of field name to `{ type, from }`, or `{ type, value }` for a constant; `from` is a FEEL expression (0002) over `event`, the data of the handled event. `GET` and `HEAD` have no body |
+| `retry` | optional `{ times, backoff }`, `backoff` as `500ms`, `2s` or `1m`; without it, one attempt |
+| `response` | optional `{ log: true }`, default `false`, see below. We never model a foreign response shape |
+
+```yaml
+  cancel-charge:
+    method: DELETE
+    path: /charges/{charge}
+    params:
+      charge: { type: string, from: event.chargeId }
+    retry: { times: 3, backoff: 2s }
+```
+
+- **A hole is one path segment.** The value is percent-encoded. A value that is null, empty, `.` or `..` would address
+  another resource, so the call fails before it is sent, like every failed call.
+- **What the log holds.** One line per attempt with the system, the capability, the attempt and the HTTP status. The
+  body of the answer is foreign data that may be personal, so it is not logged. `response: { log: true }` adds it, cut to
+  2000 characters. The request body and the auth header are never logged.
+- **What counts.** An answer `429`, `502`, `503` or `504` is treated like no answer: the provider is overloaded or being deployed,
+  and the call is tried again until it passes (1002 §1). Every other answer without `2xx` counts, and the third failed run halts the
+  handler.
+- **Without its credential a call is not sent.** When the variable of `auth`, or a `${ENV_NAME}` in `base-url`, is unset or empty, the
+  call fails before any attempt, like every failed call. An app somebody starts without settings sends nothing to anybody.
+- **A redirect is not followed.** A `3xx` is an answer without `2xx` like a `500`. The address in it gets neither the body
+  nor the auth header nor the idempotency key. A provider that moved is a change of `base-url`.
+- **What an error says.** `<system>.<capability> <METHOD> <path>: <reason>`, with the path as it stands in the file, its holes
+  unfilled. The reason is `HTTP <status>`, or one of `refused`, `timeout`, `dns`, `tls`, `reset` when no answer came, `broken-answer` when an answer was cut off, or
+  `<VARIABLE> is not set`. The text of the HTTP client is never in it: it holds the filled URL, and
+  errors are shown on `/health` and kept in logs.
+- **A handler with several events** has one `from` for all of them, so each event must declare what it names.
 
 **What generates:** a typed function per call, `sendTransactionalTemplate(payload)`, that does the
 HTTP request with the auth header from the env var, the retry, and a structured log line. The
@@ -166,6 +194,15 @@ and the failure is logged, never swallowed.
 
 **A capability without a call** is legal: the generator emits a typed stub that throws
 "not wired", and the lint warns (W1), so nothing silently does nothing.
+
+**A call that no event handler makes** is legal too, with a warning (W5): the typed function is generated for code of
+one's own, and nothing in the app calls it. In its `from`, `event` and `command` stand for whatever that code hands in, so
+the names behind them are not checked. A command never makes a call by itself: what a command leads to is an event, and
+an event handler reacts to it.
+
+**Constraints of an event handler** decide for which events it runs, as those of a policy do
+([0002](0002-feel-rule-expressions.md#constraints-of-a-policy-and-an-event-handler)). A side effect of `type: other` is prose and
+is not compiled (W4).
 
 ### 3. Inbound wiring files
 
@@ -184,17 +221,23 @@ Each route:
 | `path`       | where the route is served, under `/hooks/<system>/...`                                                                                            |
 | `token`      | `{ kind: hmac \| bearer, env: NAME }` (and `header:` for `hmac`). Checked before anything else; a bad token answers `401` and no command is built |
 | `payload`    | a FEEL context expression over the request body (0005), producing the command's `data`                                                            |
-| `command`    | `{ boundedContext, aggregate, name }`: **exactly one** command. The aggregate decides; the route never writes an event                            |
-| `answer`     | `{ status: 200, idempotent: true \| false }`. With `idempotent`, a repeated identical call answers `200` without a second command                 |
+| `command`    | `{ boundedContext, aggregate, name }`, or `dynamicConsistencyBoundary` instead of `aggregate` for a bound command (0007 §8): **exactly one** command. The aggregate decides; the route never writes an event                            |
+| `answer`     | `{ status: 200, idempotent: true \| false }`. With `idempotent`, a repeated identical call (same path, same raw body) answers `200` without a second event, see below |
 
-**What generates:** one HTTP route per entry, served by the same app 0004 describes, that checks
+**A repeated call.** A provider sends a webhook again when it got no answer in time, sometimes while the first one is still
+running. With `idempotent: true`, the SHA-256 of path and raw body is the identity of the call. It is remembered in the read store,
+and it is also the causation of the command (`inbound:<fingerprint>`), from which a minted id is derived. So the event store itself
+refuses the second write, also when both calls run at once or the app dies between the event and the note. A call that was
+refused is not remembered and is judged again.
+
+**What generates:** one HTTP route per entry, served by the same app 1003 describes, that checks
 the token, evaluates the payload mapping, dispatches the command, and answers from the `answer`
 rule. The command runs through the aggregate like any other: guards (0001), FEEL (0002), and a
 boundary (0007) all apply. **The outside never writes an event.**
 
 ### 4. Both directions in the console
 
-The catalog listing (0004 §7) gains, per system, its direction and its wired state: which
+The catalog listing (1003 §2) gains, per system, its direction and its wired state: which
 capabilities have calls, which are stubs, which routes are served. A reader sees every door the
 domain has.
 
@@ -219,6 +262,10 @@ Errors, raised by a generator's lint:
 | E4   | An inbound route's `payload` is not a FEEL context over the request body (0005's parser), or its `command` names no command of the model, or produces a field the command does not declare, or misses a required one. |
 | E5   | A wiring file sits outside `external-systems/outbound/` or `external-systems/inbound/`, or two files name the same `system` on the same side.                                                                         |
 | E6   | A route's `command` is a one-row or list query, or anything else that is not a plain command.                                                                                                                         |
+| E7   | A setting has a wrong form: `base-url`, `auth.kind`, a missing `env` or `header`, `method`, `path`, a field `type`, a body on `GET` or `HEAD`, `retry`, `response.log`, `token.kind`, a route path outside `/hooks/<system>/`, an answer `status` outside 200 to 299, `idempotent`. |
+| E8   | A value of `body` or `params` has both or neither of `from` and `value`, its FEEL is wrong (0002), its constant is not of its `type`; or a hole of the path has no entry in `params`, or an entry has no hole. |
+| E9   | An event handler names an event or an external system that does not exist, or its rule does not tell which of several calls it makes. |
+| E10  | A wiring file has a key this document does not know. |
 
 Warnings:
 
@@ -227,6 +274,9 @@ Warnings:
 | W1   | A catalog capability has no declared call and no route: it is a stub; the generator emits a throwing stub for it.                                  |
 | W2   | An outbound call has no `retry`: one attempt only.                                                                                                 |
 | W3   | A route answers `idempotent: false`: a repeated identical call will dispatch the command again (safe only if the command is idempotent by itself). |
+| W4   | A side effect has `type: other`: it is prose and is not compiled. |
+| W5   | No event handler makes a declared call. |
+| W6   | A YAML file in `outbound/` or `inbound/` is not named `<system>.yaml` (such as `psp.draft.yaml`), so it is not read. |
 
 ## What the generator compiles it to
 
@@ -235,12 +285,13 @@ Warnings:
 route("POST /hooks/psp/payment-settled", (request):
     if not hmacOk(request.header("X-Signature"), request.body, env.PSP_WEBHOOK_SECRET):
         return 401
-    data = feelContext(route.payload, request.body)          // 0005
+    key = sha256(request.path + "\n" + request.rawBody)      // idempotent: true
+    if readStore.knows(key): return 200
+    data = feelContext(route.payload, request.body)          // 0005, then the value words of 0002
     try:
-        dispatch(command("billing/payment/settle-payment", data))
-        return 200                                          // idempotent: true
-    catch DuplicateCommand:
-        return 200
+        dispatch(command("billing/payment/settle-payment", data), causation: "inbound:" + key)
+        readStore.remember(key)
+        return 200                                          // a repeat found its own event and wrote nothing
     catch InvariantRefused:
         return 409
 
@@ -250,7 +301,7 @@ const createCharge = async (payload):
         answer = http(fetch(base-url + "/charges", {
             method: "POST",
             headers: { Authorization: "Bearer " + env.PSP_API_KEY },
-            body: mapFields(payload, call.body) }))
+            redirect: never, body: mapFields(payload, call.body) }))
         if answer.ok: return log("psp.create-charge", answer.status)
         sleep(retry.backoff * attempt)
     log("psp.create-charge failed", attempts)
@@ -259,17 +310,15 @@ const createCharge = async (payload):
 ## How it composes
 
 - **0005.** The inbound `payload` is a 0005 FEEL context over the request body; the outbound
-  `body.from` expressions are 0002 FEEL over `event` and `command`, exactly as a reaction's
+  `body.from` expressions are 0002 FEEL over `event`, exactly as a reaction's
   mapping.
 - **0001/0002/0007.** An inbound call becomes one command, so the state machine, the guards and
   any boundary apply unchanged. A forged or repeated webhook stops where a hand-typed form post
   would.
-- **0004.** The catalog listing carries the direction and the wired state of every system.
+- **1003.** The catalog listing carries the direction and the wired state of every system.
 - **0006.** The "after the commit, never inside the transaction" rule is 0006 §5's, stated for
   reactions there and applied to side effects here.
-- **The outbox.** When a lost mail is not acceptable, the handler writes an outbox row
-  in the write transaction and a relay performs the outbound call; this proposal's call files are
-  the relay's payload. Independent, composable, separate decision.
+- **1002 §16.** A run that fails is tried again, counted, and halts the handler after 3, so a call is not lost silently.
 
 ## Backwards compatibility
 
@@ -295,16 +344,16 @@ const createCharge = async (payload):
 
 ## Implementation status
 
-**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
-[`conformance/scenarios/external-systems.yaml`](../conformance/scenarios/external-systems.yaml) against
-`golden/external-systems.observations.json`, recorded by nimbus and checked by hand against this text. Each
-generator repo carries the example as `examples/external-systems/`. Readings the implementations share, now normative:
+Implemented in all five generators (see the repository [README](../README.md)), on both event stores, with all
+codes. The scenario [`conformance/scenarios/external-systems.yaml`](../conformance/scenarios/external-systems.yaml) runs the
+example against golden answers that were checked by hand against this text. Readings that came out of the build, now
+normative:
 
 - **Retry.** A call makes `retry.times` attempts, one when `retry` is absent (W2). Independently,
   the handler runs a failed side effect one more round, so a call without `retry` is tried twice
   in all. The scenario's `attempts: 2` for `postbox` pins this.
 - **A failed outbound effect** (2026-11-30): what follows a run that fails, retry, count, halt
-  after 3, `/health` and the `ops` repair, is now governed by [1002](1002-runtime-contract.md)
+  after 3, `/health` and the `ops` repair, is governed by [1002](1002-runtime-contract.md)
   §16, not by logging alone; one such run is one attempt there.
 - **HMAC.** The token is the lowercase hex HMAC-SHA256 of the raw request body, in the header the
   route names; a `sha256=` prefix is accepted.
@@ -312,24 +361,11 @@ generator repo carries the example as `examples/external-systems/`. Readings the
   test or a mock can stand in for the provider.
 - **Which call a side effect runs.** The system's only call; with several, the call whose name the
   handler's rule text spells out; otherwise generation fails.
-- **A route's errors** use the app's normal error answers (0004), so a webhook stops exactly where
+- **A route's errors** use the app's normal error answers (1003), so a webhook stops exactly where
   the same command sent by a form would.
 - `settle-payment` in the example is a `create`: the webhook is the first word about a payment.
 
-Open: an outbound call a command (not an event handler) names, such as `create-charge`, is
-generated but nothing dispatches it yet, because the model has no handler for it.
-
-The text before this paragraph was the plan; where it says "none" or "the first implementation",
-read it as history.
-
-**Before 2026-11-28: none.** Specification only. Ready today:
-
-- the example model and wiring,
-  [`examples/0010-external-systems/`](../examples/0010-external-systems/), lint-clean on `esdm`
-  v0.12.0 (the catalog and handlers are core; the wiring files are a new convention the linter
-  does not read);
-- the conformance scenario
-  [`conformance/scenarios/external-systems.yaml`](../conformance/scenarios/external-systems.yaml).
+- **Two systems with a capability of the same name** get functions with the system in their names.
 
 ## Prior art
 
@@ -344,6 +380,6 @@ read it as history.
 
 - ESDM core schema, `external-system` kind and `event-handler.sideEffects`:
   https://github.com/thenativeweb/esdm/blob/main/schema/core/v1.yaml
-- [0005](0005-reaction-payload-mapping.md), [0004](0004-domain-console-contract.md),
+- [0005](0005-reaction-payload-mapping.md), [1003](1003-domain-console-contract.md),
   [0006](0006-process-manager-semantics.md)
 - Stripe webhook signatures: https://docs.stripe.com/webhooks

@@ -1,6 +1,6 @@
-# ESDM Extension Proposal 0004 — Domain Console Contract
+# Generator Proposal 1003: The Domain Console Contract
 
-- **Status:** Draft / proposed (not part of upstream ESDM) — implemented, see *Implementation status*
+- **Status:** Draft / proposed (not part of upstream ESDM), see *Implementation status*
 - **Target:** a *runtime HTTP contract* exposed by generated applications — **no schema change,
   no new kind**; nothing in the ESDM model itself changes
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -8,7 +8,7 @@
   themselves are untouched
 - **Related:** carries [0001](0001-aggregate-state-machine.md) lifecycles and
   [0002](0002-feel-rule-expressions.md) FEEL guards to the UI; the
-  [0003](0003-bpmn-to-esdm-mapper.md) authoring diagram is served for round-tripping
+  [2001](2001-bpmn-to-esdm-mapper.md) authoring diagram is served for round-tripping
 
 > This document is a proposal written in ESDM's idiom. It is **not** a description of shipping
 > ESDM behaviour. Where it makes claims about existing ESDM, those are marked.
@@ -25,14 +25,15 @@ domain console**: the (already uniform) domain surface, plus three development-o
 | Endpoint            | Returns                                                                          |
 |---------------------|----------------------------------------------------------------------------------|
 | `GET /_dev/catalog` | the **catalog** — a JSON self-description of the app derived from the ESDM model |
-| `GET /_dev/bpmn`    | the authoring BPMN diagram (0003), if the app was authored top-down              |
+| `GET /_dev/bpmn`    | the authoring BPMN diagram (2001), if the app was authored top-down              |
 | `GET /_dev/events`  | the newest slice of the **raw event stream**, in a uniform row shape             |
 
-— plus permissive CORS while in development mode, so the console can run on another origin.
+and permissive CORS while the console is switched on, so it can run on another origin. Both are **off** unless the
+environment says `DEV_CONSOLE=true` (section 6).
 
 Any conforming app can be driven by any conforming console. The reference consumer is
-**esdm-vue-reader** (a Vue 3 viewer); the reference producers are the ESDM toolchain's
-generator targets (Symfony, Nimbus and Django flavors, on PostgreSQL or EventSourcingDB).
+**esdm-vue-reader** (a Vue 3 viewer); the producers are the targets of the ESDM toolchain's
+generators.
 
 ## Motivation
 
@@ -53,7 +54,7 @@ per-app *data* (the catalog, the diagram) instead of per-app *UI*.
 This extends the pipeline picture by one layer at the far end:
 
 ```
-BPMN / DMN ──0003──▶ ESDM (core + 0001 + 0002) ──generator──▶ app ──0004──▶ console / viewer
+BPMN / DMN ──2001──▶ ESDM (core + 0001 + 0002) ──generator──▶ app ──1003──▶ console / viewer
 (authoring)          (intermediate representation)          (runtime)      (one UI, all targets)
 ```
 
@@ -69,12 +70,14 @@ The contract builds on the uniform route scheme generated apps already share:
 
 - `POST /<context>/<command>` — JSON body per the command's fields. Success is 2xx; a
   creating command returns `{ "id": "<new aggregate id>" }`. A rejected domain rule
-  (0001 transition, 0002 guard) is `409` with `{ "error": "<human-readable reason>" }`;
-  other client errors are 4xx with the same error shape.
+  (0001 transition, 0002 guard or invariant, 0007 boundary) is `409`. Every error has one shape:
+  `{ "error": "<class>", "message": "<human-readable reason>", "details": { "errorCode": "<code>", … } }`,
+  for example `"error": "CONFLICT"` with `"errorCode": "ILLEGAL_TRANSITION"`. A path the app does not have is `404` with `NOT_FOUND`.
   The exact bodies of a taken identity and of a lost race, and the `/health` routes, are fixed by
   [1002](1002-runtime-contract.md).
-- `GET /<context>/<query>` — a list query returns a JSON array of rows; a parameterised
-  query takes its parameters as query-string values (e.g. `?id=…`) and returns one row.
+- `GET /<context>/<query>`: every query returns `{ "items": [ … ], "total": <n> }`
+  ([0008](0008-query-parameters.md) §5). A list query has a page of rows in `items`, a one-row query one row or
+  none. Parameters are query-string values (e.g. `?id=…`).
 
 Row keys are **the app's own naming** — see the catalog rule below.
 
@@ -96,7 +99,7 @@ Returns `application/json`, describing everything a console needs to render itse
           "fields": [
             {
               "name": "id",
-              "type": "string" | "boolean" | "integer" | "number",
+              "type": "string" | "boolean" | "integer" | "number" | "array" | "object",
               "feel": null | {               // 0002-derived input hints for this field
                 "temporal": null | "date" | "datetime",
                 "values": ["sent", "42"],    // literals the guards compare against
@@ -115,8 +118,24 @@ Returns `application/json`, describing everything a console needs to render itse
           "name": "list-tasks",
           "path": "/tasks/list-tasks",
           "kind": "list" | "get",
-          "params": [ { "name": "id", "type": "string" } ],
-          "readModel": "tasks"
+          "params": [                        // page and pageSize are among them on a list query (0008)
+            { "name": "id", "type": "string", "required": true,
+              "default": null, "maximum": null, "enum": null }
+          ],
+          "readModel": "tasks",
+          "search": {                        // 0009, absent when the read model is no search index
+            "fields": [ { "name": "title", "weight": 3 } ],
+            "settings": {                    // named like the annotations, with the defaults filled in
+              "search-prefix": null | 3,                         // null: off
+              "search-typos": null | [5, 9],                     // null: off
+              "search-second-spelling": true | false,
+              "search-synonyms": [ ["auto", ["kfz", "pkw"]] ],   // [] when there are none
+              "search-stemming": "off" | "light",
+              "search-prefixes": null | ["branchTitles"]         // the branch fields; null: off
+            },
+            "facets": ["district"],          // [] when the query has none
+            "near": true | false             // whether the query takes near
+          }
         }
       ],
       "readModels": [
@@ -138,9 +157,35 @@ Returns `application/json`, describing everything a console needs to render itse
         }
       ]
     }
+  ],
+  "externalSystems": [                   // 0010, absent when the model has no external system
+    {
+      "name": "psp",
+      "direction": "inbound" | "outbound" | "bidirectional",
+      "category": null | "payment",
+      "capabilities": [                  // every capability of the model, in its order
+        { "name": "create-charge", "wired": "call", "method": "POST", "path": "/charges" },
+        { "name": "receive-payment-settled", "wired": "route", "method": "POST",
+          "path": "/hooks/psp/payment-settled" },
+        { "name": "refund", "wired": "stub" }          // neither a call nor a route is declared
+      ],
+      "routes": [                        // the inbound routes of the system, [] when it has none
+        { "capability": "receive-payment-settled", "path": "/hooks/psp/payment-settled",
+          "command": "settle-payment" }
+      ]
+    }
   ]
 }
 ```
+
+- `identity` is true for the column that is the row's key: the first property of the read model's schema.
+- `listPath` is the first list query of the read model, in the order of the model, that needs no parameter (none is
+  required without a default). It is null when there is none.
+- `fields` of a command are those of its `data`; a command bound to a boundary (0007) stands among the commands of
+  its context with the lifecycle `create`.
+
+`wired` is `call` when the capability has both a call and a route. `path` of a call is the one of the
+wiring file, without the base URL.
 
 **The column-name rule:** `readModels[].columns[].name` **must** be spelled exactly as the app's
 own query responses spell the row keys — the catalog describes *this app*, not the abstract
@@ -153,7 +198,7 @@ become suggested values; `rules` carries the source expressions for display.
 
 ### 3. `GET /_dev/bpmn` — the authoring diagram
 
-Returns the app's authoring BPMN 2.0 XML (`application/xml`) — the file the 0003 mapper consumed
+Returns the app's authoring BPMN 2.0 XML (`application/xml`) — the file the 2001 mapper consumed
 — or an empty body when the app was not authored from BPMN. Consoles use it to show/edit the
 diagram; writing changes back goes through the authoring workflow (export → `bpmn:map` →
 regenerate), **not** through this endpoint.
@@ -181,31 +226,39 @@ it names them differently. `playhead` is `null` where the store has no per-subje
 
 ### 5. CORS
 
-While the app runs in development mode it **must** answer cross-origin requests on the whole
+While the console is switched on (section 6) the app **must** answer cross-origin requests on the whole
 contract surface (domain routes *and* `/_dev/*`): allow any origin, methods `GET, POST, OPTIONS`,
 the `Content-Type` request header, and answer `OPTIONS` preflights with 2xx. Without this, a
-console served from another origin (its own dev server) cannot connect.
+console served from another origin (its own dev server) cannot connect. While it is switched off the app
+sends no CORS header at all.
 
-### 6. This is a development window
+### 6. The switch: `DEV_CONSOLE`
 
-`/_dev/*` exposes the raw event log and the model's inner structure. Producers **must not**
-expose it in production deployments — gate it by environment or strip it from production builds.
-The reference stacks only ship it in their dev compose setups.
+`/_dev/*` exposes the raw event log and the model's inner structure, so it is off unless somebody asks for it.
+
+- The environment variable `DEV_CONSOLE` switches it on, with the value `true` exactly. Absent or with any other
+  value it is off.
+- Off means: every `/_dev/*` path answers like a path that does not exist, and section 5 does not apply. That answer is
+  `404` with the body `{"error": "NOT_FOUND", "message": "There is nothing at this path", "details": {"errorCode": "NOT_FOUND"}}`.
+- The generated `compose.yaml` does not set it, so that file can be deployed as it is. `compose.override.yaml` beside it, the file for
+  local work, sets `DEV_CONSOLE=true` for the `api` service. `docker compose up` reads both files when none is named, so a developer gets the
+  console without doing anything, and a deployment names `compose.yaml` alone.
+- **Nothing depends on it.** No health check, no readiness check and no part of the runtime reads `/_dev/*` or the
+  variable. Whether an app is ready is the matter of `GET /health/ready` ([1002](1002-runtime-contract.md) §3).
 
 ## Backwards compatibility
 
 Purely additive. The ESDM model is untouched — `esdm lint` never sees any of this. Apps that
-predate the contract simply lack `/_dev/*`; a console should fail with a clear "not a 0004 app"
+predate the contract simply lack `/_dev/*`; a console should fail with a clear "not a 1003 app"
 message when the catalog probe fails. Unknown-field tolerance (above) is the forward-compat
 valve for evolving the catalog.
 
 ## Out of scope
 
-- **Authentication / production hardening** — the contract is a dev tool; §6 forbids exposing
-  it beyond dev.
+- **Authentication / production hardening**: the contract is a dev tool, and §6 keeps it off in production.
 - **Pagination or live streaming of events** — the console polls the bounded newest-slice; a
   richer history/subscription API is a different (production-grade) concern.
-- **Writing BPMN back** — authoring round-trips through files and the 0003 mapper by design.
+- **Writing BPMN back** — authoring round-trips through files and the 2001 mapper by design.
 - **A UI specification** — this fixes the wire, not the console's look or features.
 
 ## Prior art
@@ -213,14 +266,13 @@ valve for evolving the catalog.
 - **GraphQL introspection** — the catalog is introspection for a CQRS surface: the app
   self-describes, generic tooling renders.
 - **EventSourcingDB's management UI** (`--with-ui`) and patchlevel's CLI tooling — per-store
-  windows onto the log; 0004 is the store-agnostic equivalent one level up.
+  windows onto the log; 1003 is the store-agnostic equivalent one level up.
 - **OpenAPI** — could describe the routes but not the ESDM semantics (lifecycles, guards,
   read-model/state-machine links); the catalog carries exactly those.
 
 ## Implementation status
 
-- **Producers:** all six reference generator targets emit the contract:
-  `symfony-patchlevel-postgres`, `symfony-eventsourcingdb`, `nimbus-eventsourcingdb`,
-  `nimbus-postgres`, `django-eventsourcing-postgres` and `django-eventsourcingdb`.
+- **Producer:** all five generators (see the repository [README](../README.md)) emit the contract on both event
+  stores, with the switch of section 6.
 - **Consumer:** **esdm-vue-reader**, the reference console — Vue 3, one build, no per-target
   code; point it at any conforming app's base URL.

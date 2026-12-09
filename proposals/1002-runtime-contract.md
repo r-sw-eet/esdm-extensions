@@ -1,14 +1,13 @@
 # Generator Proposal 1002: The Runtime Contract
 
 - **Status:** Draft, written 2026-11-29, rules 10 to 17 added 2026-11-30 (not part of upstream
-  ESDM). Rules 1 to 9 implemented in all five generators of the family, rules 10 to 17 pending,
-  see *Implementation status*
+  ESDM). All seventeen rules are implemented in all five generators, see *Implementation status*
 - **Target:** a *runtime contract* every generated app keeps: how writes, subscriptions and the
   health surface behave under races, failures and restarts. **No schema change, no new kind**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
 - **Affects:** applications generated *from* an ESDM model (any target stack); the model files are
   untouched
-- **Related:** amends [0004](0004-domain-console-contract.md) §1 (the refusal bodies of a write)
+- **Related:** amends [1003](1003-domain-console-contract.md) §1 (the refusal bodies of a write)
   and adds two health routes beside it; fixes the failure handling that
   [0006](0006-process-manager-semantics.md) §8, [0007](0007-dynamic-consistency-boundary-semantics.md)
   §6 and [0010](0010-external-systems.md) leave to the generator
@@ -61,9 +60,9 @@ restarts. The rules below are written so they can be checked from outside, by le
 
 The rules hold for every app, including one that uses none of 0006, 0007 or 0010: a todo list
 still has creates, races and projections. Spread over the proposals that happen to mention
-subscriptions, the rule for a plain aggregate would live nowhere. 0004 is the nearest neighbour (it
-fixes the HTTP surface), but 0004 is a development window that production must not expose
-(0004 §6), while `/health` is meant for production. So the contract gets its own document, and the
+subscriptions, the rule for a plain aggregate would live nowhere. 1003 is the nearest neighbour (it
+fixes the HTTP surface), but 1003 is a development window that production must not expose
+(1003 §6), while `/health` is meant for production. So the contract gets its own document, and the
 proposals it touches point here.
 
 ## Specification
@@ -92,6 +91,7 @@ event:
 
 - its cursor stays before the event, so nothing after it is skipped;
 - the other subscriptions keep going;
+- its other events that are still being tried are not tried again: they stay behind the cursor and come again after the repair;
 - the halt is logged at critical level, naming the subscription and the event.
 
 A subscription **must never** skip an event silently. A halt ends only by the repair CLI
@@ -109,7 +109,7 @@ inbox (section 12) and are applied in order once the instance is repaired.
 
 ```json
 {
-  "status": { "subscriptions": "OK", "processes": "OK" },
+  "status": { "subscriptions": "OK", "processes": "OK", "worker": "OK" },
   "haltedSubscriptions": [],
   "haltedProcesses": [],
   "degraded": []
@@ -119,6 +119,8 @@ inbox (section 12) and are applied in order once the instance is repaired.
 - `status.subscriptions` is `HALTED` when a subscription is halted, else `DEGRADED` when one has
   been `retrying` for more than 5 minutes (section 10), else `OK`.
 - `status.processes` is `HALTED` when a process manager instance is halted, else `OK`.
+- `status.worker` is `DEGRADED` when no worker has been heard of for 60 s, else `OK`. Every worker writes the time into the
+  read store every 10 s; when none ever did, the start of the process that answers counts.
 - `haltedSubscriptions` lists every halted subscription, each entry in the subscription shape
   below (`state` `halted`, with `id`, `event: { id, type }`, `error`, `attempts`, `since`).
 - `haltedProcesses` lists the halted process manager instances, at most 100 per manager (`ops
@@ -128,13 +130,14 @@ inbox (section 12) and are applied in order once the instance is repaired.
   name. When the instance halted on an incoming event instead (it could not decode it, or its
   reaction failed), `command` is `null` and the entry carries `"event": { "id", "type" }`.
 - `degraded` lists `{ "id", "since", "error" }` for every subscription that has been `retrying`
-  for more than 5 minutes, `since` being when it started to retry.
+  for more than 5 minutes, `since` being when it started to retry. A worker that is not heard of is the first entry, with the id
+  `worker`, the last time it was heard of and the error `no heartbeat for 60 s`.
 
 The answer is read from the stores, never from one process's memory: the api serving `/health`
 and the worker running the subscriptions are separate processes (1001 M16), and the status of
 every subscription and process manager instance is stored (section 12). The answer is the same
 whichever process serves it. A target **may** add further `status` fields (one per store, say);
-consumers ignore unknown fields, as in 0004.
+consumers ignore unknown fields, as in 1003.
 
 `GET /health/subscriptions` answers `200` with every subscription, each in the same shape:
 
@@ -150,18 +153,27 @@ consumers ignore unknown fields, as in 0004.
 
 - `id`: the subscription's id. Ids are the same on both stores of a generator, so an operator's
   alert does not depend on the store.
-- `state`: `running`, `retrying` (a failure is being retried) or `halted`.
+- `state`: `running`, `retrying` (a failure is being retried, or an event has no answer for 30 s,
+  section 10) or `halted`.
 - `event`: the event the subscription is stuck on, `{ id, type }`, while `retrying` or `halted`;
   `null` while `running`.
 - `error`: the last error as a string while `retrying` or `halted`; `null` while `running`.
 - `attempts`: how often the stuck event was tried (0 while `running`).
-- `since`: when the subscription entered its state, an ISO 8601 date-time.
+- `since`: when the subscription entered its state, an ISO 8601 date-time; for an event without an
+  answer, when it was started.
 
 A `retrying` or `halted` entry carries all six keys, filled. A `running` entry needs only `id`
 and `state`; where it carries the others, they are `null` or 0 as above. Both routes use this
 shape.
 
-Unlike `/_dev/*`, both routes are meant for production. They expose no event payloads.
+`GET /health/ready` says whether the app takes requests yet. It answers `200` with `{ "ready": true }`, else `503` with
+the code `STARTING` and `Retry-After: 1`, the answer every command and query gives in that time. It is ready when the
+first events a subscription starts at are known and the rows of an older release are upgraded. Once ready, an app stays
+ready: a store that is gone later shows in `/health`, not here.
+
+Unlike `/_dev/*`, these routes are meant for production. They expose no event payloads and work with `DEV_CONSOLE`
+unset (1003 §6). A `503` of them has a fixed text: the host, the port and the text of the driver are in the log. The
+`error` of a stuck subscription is its root cause, so keep these routes to yourself when that is too much to show.
 
 **Check.** Level 2's `subscription-health` and `halt-health` checks read both routes after a forced
 halt and compare the entry shape; `pm-outbox` reads `haltedProcesses`. To be added to level 2:
@@ -184,6 +196,9 @@ Concurrent creates of the same identity: **exactly one** answers 2xx, every othe
 exactly this body. Never `500`, never `CONCURRENCY_CONFLICT`: a create has no version to re-read,
 so a lost create race is not a race, it is a taken identity.
 
+For a policy or a process manager this answer is a refusal like those of section 6: final after one send, with one
+warning. A repeat of its own create is recognised by its causation before that (section 16) and is no refusal.
+
 ### 5. A mutate re-decides after a lost race
 
 A mutate reads its subject, decides, and binds its append to the version it read (the subject's
@@ -201,10 +216,11 @@ After 3 lost races the answer is `409`:
 
 A client may send the command again.
 
-Boundary writes (0007) use the same loop. Their answer after 3 lost races stays the one 0007 §6
-fixes: `CONCURRENT_WRITE`, message `"<command> lost 3 concurrent writes on <boundary>"`, with
-`command` and `boundary` in `details`. On EventSourcingDB, where a refused append answers a bare
-`409` without saying which precondition failed, the handler explains it by reading again: if the
+Boundary writes (0007) use the same loop, with up to 16 attempts and longer pauses (0007 §4), because many
+commands meet on one boundary. Their answer after the last lost race is the one 0007 §6
+fixes: `CONCURRENT_WRITE`, message `"<command> lost 16 concurrent writes on <boundary>"`, with
+`command` and `boundary` in `details`. The number is how often it was tried, so it is lower when the time was up first. On EventSourcingDB, where a refused append names only the
+number of the precondition, the handler explains it by reading again: if the
 subject moved, the race was lost; otherwise the boundary is evaluated again.
 
 So under contention, every `409` a mutate answers is a domain refusal, `CONCURRENCY_CONFLICT` or
@@ -215,7 +231,7 @@ So under contention, every `409` a mutate answers is a domain refusal, `CONCURRE
 A command a policy or process manager sends that answers `CONCURRENCY_CONFLICT` or
 `CONCURRENT_WRITE` is transient (section 1): it is retried, and a process manager keeps it in its
 outbox until it passes. A domain refusal (`ILLEGAL_TRANSITION`, `GUARD_VIOLATION`,
-`INVARIANT_VIOLATION`: the business rule says no) is final after one send: the reaction is done, as
+`INVARIANT_VIOLATION`: the business rule says no; `SUBJECT_NOT_PRISTINE`: the identity is taken) is final after one send: the reaction is done, as
 0006 already says for a refused emitted command, and it is logged with the command id. A refusal of
 the command itself (the store or the write side refuses its shape: a schema conflict, an invalid id,
 a malformed payload) is a failed attempt: 3 halt the policy subscription or the process manager
@@ -260,6 +276,12 @@ A subscription **may** handle several events at once, to keep up under load. Whe
   also a guard, but none of the family's targets shares a transaction between the event store and
   the read store.
 
+Several workers on one store are correct for the same reasons: a row, a command and a timer take effect once. An outbound call may go
+out once per worker, with the same idempotency key, so one worker is the recommendation.
+
+A worker that is told to stop reads no further, lets the events in work finish for up to 8 s, saves its cursor and then closes
+the stores. So a restart repeats no outbound call that was answered.
+
 A subscription that handles one event at a time meets this rule trivially. Parallel handling is a
 **should** for apps with a write rate their single subscriber cannot follow; the level 2 bench
 reports a read side that falls behind.
@@ -276,11 +298,40 @@ Reading is a step like handling, under sections 1 and 2:
   one is not known yet.
 - Any other read error counts as an attempt at the cursor; after 3 the subscription halts there,
   like a handler failure.
+- A read failure is over when the next event arrives, when a page was read whole, or when the stream has stayed open for
+  10 s. A stream that opens and fails again goes on with the same count, pause and `since`.
+- On PostgreSQL a connection that gives no answer in time is closed, so the next call does not get the silent one. Each connection has a
+  `statement_timeout` on the server, not longer than the deadline of its calls, so the server also ends what nobody waits for.
+  Its SQLSTATE, 57014, is transient.
+- A role never has more connections than its bound (10 for commands and reads, in a worker also 3 for feeds and 1 that
+  listens), those it gave up included. Waiting too long for a free one is transient too.
+- On PostgreSQL the server ends a transaction that is idle for 5 s
+  (`idle_in_transaction_session_timeout` on every connection that can append), so a process that
+  stands still cannot keep the append lock from the others. Its SQLSTATE, 25P03, is transient.
+- An event that was started 30 s ago and has no answer shows as `retrying` with the error
+  `no progress for 30 s`, 0 attempts and the time of its start as `since`, until it passes or
+  fails. It is not a failure: nothing is counted and the work is not started a second time.
 - A store that closes the stream (EventSourcingDB answers `server-shutting-down`, an observe
   stream ends cleanly, the store restarts) is transient: the task reconnects from the cursor.
 - A subscription `retrying` for more than 5 minutes is listed in `degraded` and makes
   `status.subscriptions` `DEGRADED` (section 3), so a long outage is visible while nothing is
   halted.
+
+**A `503` of a command.** `STORE_UNAVAILABLE` as the answer to a command means that nobody knows whether it is stored. The store may
+still complete it after the answer, on PostgreSQL for at most 20 s more, unless the connection was lost. It never means "not stored". A client
+
+- sends a create again only with its own id, the same one: if the first was stored, the answer is `SUBJECT_NOT_PRISTINE`
+  (section 4), and that is success. Without an id of its own it would create a second one;
+- reads before it repeats a change, and sends it again only when the change is not there. The read model follows the events, so it
+  looks again for some seconds.
+
+`STARTING` is different: that command was not taken, and it can be sent again as it is.
+
+**An event that is too large.** An event store can have a limit of its own for one event: EventSourcingDB takes 64 KiB, hash included,
+PostgreSQL has none below the limit of a request body (1 MiB). A command whose event is larger answers `413` with the code
+`BODY_TOO_LARGE`, and nothing is stored; sent again it would be refused again. The same answer is given when the store refuses the
+query for the key of a consistency boundary (0007) as too large. In a policy or a process manager it is a failed attempt
+(section 2).
 
 **Rationale.** A feed task that ended on a read error left a subscription silent while `/health`
 said `OK`: after the event store restarted, nothing projected again until the app was restarted
@@ -298,15 +349,23 @@ A failure that a later attempt cannot get past without an operator is a *configu
 
 - HTTP `401` or `403` from a store;
 - PostgreSQL SQLSTATE class `28` (invalid authorization), `3D000` (no such database), `42P01`
-  (no such table), `42501` (insufficient privilege), `42P07` and `42710` (the table or object exists
+  (no such table), `42703` (no such column), `42501` (insufficient privilege), `42P07` and `42710` (the table or object exists
   already);
-- a store host name that does not resolve, at boot.
+- a store host name that does not resolve, at boot;
+- an event store that is not the one the cursors come from: a cursor beyond the newest event, or another event at the place of the
+  last one it passed. This happens when the event store is restored from a backup that is older than the read store. Its new
+  events would be at positions that every subscription has passed, and none of them would be handled. It is checked at boot
+  and whenever a feed reconnects. Restore both stores of one moment, or a read store that is older than the event store.
+  When only the newer read store is left, stop the app and empty it: the read models are built again from the first event,
+  while policies, process managers and outbound handlers begin at the newest event, as on a first start. They send nothing twice, but
+  what they had not handled is passed over, and running process manager instances are gone with their timers.
 
 A configuration error **must never** be treated as transient. At boot, every process of the app
 (each role of 1001 M16) **must** probe every store it uses with a real authenticated call (not a
 bare ping, which a store may answer without credentials) and **must** exit with a non-zero status
 (78) on a configuration error, logging which store and why. A transient error at boot is waited
-out with the backoff of section 1. After boot, a host name that does not resolve is transient (a
+out with the backoff of section 1. Any other error counts, and the third one of the same step ends the process with exit 1 and
+the cause in the log. This holds for every step of the boot that talks to a store. After boot, a host name that does not resolve is transient (a
 DNS blip) and shows as `DEGRADED` after 5 minutes (section 10); every other configuration error
 counts as an attempt under section 2.
 
@@ -356,13 +415,13 @@ commands, arguments, JSON output and exit codes in every generator (1001 M16 fix
 | `ops status` | prints every subscription and halted instance; exits 0 when nothing is halted or degraded, 1 otherwise |
 | `ops status --alive` | exits 0 while the worker process runs its feeds, even with halts |
 | `ops retry <subscription>` | clears the halt; the event is tried again |
-| `ops skip <subscription> <eventId>` | passes over the halted event on purpose, moves the cursor past it, logs at critical level |
+| `ops skip <subscription> <eventId>` | passes over the halted event on purpose, and over no other, logs at critical level |
 | `ops retry-instance <pm> <instance>` | clears the instance's halt; its failed command is sent again, then its inbox is applied |
 | `ops skip-instance <pm> <instance> <commandId>` | drops the failed command (or, for an instance halted on an event, passes over that event), then applies the inbox |
 | `ops verify` | PostgreSQL only: checks the hash chain of the event table |
 
-- `ops` works on the stores only. The running worker picks up a cleared halt by itself, within
-  10 s, without a restart.
+- `ops` works on the stores only. The running worker picks up a cleared halt by itself, without a restart: within
+  10 s, or when the calls that the feed had running at the halt have ended, whichever is later.
 - The worker's container healthcheck **must** be `ops status --alive`, so a halt never restarts
   the container, while a feed task that died does.
 - There is no HTTP route that changes a halt (see *Out of scope*).
@@ -379,9 +438,9 @@ check already kills a service's process and expects it to work again afterwards.
 ### 14. A refusal is told from a lost race by the parsed error
 
 A store that answers one status for two different failures **must** be classified by the error
-it names, parsed from its answer. On EventSourcingDB a `409` means a failed precondition (`state
-conflict`: a lost race, transient under section 1) or a schema violation (`schema conflict`: a
-refusal of the command itself, a failed attempt under section 6). The classification **must not** use the status alone, and
+it names, parsed from its answer. On EventSourcingDB an answer `200` holds an `error` item: a failed
+precondition (`precondition-violated`: a lost race, transient under section 1) or a schema violation
+(`event-schema-violated`: a refusal of the command itself, a failed attempt under section 6). The classification **must not** use the status alone, and
 **must not** look for a substring in the whole response (status line, headers and body): only the
 parsed error field counts.
 
@@ -394,13 +453,14 @@ race. The generator's tests feed both EventSourcingDB answers to its classifier.
 
 ### 15. An event a handler cannot decode is a failure
 
-- An event of a type none of the subscription's handlers takes is passed over (logged at debug
-  level). This is the only event a subscription may move past without handling it.
+- A subscription may move past three kinds of events without handling them, and past no other: an event of a type that
+  none of its handlers takes (logged at debug level); for a process manager, an event without its correlation field, which
+  belongs to no instance (one warning, 0006); and the event that `ops skip` named (logged at critical level, section 13).
 - An event of a handled type that cannot be decoded (missing field, wrong type, unknown version)
   is a failed attempt under section 2: 3 failures halt the subscription on it. Computing the
   event's lane key (section 9) counts the same way.
 - Nothing is ever skipped silently: the cursor **must never** move past an event that was neither
-  handled nor passed over by type.
+  handled nor is one of these three.
 
 **Rationale.** A decoder that returned "nothing" for a bad event turned a data error into a silent
 skip, and the read model drifted without a trace.
@@ -419,8 +479,9 @@ ends it (section 13).
   (the call's `retry.times` requests and the handler's second round). A run that ends without a
   `2xx` counts; the scenarios' `attempts: 2` (a first `500`, then `200`) stays one successful
   run. A call without any answer (refused connection, timeout, a name that does not resolve, or a
-  connection that breaks before the status line) is transient under section 1, so an outage of the provider shows as `retrying` and
-  `DEGRADED`, not as a halt. After the status line, an answer that is cut off or reset is a failed
+  connection that breaks before the status line) is transient under section 1, and so is an answer `429`, `502`, `503` or `504`: the
+  provider is overloaded, or its load balancer has nobody to ask. An outage of the provider shows as `retrying` and
+  `DEGRADED`, not as a halt. After another status line, an answer that is cut off or reset is a failed
   attempt, whatever its status.
 - Every call **must** send the handler's causation id (`handler_<name>_1:<event id>:<index>`, the
   form of section 9's reactions) as its idempotency key (`Idempotency-Key` header).
@@ -477,7 +538,7 @@ The model is untouched; `esdm lint` never sees any of this. For apps the contrac
 an app that answered `500` or `CONCURRENCY_CONFLICT` on a taken identity now answers
 `SUBJECT_NOT_PRISTINE`, and a client that retried every `409` should now retry only
 `CONCURRENCY_CONFLICT` and `CONCURRENT_WRITE`. `/health` gains fields; consumers that ignore
-unknown fields, as 0004 requires, are unaffected. `status.subscriptions` gains the value
+unknown fields, as 1003 requires, are unaffected. `status.subscriptions` gains the value
 `DEGRADED`: an alert that fires on anything but `OK` now also fires on a long outage.
 
 Sections 10 to 17 change what operators see: a halt now survives a restart (section 12) and ends
@@ -497,27 +558,10 @@ instead.
 
 ## Implementation status
 
-Rules 1 to 9: reported by each generator's own checks on 2026-11-29: C4 (all nine scenarios) and
-level 2 pass on both stores. One cross-check of all five on the final code is still to run.
-
-Rules 10 to 17 and the section 3 body with `haltedProcesses` and `degraded` (decided
-2026-11-30): **pending wave 3** in all five generators, both stores.
-
-- **nimbus** (both stores): rules 1 to 9, see the esdm-2-nimbus README, "Concurrency and odd
-  input". Parallel handling: keyed projections, policies and process manager feeds. Rules 10 to
-  17: pending wave 3.
-- **rust** (both stores): rules 1 to 9; keyed process manager lanes. Rules 10 to 17: pending
-  wave 3.
-- **python** (both stores, as of 2026-11-30): all nine rules; keyed policies, process manager
-  feeds and outbound handlers. Decoding an event and finding its lane key count as attempts under
-  sections 1 and 2. A reaction handled again has no second effect on both stores: a create mints
-  the identity derived from the reaction, PostgreSQL commits a reaction's command together with
-  its marker or outbox write, and EventSourcingDB skips a command whose cause is already on the
-  subject. A process manager instance halts on a command that fails 3 times, and `/health` lists
-  it in the field `haltedProcesses`. Rules 10 to 17: pending wave 3 (the feed read failure that
-  is retried without a halt today is section 10).
-- **symfony and opencqrs** (both stores): rules 1 to 8. They handle subscription events one at a
-  time, which meets rule 9 trivially. Rules 10 to 17: pending wave 3.
+All seventeen rules are implemented in all five generators, on both event stores. The
+[test catalog](../blueprint/tests.md) has the cases (`P1002-*` and the rules of the
+[blueprint](../blueprint/BLUEPRINT.md)). Every generator has a test for each, and black-box checks run against the
+generated apps with races, failures and restarts.
 
 ## Prior art
 
@@ -533,7 +577,7 @@ Rules 10 to 17 and the section 3 body with `haltedProcesses` and `degraded` (dec
 
 ## References
 
-- [0004](0004-domain-console-contract.md): the HTTP surface and the error envelope.
+- [1003](1003-domain-console-contract.md): the HTTP surface and the error envelope.
 - [0006](0006-process-manager-semantics.md) §8: per-instance halt.
 - [0007](0007-dynamic-consistency-boundary-semantics.md) §6: what the caller of a boundary write
   gets.

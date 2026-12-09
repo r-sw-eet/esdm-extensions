@@ -20,6 +20,14 @@ steps:
   - name: expedite-o1
     post: shopping/expedite-order
     body: { id: "o1" }
+  # Nobody cancels it, so the 3-second order-end timer fires and the process manager emits
+  # cancel-order (the PM path with an at-timer beside it). The next order waits for that: two
+  # timers that are due at once may fire in any order (1002 section 9).
+  - name: wait-o1-expired
+    get: shopping/list-orders?status=cancelled
+    poll: true
+    min_rows: 1
+    poll_timeout: 30
   # O2: quantity 1, so the else branch applies: 999 >= 99999 is false, the guard refuses.
   - name: place-o2
     post: shopping/place-order
@@ -27,6 +35,11 @@ steps:
   - name: expedite-o2-refused
     post: shopping/expedite-order
     body: { id: "o2" }
+  - name: wait-o2-expired
+    get: shopping/list-orders?status=cancelled
+    poll: true
+    min_rows: 2
+    poll_timeout: 30
   # O3: an empty item string breaks the quantifier, so the guard refuses even a big order.
   - name: place-o3
     post: shopping/place-order
@@ -34,20 +47,18 @@ steps:
   - name: expedite-o3-refused
     post: shopping/expedite-order
     body: { id: "o3" }
-  # O4: nobody cancels it, so the 3-second order-end timer fires and the process manager
-  # emits cancel-order (the PM path with an at-timer beside it).
-  - name: wait-expired
+  - name: wait-o3-expired
     get: shopping/list-orders?status=cancelled
     poll: true
     min_rows: 3
     poll_timeout: 30
-  # O5: cancelled by hand before the timer, its instance retires through endsWhen.
-  - name: place-and-cancel-o5
+  # O4: cancelled by hand before the timer, its instance retires through endsWhen.
+  - name: place-and-cancel-o4
     post: shopping/place-order
-    body: { id: "o5", amount: 10, quantity: 1, items: ["spanner"] }
-  - name: cancel-o5
+    body: { id: "o4", amount: 10, quantity: 1, items: ["spanner"] }
+  - name: cancel-o4
     post: shopping/cancel-order
-    body: { id: "o5" }
+    body: { id: "o4" }
 checkpoints:
   - name: list-orders
     get: shopping/list-orders

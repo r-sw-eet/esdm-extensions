@@ -1,7 +1,8 @@
 # Generator Proposal 1001: The Runtime Module Map
 
 - **Status:** Draft, written 2026-11-30 (not part of upstream ESDM); the owner's decisions of
-  2026-11-30 are in *Decided*. **Not implemented, pending wave 3**, see *Implementation status*
+  2026-11-30 are in *Decided*. Implemented in all five generators, see
+  *Implementation status*
 - **Target:** the *structure* of every generated app: one list of modules, each with the same
   function interfaces in every generator. **No schema change, no new kind, no change of behaviour
   beyond [1002](1002-runtime-contract.md)**
@@ -10,7 +11,7 @@
   esdm-2-opencqrs, esdm-2-rust) and the two that are coming (C#, Go on ArchitectureKit). Models and
   the HTTP surface are untouched
 - **Related:** [1002](1002-runtime-contract.md) fixes *what* the runtime does; this proposal fixes
-  *where* each rule lives. Builds on [0004](0004-domain-console-contract.md),
+  *where* each rule lives. Builds on [1003](1003-domain-console-contract.md),
   [0005](0005-reaction-payload-mapping.md), [0006](0006-process-manager-semantics.md),
   [0007](0007-dynamic-consistency-boundary-semantics.md), [0008](0008-query-parameters.md),
   [0009](0009-search-index.md), [0010](0010-external-systems.md)
@@ -93,7 +94,7 @@ several files; it **must not** be merged into another module.
   `HandleOrHalt` in C# and exported Go). The words stay the same.
 - **Per-model functions** carry the model item's name: `decide_<command>`, `project_<read_model>`,
   `key_<read_model>`. Model names keep their kebab form in ids and their language case in code.
-- **Errors** are named by their 0004/1002 `errorCode`. A language **may** use exceptions, result
+- **Errors** are named by their 1003/1002 `errorCode`. A language **may** use exceptions, result
   types or error values; the name of the error kind is the code (`IllegalTransition`,
   `SubjectNotPristine`, `ConcurrencyConflict`, `ConcurrentWrite`, `InvariantViolation`,
   `GuardViolation`, `InvalidId`, `InvalidInput`).
@@ -122,23 +123,23 @@ an identical API) and **nimbus** PostgreSQL (`eventstore_append` names the faile
 | `head` | none | Position? | `Unreachable` | 7 (start at end) |
 | `query` | boundary selector | list of `(Position, Event)` | `Unreachable` | 0007 |
 | `probe` | none | nothing | `Misconfigured`, `Unreachable` | 3, 11 |
-| `recent` | count | list of Event | `Unreachable` | 0004 `/_dev/events` |
+| `recent` | count | list of Event | `Unreachable` | 1003 `/_dev/events` |
 | `classify` | a raw store error, `booted` | `Transient`, `Refusal`, `Misconfigured` or `Fatal` | none | 1, 11, 14 |
 
 `Precondition` has four forms: `pristine(subject)`, `on_version(subject, version)`,
 `populated(subject)`, `boundary(instance, position)`. `PreconditionFailed.which` is filled where
-the store can say it (PostgreSQL), empty where it cannot (EventSourcingDB answers a bare 409; the
+the store can say it (PostgreSQL), empty where it cannot (EventSourcingDB names only its number; the
 caller explains it by reading again, 1002 §5). `causation` is stored on every event:
 `data.nimbusMeta.causationid` on EventSourcingDB, a `causation_id` column on PostgreSQL (both
 **nimbus** and **rust** do this today).
 
 - `probe` is a real authenticated call, not a bare ping (1002 §11): on EventSourcingDB
-  `POST /api/v1/verify-api-token`; on PostgreSQL `SELECT 1 FROM eventstore LIMIT 1` as the app's
+  `POST /api/v2/system/verify-token`; on PostgreSQL `SELECT 1 FROM eventstore LIMIT 1` as the app's
   user. It replaces the old `ping`; `/health` and the boot check both use it.
-- `classify` parses the store's error (1002 §14). On EventSourcingDB a `409` is split by the
-  parsed error body: a failed precondition (`state conflict`) is `Transient`, a schema violation
-  (`schema conflict`) is `Refusal`. It never decides by the status alone and never by a substring
-  of the whole response. HTTP 401 and 403, SQLSTATE class `28`, `3D000`, `42P01`, `42501`,
+- `classify` parses the store's error (1002 §14). On EventSourcingDB the
+  code of the `error` item decides: a failed precondition (`precondition-violated`) is `Transient`, a
+  schema violation (`event-schema-violated`) is `Refusal`. It never decides by the status alone and never by a substring
+  of the whole response. HTTP 401 and 403, SQLSTATE class `28`, `3D000`, `42P01`, `42501`, `42703`,
   `42P07` and `42710` are `Misconfigured`; an unresolvable host is `Misconfigured` while `booted` is false and
   `Transient` after boot (1002 §11). A stream the store closes (EventSourcingDB
   `server-shutting-down`, a clean end of the observe stream, a restart) is `Transient`
@@ -172,15 +173,22 @@ Pure functions, no store. Taken from **rust** and **nimbus** (`core/commands`, `
 | `evolve` | state, event | state | none | |
 | `fold` | id, events | state (status `undefined` when empty) | none | 8 |
 | `admit` | command, state, allowed `from` states | nothing | `IllegalTransition` | 8 |
-| `decide_<command>` | state, command | events | `IllegalTransition`, `GuardViolation` | |
+| `decide_<command>` | state, command | events | `IllegalTransition`, `GuardViolation`, `InvariantViolation` | |
 | `subject` | id | `/<aggregate>/<id>` | none | |
 | `run_<command>` | command, correlation, causation? | result | everything from M2 | 4, 5, 8 |
 
 `run_<command>` is the only caller of M2; HTTP handlers and reactions both call it.
 
+The invariants of an aggregate (0002) are part of `decide_<command>`: the new events are applied to the state, and the
+state after them is judged. So they run inside M2's guarded write and again on every retry, and never when a stream is
+only read.
+
+The free-standing events of a context and the commands bound to its boundaries (0007 section 8) form one more unit of
+this kind, named like the context: `aggregate.<context>`. Its commands all create.
+
 #### M4 `errors` (shared)
 
-The 0004 envelope `{ error, message, details: { errorCode, ... } }`. Taken from **rust**
+The 1003 envelope `{ error, message, details: { errorCode, ... } }`. Taken from **rust**
 `error.rs`, which already carries the two predicates every other module needs.
 
 | Function | Input | Output | 1002 |
@@ -228,7 +236,7 @@ Taken from **rust** `Registry` for the API and **python** for the pluggable stor
 | `failed` | id, event ref, error | the stored attempt count after this failure | 12 |
 | `halt_process` | process, instance, command or event ref, error, attempts | nothing | 0006 §8, 12 |
 | `retry` | id | the event ref it was halted on | 13 |
-| `skip` | id, event id (must be the halted event) | nothing; moves the cursor past it | 13 |
+| `skip` | id, event id (must be the halted event) | nothing; adds the id to `skipped`, the worker passes over that event only | 13 |
 | `statuses` | none | list of the 1002 §3 entry | 3 |
 | `halted` | none | the halted entries | 3 |
 | `halted_processes` | none | the `haltedProcesses` entries of 1002 §3 | 3 |
@@ -236,7 +244,7 @@ Taken from **rust** `Registry` for the API and **python** for the pluggable stor
 
 The **status store** is the `subscriptions` collection of section 4 in MongoDB on every target
 (see *Decided*): one document per subscription, `{ _id: <id>, position, state, event_id,
-event_type, error, attempts, since, failures }`, the cursor (M7) and the status in one document. It is
+event_type, error, attempts, since, failures, last, skipped }`, the cursor (M7) and the status in one document. It is
 durable in every role, also in `all`: the api role reads it for `/health`, the worker writes it,
 and `ops` reads and writes it (section 2, M16). Nothing about a subscription's state is kept only
 in memory. `failed` increments `attempts` with one atomic update outside any transaction the
@@ -253,7 +261,8 @@ MongoDB on every target (see *Decided*). PostgreSQL targets keep no cursor in Po
 | Function | Input | Output | 1002 |
 |---|---|---|---|
 | `load` | subscription id | Position? | 7 |
-| `save` | id, Position (monotonic: never moves back) | nothing | 7 |
+| `resume` | subscription id | Position?, the id and hash of its event (`last`), the skipped event ids | 7, 11 |
+| `save` | id, Position (monotonic: never moves back), `last`, the skipped ids it has passed | nothing | 7 |
 | `ensure` | all ids, with their start (`beginning` or `end`) | nothing | 7 |
 | `carry_over` | old id, new id | nothing | 7 (renames, section 7) |
 
@@ -272,9 +281,9 @@ A subscription is a value with: `id`, `types` (event types it reads), `start` (`
 | Function | Input | Output | 1002 |
 |---|---|---|---|
 | `run` | subscription, store, cursor, registry, pace | runs until stopped | 2, 7, 9 |
-| `window.admit` | position | ticket | 9 |
+| `window.admit` | position, hash of the event, size of its payload | ticket | 9 |
 | `window.done` | ticket | the new savable Position, if the gap-free prefix grew | 9 |
-| `lanes.queue` | key, task | nothing (same key: FIFO; other keys: in parallel up to `IN_FLIGHT = 16`) | 9 |
+| `lanes.queue` | key, task | nothing (same key: FIFO; up to `IN_FLIGHT = 16` keys in parallel) | 9 |
 
 - A `null` key means "no lane": the event is done at once (it touches nothing).
 - The cursor is saved over the gap-free prefix only, at most every 100 ms and once on stop.
@@ -337,7 +346,7 @@ Engine:
 | `handle` | event (the M8 `handle` of subscription `pm_<name>_1`, key `instance:<key>`) | nothing | 9, 0006 §4 |
 | `commit` | instance, step (state, timers, position, outbox in one write) | nothing | 0006 §5 |
 | `dispatch` | instance | sends the outbox in order through the command bus | 6 |
-| `tick` | now | fires due timers | 0006 §7 |
+| `tick` | now, how far the feed is | fires due timers once every event stored by then is applied | 0006 §7 |
 | `park` | instance, event | stores the event in the instance's inbox | 12 |
 | `retry_instance` | process, instance | clears the halt; the next `dispatch` sends the head entry again, then the inbox drains | 13 |
 | `skip_instance` | process, instance, command id or event id | drops that outbox entry (or passes over that event), clears the halt, drains the inbox | 13 |
@@ -428,11 +437,11 @@ from **rust** (`dcb.rs` per store).
 | Function | Input | Output | Errors | 1002 |
 |---|---|---|---|---|
 | `plan` | new events | touched instances | none | |
-| `check` | command, boundary, keys, history, new events | invariant? | none | |
-| `guard` (per store) | instance, judge | a `boundary` precondition for M1 `append` | `Unreachable` | 5 |
-| `refuse` | command, boundary, invariant? | `InvariantViolation`, or `ConcurrentWrite` when invariant is empty | | 5 |
+| `check` | instance, history, new events, the invariants the command may pass while they are broken | invariant? | none | |
+| `guard` (per store) | all touched instances, judge | one `boundary` precondition over all of them for M1 `append` | `Unreachable` | 5 |
+| `refuse` | command, boundary, invariant?, attempts | `InvariantViolation`, or `ConcurrentWrite` when invariant is empty | | 5 |
 
-On EventSourcingDB `guard` reads the instance with EventQL at a read position and returns an
+On EventSourcingDB `guard` reads all instances with one EventQL query at one read position and returns an
 EventQL precondition (`e.id AS INT > position`, 0007 §5). On PostgreSQL it returns a guard the
 store judges inside the append transaction under the append lock. A process-local lock alone is
 not a boundary: it does not hold across two app instances.
@@ -445,7 +454,8 @@ not a boundary: it does not hold across two app instances.
 | `probe_stores` | the role's stores | nothing; exits 78 on a configuration error | 11 |
 | `health` (`GET /health`) | status store, M1 `probe`, read store probe | the 1002 §3 body | 3 |
 | `health_subscriptions` (`GET /health/subscriptions`) | status store | `{ subscriptions }` | 3 |
-| `dev_catalog`, `dev_bpmn`, `dev_events` (`/_dev/catalog`, `/_dev/bpmn`, `/_dev/events`) | | 0004 | |
+| `health_ready` (`GET /health/ready`) | the marks of the worker's boot | `{ ready: true }` or `503 STARTING` | 3 |
+| `dev_catalog`, `dev_bpmn`, `dev_events` (`/_dev/catalog`, `/_dev/bpmn`, `/_dev/events`) | | 1003 | |
 | `ops_status`, `ops_retry`, `ops_skip`, `ops_retry_instance`, `ops_skip_instance` | CLI arguments | JSON on stdout, exit code | 12, 13 |
 | external: `send`, `run_effects` (2 rounds), `signature_ok`, `fingerprint`, `seen` / `remember` | | 0010 | 16 |
 | compose | target | services | |
@@ -454,7 +464,7 @@ not a boundary: it does not hold across two app instances.
 
 | Role | Runs | Serves HTTP |
 |---|---|---|
-| `api` | commands, queries, `/health`, `/health/subscriptions`, `/_dev/*` | yes |
+| `api` | commands, queries, `/health`, `/health/subscriptions`, `/health/ready`, `/_dev/*` when `DEV_CONSOLE` is `true` | yes |
 | `worker` | every M8 subscription (projections, policies, process manager feeds, outbound handlers), the M11 engine and its timers | no |
 | `all` | both, in one process | yes |
 
@@ -464,16 +474,17 @@ not a boundary: it does not hold across two app instances.
   missing variable is never a silent `all`.
 - The roles share nothing in memory. The api answers `/health` from the status store (M6), the
   process instance store (M11) and its own store probes; it never asks the worker.
-- `main` runs, in order: `probe_stores` (both roles probe every store they use), `ensure_indexes`,
-  and then for `worker`: `cursor.ensure`, the subscriptions, the process engine; for `api`: HTTP.
-  `all` does both.
+- `main` runs, in order: `probe_stores` (both roles probe every store they use, and the PostgreSQL
+  schema is made before the probe), `ensure_indexes`, and then for `worker`: the upgrade of rows of
+  an older release, `cursor.ensure`, the subscriptions, the process engine; for `api`: HTTP, which
+  answers `503` with the code `STARTING` until the worker has done the first two. `all` does both.
 - `probe_stores` calls M1 `probe` and an authenticated read-store call (MongoDB `listCollections`
   on the app's database, not `ping`, which MongoDB answers without credentials). A configuration
   error (1002 §11) logs one line `configuration error: <store>: <error>` and exits **78**. A
   transient error waits with the M5 pace and probes again; boot never ends on one.
-- `/health` `status` keys: `httpApi`, `eventStore`, `readStore`, `subscriptions`, `processes`. A
+- `/health` `status` keys: `httpApi`, `eventStore`, `readStore`, `subscriptions`, `processes`, `worker`. A
   target **may** keep its old keys (`eventSourcingDB`, `postgres`, `mongoDb`) beside them for one
-  release; consumers ignore unknown keys (0004). The body is the one of 1002 §3.
+  release; consumers ignore unknown keys (1003). The body is the one of 1002 §3.
 - Compose services: `eventstore` (EventSourcingDB 1.3.0 or PostgreSQL), `readstore` (MongoDB 7),
   `api`, `worker`. The names `api` and `worker` are fixed; the store service names **should**
   follow and are listed in `modules.json` either way.
@@ -495,7 +506,7 @@ never to a running process.
 | `ops status` | prints the status of every subscription and process manager | 0 nothing halted or degraded; 1 something halted or degraded; 3 store error |
 | `ops status --alive` | prints the worker heartbeat; touches no store | 0 the heartbeat is younger than 30 s; 1 otherwise |
 | `ops retry <subscription>` | clears the halt: `state` back to `running`, `attempts` 0; the worker tries the halted event again | 0 done; 1 not halted; 2 unknown id; 3 store error |
-| `ops skip <subscription> <eventId>` | moves the cursor past `<eventId>` (it must be the halted event), clears the halt, logs at critical level | 0 done; 1 not halted, or halted on another event; 2 unknown id; 3 store error |
+| `ops skip <subscription> <eventId>` | clears the halt and names `<eventId>` (it must be the halted event) as the one event the worker passes over, logs at critical level | 0 done; 1 not halted, or halted on another event; 2 unknown id; 3 store error |
 | `ops retry-instance <pm> <instance>` | clears the instance's halt; the head outbox entry (or the event) is tried again, then the inbox drains | 0 done; 1 not halted; 2 unknown process or instance; 3 store error |
 | `ops skip-instance <pm> <instance> <commandId>` | drops the outbox entry `<commandId>` (or passes over the halted event when `<commandId>` is its event id), clears the halt, the inbox drains; logs at critical level | 0 done; 1 not halted, or halted on another command or event; 2 unknown process or instance; 3 store error |
 | `ops verify` (PostgreSQL only) | checks the hash chain of the event table | 0 intact; 1 broken; 3 store error; 64 on EventSourcingDB, which keeps its own chain |
@@ -522,8 +533,11 @@ never to a running process.
 - **Heartbeat.** The worker writes the current time to the file `$OPS_HEARTBEAT` (default
   `/tmp/esdm-worker.alive`) at least every 10 s while every feed task of M8 and the M11 engine
   run, including while they retry or are halted. A feed task that ended stops the beat, so the
-  healthcheck fails and compose restarts the worker. A halt never does: the halted task keeps
+  healthcheck fails, and the process exits with 1, which makes compose restart the worker. A halt never does: the halted task keeps
   running and waiting.
+- **A worker that is gone or stands still.** The worker also writes the time into the read store every 10 s, and `/health` shows the
+  worker as `DEGRADED` when the newest one is older than 60 s (1002 §3). A worker whose loop does nothing for 30 s ends itself:
+  compose marks an unhealthy container and restarts only one that ended.
 
 ### 3. The store adapter boundary
 
@@ -560,17 +574,20 @@ generator, not just the same words:
 | Process manager subscription id | `pm_<manager_snake>_1` |
 | External handler subscription id | `handler_<handler_snake>_1` |
 | Subscription start | projections `beginning`; policies, process managers and handlers `end` |
-| Cursor and status (one document per subscription, MongoDB) | collection `subscriptions` `{ _id: <id>, position, state, event_id, event_type, error, attempts, since, failures }` |
+| Cursor and status (one document per subscription, MongoDB) | collection `subscriptions` `{ _id: <id>, position, state, event_id, event_type, error, attempts, since, failures, last, skipped }` |
 | PM instances (MongoDB) | `pm_<manager_snake>` |
 | PM inbox of halted instances (MongoDB) | `pm_<manager_snake>_inbox` |
 | Inbound call log (0010, MongoDB) | `inbound_calls` |
 | Read model rows (MongoDB) | `rm_<read_model_snake>`, each row with `_position` |
-| PostgreSQL event table, append lock, notify channel | `eventstore`, `4711`, `eventstore` |
+| Definition of the derived fields of the rows (MongoDB) | collection `derived_fields` `{ _id: <collection of the rows>, definition, upgrading: { definition, after } }`; `upgrading` only while an upgrade runs, `after` is the last row it has passed |
+| PostgreSQL event table, append lock, schema lock, notify channel | `eventstore`, `4711`, `4712`, `eventstore` |
+| PostgreSQL columns of the hash chain | `predecessor_hash`, `hash`, `hash_version`; the names of the other columns are a generator's own |
 | Roles (`APP_ROLE`) | `api`, `worker`, `all` |
 | Compose services | `api`, `worker` (fixed); `eventstore`, `readstore` (should) |
 | Repair CLI | `ops` with `status [--alive]`, `retry`, `skip`, `retry-instance`, `skip-instance` (M16); on PostgreSQL also `verify`, which `modules.json` does not list |
 | Worker heartbeat file | `$OPS_HEARTBEAT`, default `/tmp/esdm-worker.alive` |
-| `/health` `status` keys | `httpApi`, `eventStore`, `readStore`, `subscriptions`, `processes` |
+| Worker heartbeat in the read store (MongoDB) | collection `heartbeats` `{ _id: "worker", at }` |
+| `/health` `status` keys | `httpApi`, `eventStore`, `readStore`, `subscriptions`, `processes`, `worker` |
 | Exit codes | 0 ok, 1 halted, degraded or refused, 2 unknown id, 3 store error, 64 usage, 78 configuration error at boot |
 
 Projection, handler and PM ids follow nimbus, python and symfony, which already agree. The policy
@@ -635,7 +652,7 @@ Three files hold the structure check:
     "roles": ["api", "worker", "all"],
     "services": ["eventstore", "readstore", "api", "worker"],
     "ops": ["status", "retry", "skip", "retry-instance", "skip-instance"],
-    "healthStatus": ["httpApi", "eventStore", "readStore", "subscriptions", "processes"]
+    "healthStatus": ["httpApi", "eventStore", "readStore", "subscriptions", "processes", "worker"]
   }
 }
 ```
@@ -650,7 +667,8 @@ minor: a generator implementing blueprint 0.3 is version 0.3.z.
   `javascript`, `java`, `kotlin`, `php`, `python`, `rust`, `csharp`, `go`. `eventStore` is
   `eventsourcingdb` or `postgresql`; `readStore` is `mongodb` (see *Decided*).
 - `model` lists the model items the app was generated from, by their model (kebab) names: every
-  aggregate with its commands, every read model with `search: true` for paradigm `search-index`,
+  aggregate with its commands (and, under the name of the context, the unit of its free-standing events and bound
+  commands, M3), every read model with `search: true` for paradigm `search-index`,
   and the names of policies, process managers, event handlers (0010 outbound), dynamic consistency
   boundaries and external systems. Empty lists are written, not left out.
 - `modules` has one key per module: the fixed ids `store`, `write`, `errors`, `failure`,
@@ -765,14 +783,14 @@ generator has no such unit today.
 
 ## Implementation status
 
-**Not implemented; pending wave 3** (2026-11-30). The map is drawn from the five working trees of
-2026-11-30, uncommitted changes included; esdm-2-symfony was being edited by another session
-while it was read. The structure check exists: `conformance/module-map.json`,
-`conformance/modules.schema.json` and `conformance/modules.py` (section 5). No generator emits
-`modules.json` yet; each does so in its wave 3 lane and runs the check in `enforce` mode at the end
-of it.
+Implemented in all five generators, on both event stores. Every generated app carries a `modules.json`, and
+the structure check of section 5 (`conformance/modules.py` with `conformance/module-map.json` and
+`conformance/modules.schema.json`) passes in `enforce` mode for all of them. The parts marked **MEASURED**
+describe the generators before this work, as of 2026-11-30.
 
 ## Migration
+
+Every generator has taken these steps. The section stays as the record of the way there.
 
 Ground rules for every step:
 
@@ -804,7 +822,7 @@ Ground rules for every step:
     `halted` survives a restart; M11 `park`, the inbox and its drain (1002 §12).
   - *F-ops*: the `ops` CLI with the exact commands, output and exit codes of M16, M6 `retry` and
     `skip`, M11 `retry_instance` and `skip_instance` (1002 §13).
-  - *F-classify*: EventSourcingDB `409` split by the parsed error into lost race and refusal
+  - *F-classify*: EventSourcingDB error split by its code into lost race and refusal
     (1002 §14).
   - *F-decode*: types no handler takes passed over before decoding; a handled type that does not
     decode is a counted failure (1002 §15).
@@ -938,8 +956,7 @@ the names above.
 
 ### Order across generators
 
-Wave 3 (2026-11-30) runs every step of a generator in its own lane, all five at once; the order
-below holds inside each lane.
+The generators took the steps at the same time. The order below holds inside each of them.
 
 1. Step 0 (`modules.py`, report mode) for all.
 2. Renames (step 1) in all five; they are independent and can run in parallel lanes.
@@ -982,7 +999,7 @@ new one; the release notes of each generator list the mapping.
 - The FEEL compiler, the model loader and the CLI of each generator (generator internals, not
   the generated app).
 - Making the five generators share code. Only the cut is shared.
-- The HTTP surface (0004) and the runtime behaviour (1002): this proposal moves code, it does
+- The HTTP surface (1003) and the runtime behaviour (1002): this proposal moves code, it does
   not change what the code does, except the gaps named in the migration (symfony lanes, opencqrs
   boundaries, decode under the halt rule in nimbus and symfony) and the *F* steps, which carry
   1002 §10 to §17 into every generator.
@@ -999,7 +1016,7 @@ new one; the release notes of each generator list the mapping.
 ## References
 
 - [1002](1002-runtime-contract.md): the rules each function serves.
-- [0004](0004-domain-console-contract.md): the error envelope and the dev routes.
+- [1003](1003-domain-console-contract.md): the error envelope and the dev routes.
 - [0006](0006-process-manager-semantics.md): M11.
 - [0007](0007-dynamic-consistency-boundary-semantics.md): M15.
 - [0008](0008-query-parameters.md), [0009](0009-search-index.md): M14.

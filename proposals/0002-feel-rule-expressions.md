@@ -1,11 +1,12 @@
 # ESDM Extension Proposal 0002 — FEEL Rule Expressions
 
-- **Status:** Draft / proposed (not part of upstream ESDM) — implemented (subset), see *Implementation status*
+- **Status:** Draft / proposed (not part of upstream ESDM), see *Implementation status*
 - **Target:** a *convention* over existing core string fields — **no schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
-- **Affects:** `aggregate.invariants[].rule`, `process-manager.{invariants,constraints}[].rule`,
-  `process-manager.endsWhen[].condition`, `policy.constraints[].rule`, and any future guard
-  `condition` (see [0001](0001-aggregate-state-machine.md)) — **by interpretation only**
+- **Affects:** `aggregate.invariants[].rule`, `policy.constraints[].rule`, `event-handler.constraints[].rule`,
+  the process manager strings of [0006](0006-process-manager-semantics.md), the boundary strings of
+  [0007](0007-dynamic-consistency-boundary-semantics.md) and `admits[].when` of
+  [0001](0001-aggregate-state-machine.md), by interpretation only
 - **Related:** complements [0001 — Aggregate State Machine](0001-aggregate-state-machine.md)
 
 > This document is a proposal written in ESDM's idiom. It is **not** a description of shipping
@@ -58,16 +59,92 @@ prose it replaces.
 
 ### The convention
 
-A `rule` / `condition` string MAY be a FEEL expression. When it is, it is interpreted against
-the surrounding document's data:
+A `rule` / `condition` string MAY be a FEEL expression. Identifiers are field names. A predicate gives a
+boolean, a mapping gives a value. These places are compiled:
 
-- in an `aggregate` invariant/guard → against the aggregate's `state` fields;
-- in a `process-manager` invariant/constraint/`endsWhen` → against the process `state` and the
-  correlated events;
-- in a `policy` constraint → against the handled event's data.
+| Place | Names in scope | Meaning |
+|---|---|---|
+| `admits[].when` (0001), always FEEL | the aggregate's `state` and `status`, not the data of the command | checked before the command, see 0001 |
+| `aggregate.invariants[].rule` | the aggregate's `state` and `status` | [below](#aggregate-invariants) |
+| `policy.constraints[].rule`, `event-handler.constraints[].rule` | the data of the handled event | [below](#constraints-of-a-policy-and-an-event-handler) |
+| the mapping annotation (0005), always FEEL | the data of the handled event | 0005 |
+| a process manager (0006) | process state, event data | 0006 |
+| a consistency boundary (0007) | keys, events | 0007 |
 
-Identifiers are field names; the expression evaluates to a boolean (for guards/invariants/end
-conditions) or a value (for decisions/timers).
+`status` is in scope when the aggregate has a state machine, and its values are the names of the states.
+
+Not compiled, with a warning (W2) when they are FEEL: the `constraints` of a command, and the rules of
+a value object, an entity and a domain service. The `invariants` and `constraints` of a process manager
+are not compiled either: its state is derived from events that have happened, so there is nothing left
+to refuse (0006).
+
+### Aggregate invariants
+
+An invariant says what is true for the aggregate after every command.
+
+- It is checked after the decide step, on the state the new events lead to, and before they are stored.
+  A command that stores several events is checked once, on the state after the last one.
+- It is checked for every command of the aggregate, also for the one that creates it.
+- All invariants must hold. A predicate that is null is not true, so that invariant is broken. An
+  optional field therefore needs `note = null or ...`.
+- A broken invariant stores nothing and answers **409** `INVARIANT_VIOLATION` with
+  `details: {errorCode, command, invariant}`. Of several broken ones, the first in the order of the
+  model is named. A broken invariant of a boundary (0007) has `boundary` in addition.
+- The check is part of the guarded write: a command that loses a race reads the stream again, decides
+  again and is checked again.
+- **It is never checked when events are read.** Events stored before the invariant existed stay
+  readable; the next command on that aggregate has to lead to a state that keeps the rule.
+- The guards of 0001 come first: an inadmissible command answers `ILLEGAL_TRANSITION`.
+- `today()` and `now()` are the time of the attempt. In an invariant they warn (W4; 0007 W5 for a boundary):
+  time alone breaks such a rule, and then it stops every command. A guard is the place for a time.
+- **A field no event has set is null**, and only the `default` of its schema in `state` stands in for it. No
+  type has an empty value: an unset text is null and not `""`, an unset number is not 0. So `note = null`
+  asks whether a note was ever given. This holds for guards (0001) and for the state of a process manager
+  (0006) too. A guard or an invariant that reads a state field which no event carries and which has no
+  `default` is an error (E7), because it would always read null.
+
+**What it costs.** A command reads all events of its aggregate, with or without invariants, and judging them adds little.
+**MEASURED** on one laptop, median of a command on a stream of 0, 1,000 and 10,000 events: 12, 45 and 315 ms on EventSourcingDB 1.3.0, and
+3, 12 and 282 ms on PostgreSQL 16; without invariants 313 and 296 ms at 10,000. An aggregate that gets events without end is better cut into
+one per period. Stored states (snapshots) are out of scope.
+
+#### When a rule is broken already
+
+A rule can be broken without a command that broke it: the rule is newer than the events, or an import
+wrote them. Then it stops every command that leaves it broken. That is meant, because a course with more
+students than seats should not take one more. Two kinds of command pass:
+
+- **A command that ends the aggregate** (lifecycle `delete`) is not judged by the invariants of the
+  aggregate. Its state is of no use to anybody afterwards. Boundaries (0007) still judge it, since they are
+  about what stays.
+- **A command that makes it better** can be named as such. The annotation holds the names of the rules,
+  with commas between them, of its aggregate or of a boundary that judges it:
+
+  ```yaml
+  kind: command
+  name: release-seat
+  metadata:
+    annotations:
+      esdm-extensions.io/allowed-while-broken: no-more-students-than-seats
+  ```
+
+  Such a rule lets the command pass when it was not true before the write either. If it was true before, it
+  must be true after, as always, so the command cannot be what breaks it. Every other rule judges the
+  command as usual. Whether the command really makes it better is not computed: the model says so.
+
+A name that is no FEEL invariant, or one that does not judge the command, is an error (E8). The invariants
+of the aggregate judge neither its create (there is no state before it that could be broken) nor its end.
+
+### Constraints of a policy and an event handler
+
+A constraint says for which events the reaction runs.
+
+- All constraints must hold, on the data of the handled event. Null is not true.
+- If one does not hold, the reaction sends no command and makes no call. The event counts as handled,
+  and one log line names the policy (or the handler), the event and the first constraint that does not
+  hold.
+- The skip is final: the event is not looked at again, also when the constraint is about the time.
+- Every constraint must bind to every event the policy handles.
 
 ### Declaring the language (optional, lint-clean)
 
@@ -92,17 +169,27 @@ ESDM's knowledge. Make it explicit one of two ways (both leave `esdm lint` green
 > document must mix FEEL and prose, prefix the string (`rule: "feel: amount >= 0"`); otherwise
 > declare the language at document or project level.
 
+The rules:
+
+- `feel` is the only value of `options.rules.lang` and of the annotation. Another one is an error (E5).
+- The config says it for every document of the model, the annotation for one document, the prefix for
+  one string. There is no way to switch it off below.
+- The prefix `feel: ` is always removed, also in a document that is FEEL anyway and in `admits[].when`.
+- In an aggregate, a policy and an event handler every rule stands alone, so a document may have FEEL
+  rules next to prose ones. In a process manager and a boundary the strings depend on each other: either
+  all of them are FEEL or none is, and the prefix on some of them only is an error (E6).
+- A rule that is prose is not compiled and warns (W1; 0006 and 0007 have codes of their own).
+- A prose invariant of an aggregate does not warn when a scenario of that aggregate names it in
+  `then.rejection.invariant`: something else refuses the command, such as the state machine of
+  [0001](0001-aggregate-state-machine.md), and the emitted test of the scenario proves it.
+
 ### Supported FEEL subset (v1)
 
 The generator compiles a bounded subset — the regular-shaped ~80% that covers real invariants
 without becoming a general-purpose language.
 
-**Every row below was run through the reference parser on 2026-08-14**, and each is shown as an
-expression rather than a category, because a category hides the difference between "the parser
-takes this" and "the proposal wishes it did". A reader must be able to tell what a generator
-accepts without reading a generator.
-
-**Live** - parses, binds, compiles:
+Each row is an expression rather than a category, so that a reader can tell what a generator accepts
+without reading a generator. The shared vectors (`feel`) have cases for all of them.
 
 | Expression                                                        |                                               |
 |-------------------------------------------------------------------|-----------------------------------------------|
@@ -110,46 +197,26 @@ accepts without reading a generator.
 | `amount > 1 and status = "sent"` · `not(amount > 1)`              | boolean                                       |
 | `(a or b) and c`                                                  | grouping                                      |
 | `status = "sent"` · `amount = 12.5` · `a = true` · `a = null`     | string, number, boolean and null literals     |
-| `validUntil >= today()` · `now()`                                 | clock, compiled to injected values            |
+| `validUntil >= today()` · `now()`                                 | clock, the time of the attempt                |
 | `status in ["sent","draft"]` · `qty in [1,2,3]`                   | membership over a literal list                |
 | `amount > -1`                                                     | negative literals                             |
 | `qty between 1 and 10` · `qty in [1..10]`                         | both desugar to two comparisons               |
 | `amount + 1` · `amount * qty` · `total / count`                   | arithmetic, per the amendment below           |
 | `if qty > 1 then "bulk" else "single"`                            | conditional, lowest precedence                |
-| `date("2026-01-01")` · `validUntil + duration("P14D")`            | temporal, at last                             |
+| `date("2026-01-01")` · `validUntil + duration("P14D")`            | temporal                                      |
 | `starts with(s, "x")` · `ends with(s, "x")` · `contains(s, "en")` | string functions                              |
-| `count(tags)` · `sum(amounts)`                                    | collection functions                          |
+| `count(tags)` · `sum(amounts)` · `list contains(tags, "rush")`    | collection functions                          |
 | `every t in tags satisfies t != ""` · `some …`                    | quantifiers, variable scoped to the predicate |
 | `customer.name`                                                   | path access                                   |
+| `lines[qty > 1]` · `count(quotes[status = "sent"])`               | list filters                                  |
 
-**Not live, though small and worth having** - in rough order of cost:
+**List filters.** The predicate in the brackets is asked for each item, and the items for which it is
+true stay, in their order. In it, the properties of the item win over names from outside, and `item` is
+the item itself (`amounts[item > 10]`). Null and false both leave the item out. A filter over null is
+null. A filter is a list, so it goes into `count`, `sum`, a quantifier or another filter. Where the type of the
+items is not known, only `item.<name>` reaches a property. A number in the brackets (DMN: the n-th item) is an error.
 
-| Expression      | What happens today     |                              |
-|-----------------|------------------------|------------------------------|
-| `customer.name` | rejected, no `.` token | nested payloads are ordinary |
-
-**What is left.** The model-layer gap this section used to describe was closed on 2026-08-14: a
-field now keeps an object's `properties` and an array's `items`, so `count`, `sum`, the quantifiers
-and `customer.name` all work. One thing remains out:
-
-- **List filters** (`items[qty > 1]`). They need a filtered collection to be a value in its own
-  right, which only pays off alongside more collection functions than this subset has.
-
-*Projecting* a collection was the other gap, and it closed the same day. Evaluating an array and
-storing one are different capabilities: the six document-backed targets carried lists natively all
-along, while both relational projectors emitted a scalar column - Doctrine stringified the array to
-`'Array'` and Django coerced it into a `CharField`, so the row silently lost its list instead of
-failing. Both now project JSON (`JSONB` / `JSONField`), and the `quotes` read model in the
-manufacturing scenario carries `tags` so all eight targets are pinned against a golden that holds a
-real list (`["rush"]`) and an empty one.
-
-Anything not *live* is **rejected at parse time**, never silently miscompiled.
-
-> `null` was in the broken list when this table was first measured: it lexed as an identifier, so
-> `a = null` parsed and then reported `unknown field "null"`, blaming the model for the parser's
-> omission. Fixed in all four generators on 2026-08-14, which also settled a semantic question the
-> bug had hidden - PHP's loose equality makes `0 == null` true, so a comparison against the null
-> literal compiles to identity there while everything else keeps loose equality.
+Everything outside this table is **rejected at generation**, never silently miscompiled.
 
 ## Amendment (2026-08-14): arithmetic
 
@@ -198,8 +265,7 @@ there.
 **Division by zero.** A literal zero divisor is a validation error. At runtime a zero divisor
 yields FEEL's `null`, and the two contexts differ deliberately: in a predicate, an order comparison
 with that `null` is `null` and counts as false, so a guard such as `total / count > 1` refuses (`!=` is
-true, see the [amendment of 2026-12-06](#amendment-2026-12-06-null-types-and-dates)); in a 0005 mapping, `null` must **not** be written into a command field - the
-reaction fails loudly and dispatches nothing.
+true, see the [amendment of 2026-12-06](#amendment-2026-12-06-null-types-and-dates)); in a 0005 mapping, see *Null in a mapping* in the amendment of 2026-12-07.
 
 **Precision, and what actually goes wrong.** DMN specifies decimal arithmetic; all four reference
 targets use binary64. This amendment does **not** claim decimal semantics, because none of the four
@@ -276,23 +342,9 @@ Beyond the existing binding check, two rules the model already has the informati
 
 All three abort before the adapter, like every other gate.
 
-### Still out of scope after this amendment
-
-`date ± duration` stays blocked. It reads like arithmetic, but it needs `duration("P14D")` and
-`date(...)` - calls with arguments - and the AST's call node carries no arguments at all. That is an
-AST change and belongs in its own amendment, together with the collection quantifiers that are
-blocked for the same reason.
-
-### Before any of this is implemented
-
-Add a conformance fixture that uses arithmetic, and record the golden, **before** writing the
-compiler in any generator. 0005 shipped its implementation with a fixture that never exercised it,
-so eight green targets proved nothing about the new path; the same mistake is available here and is
-cheaper to avoid than to repair.
-
 ## Amendment (2026-12-06): null, types and dates
 
-What an expression gives where the sections above left it open. The shared vectors of the
+What an expression gives where the sections above left it open (the instants, the order of texts, equal objects and the years since 2026-12-07). The shared vectors of the
 [blueprint](../blueprint/vectors/README.md) (`feel`, `feel-product`) hold the cases.
 
 - **`and` and `or` have three values.** `false and null` is false, `true or null` is true, every other
@@ -315,6 +367,16 @@ What an expression gives where the sections above left it open. The shared vecto
   type does not match, and a null `x` matches a null item only.
 - **Two types.** Every comparison between two types is null, `=` and `!=` as well, so it counts as false in a
   guard. Booleans have no order, so `<`, `<=`, `>` and `>=` between two of them are null.
+- **Date-times compare as instants**, in all six comparisons, in `in`, `between` and `list contains`:
+  `2026-01-01T10:00:00Z` equals `2026-01-01T11:00:00.000+01:00`. It applies when both sides are dates by
+  their type (`format: date-time` or `date`, or an expression that gives one) and one of them is a date-time;
+  a date is its midnight in UTC. A text that is no date-time is null there. Digits after the millisecond are
+  cut off. Between two dates, and for every text without such a format, the texts are compared.
+- **Texts have the order of their code points**, which is the order of their UTF-8 bytes. Languages with
+  UTF-16 strings order an emoji before U+FF5E; that is not the order here.
+- **Two objects are equal** when they have the same keys with equal values, whatever their order. Two lists
+  are equal when they have equal items in the same order.
+- **Years are 0001 to 9999.** A date plus a duration that leaves them is null.
 - **`sum` adds in list order**, as 64-bit floating point numbers, without correcting the rounding. `sum` of
   an empty list is 0.
 - **Dates.** `today()` is `YYYY-MM-DD`; `now()` is UTC with milliseconds and `Z`. A day that does not
@@ -333,10 +395,91 @@ What an expression gives where the sections above left it open. The shared vecto
 |---------------------------------------------------------------|----------------------------------------------------------------|
 | `sum([])` is 0, the total of nothing                          | null                                                           |
 | Durations may be in weeks (`P2W`), and not in months or years | days and times, or years and months; no weeks                  |
-| A date is a text (`2026-01-01`), so it compares with a text   | dates are types of their own; a date and a text do not compare |
+| A date is a text (`2026-01-01`), so it compares with a text; date-times compare as instants | dates are types of their own; a date and a text do not compare |
 | Numbers are 64-bit floating point                             | decimal numbers                                                |
 
 Beyond this table the subset is smaller than FEEL: what it does not know is refused before generation.
+
+## Amendment (2026-12-07): types, null in a mapping, codes
+
+### Types at generation
+
+A field has the type its JSON Schema declares. A field without a type, with several types (except one
+type and `null`), or inside an open object (`type: object` without `properties`) has an unknown type:
+everything is allowed with it, and the rules at run time apply. For known types these are errors (E3):
+
+- a comparison between two types (`amount >= "0"`), and a list or an object in a comparison of order.
+  Booleans have no order. `= null` and `!= null` are always allowed;
+- a literal outside the `enum` of the field it is compared with, also in `in [...]` and for `status`;
+- a date (`today()`, `now()`, `date(...)`, a date plus a duration) against a field that is not a string
+  with `format: date` or `format: date-time`, and a duration added to such a field. The format is what
+  tells a date from a text;
+- arithmetic on something that is not a number, a division or a fraction for an `integer` field;
+- an argument a function does not take: `count` and `list contains` need a list, `sum` a list of numbers,
+  `contains`, `starts with` and `ends with` a text;
+- a filter or a quantifier over something that is not a list, and a part of `and`, `or`, `not`, `if`,
+  `satisfies` or a filter that is not a boolean.
+
+A name the scope does not have, a property an object does not declare, and a path on something that is
+not an object are E2.
+
+### Values of a command
+
+JSON Schema has words that limit a value, and the model is their only place. They are asked where a value
+comes in: in a command over HTTP and in the payload of a webhook (0010), at every depth. A value that
+breaks one is 400 `INVALID_INPUT`, with an issue whose `path` leads to it.
+
+- Asked: `type`, `enum`, `const`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`,
+  `multipleOf`, `minLength`, `maxLength`, `minItems`, `maxItems`, `uniqueItems`, `required`,
+  `format: date` and `format: date-time`. The exact meaning is in the
+  [blueprint](../blueprint/BLUEPRINT.md#write), the cases in the vector suite `door-value`.
+- A `date-time` is stored in UTC with milliseconds: `2026-01-01T00:30:00+02:00` becomes
+  `2025-12-31T22:30:00.000Z`. So stored times have one form and their text order is their time order.
+- A word that limits a value and is not in the list (`pattern`, another `format`, `oneOf`, `anyOf`, `allOf`, `not`,
+  `additionalProperties: false`) gives the warning `core`, "not checked". A word on the identity field does too, because an
+  id has a rule of its own (1002).
+- A command that a policy or a process manager sends is not asked, and a stored event never is. Both would
+  stop a reaction for ever on something that has happened, only because a limit is newer.
+
+### Null in a mapping
+
+A mapping value (0005), an `emit` value (0006) or a payload value of a route (0010) that is null leaves an
+**optional** command field with a type out. For a **required** field, and for a field without a type, the
+null is sent and the input check of the command decides. Where the schema does not admit null, that check
+refuses it: nothing is stored, and the event is tried again and then counted as failed, like every other
+failure of a reaction (1002). It is never filled with a zero or an empty text.
+
+### Codes
+
+| Code | Condition |
+|------|-----------|
+| E1   | The string does not parse, uses FEEL outside the subset, calls a function with the wrong number of arguments, divides by a literal zero, or has a literal date or duration that does not exist. |
+| E2   | A name does not exist in the scope of this place. |
+| E3   | The types do not fit, see above. |
+| E4   | A predicate gives something other than a boolean. |
+| E5   | `options.rules.lang` or the annotation `esdm-extensions.io/lang` has a value other than `feel`. |
+| E6   | A process manager or a boundary has the prefix `feel: ` on some of its strings only. |
+| E7   | A guard or an invariant of an aggregate reads a state field that no event carries and that has no `default`. |
+| E8   | `allowed-while-broken` is empty, or names something that is no FEEL invariant that can be broken before this command. |
+| W1   | A rule of an aggregate, a policy or an event handler is prose, so it is not compiled. One warning per rule. An invariant that a rejection names does not warn. |
+| W2   | A rule is FEEL at a place that is not compiled, or a document has a kind no generator knows. |
+| W3   | An annotation `esdm-extensions.io/...` is unknown or stands on a kind of document where it means nothing. |
+| W4   | An invariant of an aggregate reads `today()` or `now()`. |
+
+E1 to E4 are used for the places of this document and for `admits[].when`. The other proposals give the
+same errors their own codes where they say so. Every message has one form in all generators, one line
+each:
+
+```
+error 0002 E3: aggregate "quote": invariant "not-negative": amount is a number and "0" is a string, they do not compare
+warning 0002 W1: policy "confirm": constraint "only-large" is prose, so it is not compiled
+```
+
+That is the severity, the proposal and the code, the document as kind and name, and a text that names
+the part of the document. The wording of the text is free, the names in it are not. A generator runs
+all its checks before it stops, so one run shows every finding. `--strict` (in the config `lint.strict`)
+turns every warning into an error. References that belong to core ESDM, such as a command that
+publishes an event of another aggregate, have the code `core`.
 
 ## Validation — two layers, both before codegen
 
@@ -351,7 +494,7 @@ esdm lint (raw files, structure)          ← existing gate, pre-parse
    → adapter.generate
 ```
 
-The FEEL validator does three escalating checks — the last two are things `esdm lint`
+The FEEL validator does three escalating checks. The last two are things `esdm lint`
 *cannot* do, because it does not hold the model:
 
 1. **Parse (syntactic).** Valid FEEL grammar — catches `status == "sent"` (FEEL uses `=`),
@@ -371,8 +514,8 @@ FEEL conditions become **compile-time** predicates in the event-sourcing *decide
 runtime rule engine. Illustrative:
 
 ```yaml
-# ESDM (a guard on accept-quote)
-condition: status = "sent" and validUntil >= today()
+# a guard on accept-quote (0001, admits)
+when: status = "sent" and validUntil >= today()
 ```
 ```
 # generated, in the aggregate's decide step (pseudocode — any target language)
@@ -382,16 +525,15 @@ acceptQuote(today):
     record QuoteAccepted(id)
 ```
 
-Other targets: `endsWhen.condition` → the process-manager's completion check; a `timers`
-`firesAt: sentAt + duration("P14D")` → a scheduled deadline; a decision `if … then … else …`
-→ a branch value. The temporal functions (`today()/now()/duration()`) give ESDM the **time**
-its prose fields could only describe.
+`endsWhen.condition` becomes the completion check of the process manager and `timers` become due
+times (0006). The temporal functions (`today()/now()/duration()`) give ESDM the **time** its prose
+fields could only describe.
 
 ## Examples
 
 ```yaml
-# guard / precondition — "can only be accepted while sent and still valid"
-condition: status = "sent" and validUntil >= today()
+# guard of 0001: "can only be accepted while sent and still valid"
+when: status = "sent" and validUntil >= today()
 
 # aggregate invariant — "the total can never be negative"
 rule: amount >= 0
@@ -399,11 +541,12 @@ rule: amount >= 0
 # process-manager end — "ends once accepted, rejected or expired"
 condition: status in ["accepted", "rejected", "expired"]
 
-# timer / deadline — "expire 14 days after it was sent"
-firesAt: sentAt + duration("P14D")
+# a value in a mapping (0005): "orders over 10,000 € need approval"
+esdm-extensions.io/mapping: |
+  { approval: if amount > 10000 then "needed" else "none" }
 
-# decision / branch — "orders over 10,000 € need approval"
-decision: if amount > 10000 then "needs-approval" else "auto-approve"
+# policy constraint: "only for large orders"
+rule: amount > 10000
 
 # collection rules
 rule: every item in lineItems satisfies item.quantity > 0
@@ -439,31 +582,10 @@ unchanged. A model with zero FEEL behaves exactly as today.
 
 ## Implementation status
 
-The reference implementation (the **ESDM toolchain**, see the repository [README](../README.md)) ships
-FEEL as a lexer / parser / compiler / model-aware validator:
-
-- **Implemented syntax:** comparisons (`=`, `!=`, `<`, `<=`, `>`, `>=`), `and` / `or` /
-  `not(…)`, membership over literal lists (`x in ["a", "b"]`), parentheses,
-  string/number/boolean literals, field identifiers, and `today()` / `now()` (compiled to
-  injected clock values).
-- **Validation:** a model-aware gate runs after parse and before generation — parse errors
-  and unknown-field binding errors abort generation with the offending expression; syntax
-  outside the subset is rejected, never silently miscompiled. (Type-checking identifiers
-  against their declared field types is open.)
-- **Compilation:** the same AST compiles to native decide-step guards in each of the
-  generator's target languages — no runtime rule engine.
-- **Where it is wired:** `admits[].when` of [0001](0001-aggregate-state-machine.md)
-  state-machine documents, and - since [0005](0005-reaction-payload-mapping.md) - the value
-  expressions of a reaction mapping. Extending the pipeline to `invariants` / `endsWhen` /
-  `timers` is open, as are ranges (`[1..10]`), `if … then … else`, durations/date arithmetic and
-  the collection quantifiers.
-- **Arithmetic (amendment 2026-08-14): implemented in all four generators on the same day.**
-  Negative literals, `between` and ranges landed with it. Two implementation notes the amendment
-  called for and got: arithmetic compiles through each target's helper rather than to bare
-  operators, and a zero divisor yields NaN so that every comparison against it is false - which
-  also meant Java's ordering had to become a predicate, since one `int` from `compare()` cannot
-  make both directions false. The gate enforces both of the amendment's rules, using field types
-  the binder never previously had.
+Implemented in all five generators (see the repository [README](../README.md)), on both event stores: the whole subset, the type checks, every place of the table in *The convention*, and all codes.
+There is one parser, one checker and one compiler for all places, and the expressions become code of the
+target language, not a rule engine. The shared vectors `feel`, `feel-product` and `model-gates` hold the
+cases; the scenario `courses` runs invariants and constraints against a real app.
 
 ## Prior art
 

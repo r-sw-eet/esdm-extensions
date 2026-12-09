@@ -17,6 +17,22 @@
       }
     },
     {
+      "step": "wait-o1-expired",
+      "endpoint": "GET shopping/list-orders?status=cancelled",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abplace-o1\u00bb",
+            "amount": 5000,
+            "quantity": 3,
+            "status": "cancelled"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
       "step": "place-o2",
       "endpoint": "POST shopping/place-order",
       "status": 200,
@@ -35,6 +51,28 @@
           "errorCode": "GUARD_VIOLATION",
           "command": "expedite-order"
         }
+      }
+    },
+    {
+      "step": "wait-o2-expired",
+      "endpoint": "GET shopping/list-orders?status=cancelled",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abplace-o1\u00bb",
+            "amount": 5000,
+            "quantity": 3,
+            "status": "cancelled"
+          },
+          {
+            "id": "\u00abplace-o2\u00bb",
+            "amount": 999,
+            "quantity": 1,
+            "status": "cancelled"
+          }
+        ],
+        "total": 2
       }
     },
     {
@@ -59,7 +97,7 @@
       }
     },
     {
-      "step": "wait-expired",
+      "step": "wait-o3-expired",
       "endpoint": "GET shopping/list-orders?status=cancelled",
       "status": 200,
       "body": {
@@ -87,19 +125,19 @@
       }
     },
     {
-      "step": "place-and-cancel-o5",
+      "step": "place-and-cancel-o4",
       "endpoint": "POST shopping/place-order",
       "status": 200,
       "body": {
-        "id": "\u00abplace-and-cancel-o5\u00bb"
+        "id": "\u00abplace-and-cancel-o4\u00bb"
       }
     },
     {
-      "step": "cancel-o5",
+      "step": "cancel-o4",
       "endpoint": "POST shopping/cancel-order",
       "status": 200,
       "body": {
-        "id": "\u00abplace-and-cancel-o5\u00bb"
+        "id": "\u00abplace-and-cancel-o4\u00bb"
       }
     }
   ],
@@ -111,7 +149,7 @@
       "body": {
         "items": [
           {
-            "id": "\u00abplace-and-cancel-o5\u00bb",
+            "id": "\u00abplace-and-cancel-o4\u00bb",
             "amount": 10,
             "quantity": 1,
             "status": "cancelled"
@@ -145,21 +183,21 @@
       "body": [
         {
           "aggregate": "order",
-          "aggregateId": "\u00abplace-and-cancel-o5\u00bb",
+          "aggregateId": "\u00abplace-and-cancel-o4\u00bb",
           "event": "cancelled",
           "playhead": 2,
           "payload": {
-            "id": "\u00abplace-and-cancel-o5\u00bb",
+            "id": "\u00abplace-and-cancel-o4\u00bb",
             "status": "cancelled"
           }
         },
         {
           "aggregate": "order",
-          "aggregateId": "\u00abplace-and-cancel-o5\u00bb",
+          "aggregateId": "\u00abplace-and-cancel-o4\u00bb",
           "event": "placed",
           "playhead": 1,
           "payload": {
-            "id": "\u00abplace-and-cancel-o5\u00bb",
+            "id": "\u00abplace-and-cancel-o4\u00bb",
             "items": [
               "spanner"
             ],
@@ -175,26 +213,6 @@
           "playhead": 2,
           "payload": {
             "id": "\u00abplace-o3\u00bb",
-            "status": "cancelled"
-          }
-        },
-        {
-          "aggregate": "order",
-          "aggregateId": "\u00abplace-o2\u00bb",
-          "event": "cancelled",
-          "playhead": 2,
-          "payload": {
-            "id": "\u00abplace-o2\u00bb",
-            "status": "cancelled"
-          }
-        },
-        {
-          "aggregate": "order",
-          "aggregateId": "\u00abplace-o1\u00bb",
-          "event": "cancelled",
-          "playhead": 3,
-          "payload": {
-            "id": "\u00abplace-o1\u00bb",
             "status": "cancelled"
           }
         },
@@ -216,6 +234,16 @@
         {
           "aggregate": "order",
           "aggregateId": "\u00abplace-o2\u00bb",
+          "event": "cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abplace-o2\u00bb",
+            "status": "cancelled"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o2\u00bb",
           "event": "placed",
           "playhead": 1,
           "payload": {
@@ -226,6 +254,16 @@
             "amount": 999,
             "status": "open",
             "quantity": 1
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abplace-o1\u00bb",
+          "event": "cancelled",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abplace-o1\u00bb",
+            "status": "cancelled"
           }
         },
         {

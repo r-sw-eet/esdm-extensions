@@ -32,6 +32,8 @@
     {"id":"text-after-the-context","input":{"mapping":"{ id: id } x","event":{"id":"r1","product":"bolt","quantity":3,"price":2500,"rush":true,"note":"a, b: c"}},"expect":{"error":"MAPPING_SYNTAX"}},
     {"id":"unknown-field","input":{"mapping":"{ requestId: nope }","event":{"id":"r1","product":"bolt","quantity":3,"price":2500,"rush":true,"note":"a, b: c"}},"expect":{"error":"FEEL_UNKNOWN_FIELD"}},
     {"id":"arithmetic-on-text","input":{"mapping":"{ total: product + 1 }","event":{"id":"r1","product":"bolt","quantity":3,"price":2500,"rush":true,"note":"a, b: c"}},"expect":{"error":"FEEL_ARITHMETIC_TYPE"}},
-    {"id":"arithmetic-on-boolean","input":{"mapping":"{ total: rush * 2 }","event":{"id":"r1","product":"bolt","quantity":3,"price":2500,"rush":true,"note":"a, b: c"}},"expect":{"error":"FEEL_ARITHMETIC_TYPE"}}
+    {"id":"arithmetic-on-boolean","input":{"mapping":"{ total: rush * 2 }","event":{"id":"r1","product":"bolt","quantity":3,"price":2500,"rush":true,"note":"a, b: c"}},"expect":{"error":"FEEL_ARITHMETIC_TYPE"}},
+    {"id":"if-over-a-boolean","input":{"mapping":"{ price: if rush then price * 2 else price }","event":{"id":"r1","product":"bolt","quantity":3,"price":2500,"rush":true,"note":"a, b: c"}},"expect":{"value":[["price",5000]]}},
+    {"id":"if-over-a-number","input":{"mapping":"{ price: if price then 1 else 2 }","event":{"id":"r1","product":"bolt","quantity":3,"price":2500,"rush":true,"note":"a, b: c"}},"expect":{"error":"FEEL_TYPE"}}
   ]
 }

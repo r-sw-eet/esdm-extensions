@@ -29,6 +29,7 @@ One file per suite, `<suite>.json`:
 | `minted-id-v5` | `causation` | the UUID text |
 | `causation-id` | `reactor`, `eventId`, `index` | the text |
 | `outbox-id` | `manager`, `instance`, `trigger`, `index` | the text |
+| `arming-id` | `manager`, `instance`, `timer`, `trigger` | the UUID as text |
 | `delay` | `n`, from 1 | milliseconds |
 | `lifecycle` | `name` of the command, `annotation` (the value of `esdm-extensions.io/lifecycle`, or null) | `create`, `mutate` or `delete`; or LIFECYCLE: refused at generation |
 | `timer-due` | `from` (UTC), `value` and `unit` of an `after` | the due time |
@@ -39,11 +40,13 @@ One file per suite, `<suite>.json`:
 | `osa-distance` | `a`, `b`, `max` | the distance; null when it is more than `max` |
 | `distance-m` | `lat1`, `lng1`, `lat2`, `lng2` in degrees | `value` in meters, and `tolerance`: the largest allowed difference |
 | `parse-params` | `query` (its name), `parameters` (JSON Schema as in the model), `raw` (the query string without `?`) | the typed parameters; or the refusal: `error`, `errorCode`, `query`, `parameter` |
-| `feel` | `expression`, `fields` (name to declared type; `any` has none), `context` (name to value) | the result; or an error class, below |
+| `feel` | `expression`, `fields` (name to declared type: a word, where `any` has none, or a JSON Schema as in the model), `context` (name to value) | the result; or an error class, below |
 | `feel-product` | `expression`, `fields`, `over` (name to a list of `data.values`), below | the list of results |
 | `pm-commit-guard` | `stored` (the instance record, or null), `guard` (`kind` `event` with `position`; or `timer` with `position`, `timer`, `armingId`) | whether the guarded update applies |
 | `mapping` | `mapping` (0005), `event`: the data of the handled event; `data.fields` has the declared types | the list of `[field, value]` in the author's order; or MAPPING_SYNTAX or a FEEL class |
-| `model-gates` | `example` (a folder of `examples/`), `edits`: `file`, `from`, `to`, where `from` occurs once | `value` `generated`, or `error` with the number and code of the rule; `names`: texts the output holds |
+| `model-gates` | `example` (a folder of `examples/`), `edits`: `file`, `from`, `to`, where `from` occurs once, or is null for a new file with the text `to`, and both are null for a file to remove; `strict`: with `--strict`; `options`: the `options` of `esdmgen.yaml` | `value` `generated` and, where there must be one, `warning`; or `error`. Both have the whole code of the rule; `names`: texts the same line holds |
+| `door-value` | `schema` of a command, `value` that came from outside (R10-3, R10-10) | `value` as it goes to the command, or INVALID_INPUT with the `path` of the first issue |
+| `open-value` | `value` of an open field of a command (R9-12) | `value` `kept`, or INVALID_INPUT |
 | `classify` | one failure in neutral words, below | `transient`, `misconfigured`, `final` or `counted` |
 | `check-payload` | `payload`; `data.schema` is its JSON Schema | `value` `accepted`, or SCHEMA_MISMATCH with the `path` |
 | `signature` | `kind`, `secret`, `body` (the raw text), `header` (null: not sent) | whether the call is let in |
@@ -52,7 +55,7 @@ One file per suite, `<suite>.json`:
 | `pm-sequence` | `manager`, `triggers`: `event` (a name in `data.events`), `instance`, `at`; or `timer`, `instance`, `armingId`; below | `applied`, one per trigger, and `records` |
 | `pm-schedule` | `seed` | `steps`, `records`, `sent`, `skipped`, below |
 | `state-machine` | `model` (a name in `data.models`), `aggregate`, `history` and `command` (names in `data.events` and `data.commands`), below | the `event` type and the `state` after it; or the `error` code and its `message` |
-| `boundary-check` | `model` (a name in `data.models`), `stored` events, the event to `append` | a list of `boundary`, `keys`, `breaks` |
+| `boundary-check` | `model` (a name in `data.models`), `stored` events, the event to `append`, `bound`: `boundary` and `keys` of the instance its command is bound to, if any, `allowed`: the rules its command names in `allowed-while-broken` (R10-2b), if any | a list of `boundary`, `keys`, `breaks`, by boundary and then by the text of the keys |
 | `boundary-log` | `model`, `appends` (names in `data.events`) | per append the list of keys it breaks |
 | `error-envelope` | the refusal: `errorCode` and the values of its text | `status` and the whole `body` |
 | `runner-normalize` | `endpoint`, `sorted`, `captures`, `body` | the normalized body |
@@ -64,8 +67,11 @@ One file per suite, `<suite>.json`:
 | `search` | `query`, `words`, `filter`, below | `total`, `ids`, `matchedIn` and, where the query has them, `facets` |
 
 `model-gates`: run `generate` with `--skip-lint` on a copy of the example after the edits. `generated`: exit 0 and the app is
-written. `error`: exit 1 and nothing is written. The rule (`0007 E2`, `0002`) says which check must refuse; the text of the
-message is free, but for `names`. With `generated`, `names` stand in a warning.
+written. `error`: exit 1 and nothing is written. The expected finding is one line of the output of the form
+`error <code>: <document>: <text>` or `warning <code>: <document>: <text>` (0002, *Codes*), such as `error 0007 E2: ...`, and that
+line holds all of `names`; its other words are free, and other findings may stand next to it. White space before the line and
+colours do not count. A case without a code does not look at the output. A generator whose config has another form writes
+`options` in its own.
 
 `classify`: the test builds the error its own driver throws for the description.
 
@@ -73,13 +79,14 @@ message is free, but for `names`. With `generated`, `names` stand in a warning.
 |---|---|
 | `postgresql` | `sqlstate` |
 | `mongodb` | `code`, `labels` |
-| `eventsourcingdb` | `status` and `body` of the answer |
+| `pool` | `store`: no free connection of the pool of that store in time, as the driver or pool of the generator reports it |
+| `eventsourcingdb` | `status` and `body` of the answer; with `code`, the body is an `error` item with the code `https://docs.eventsourcingdb.io/errors/<code>`, then `end` |
 | `transport` | `failure` of a call to the event store after the boot: `connection-refused`, `connection-reset`, `broken-pipe`, `closed-by-peer`, `body-ends-early`, `timeout`, `tls-closed-by-peer`, `malformed-http`, `tls-handshake`, `tls-certificate`, `tls-version` |
 | `app` | `errorCode` of a refusal of the family |
 | `handler` | `message` of an error the app does not know |
 | `wrapped` | `root` with `links` plain errors around it, each the cause of the next |
 
-A generator has the PostgreSQL cases for its PostgreSQL target and the EventSourcingDB cases for the other one.
+A generator has the PostgreSQL cases, with `pool-postgresql`, for its PostgreSQL target and the EventSourcingDB cases for the other one.
 
 `list` and `search-cases`: the ids stand for the items. `hits` are compared as a whole.
 
@@ -129,8 +136,8 @@ in those lists: `V.search-sample`, tier `core`. The expected answer of a request
 - `boundary-log`: every sequence of four appends to an empty log. An append with an empty list is stored, another one is not.
   `data.sample` has case ids.
 - `pm-sequence`: the event `at` n has id "n", position n, time `2026-01-01T00:00:<n in two digits>.000Z`, the type and data of
-  `data.events[<manager>][<event>]`, and the instance as `id` in its data. The k-th timer that the sequence arms gets the arming
-  id `n<k>`, over both instances. A trigger is applied when the step gives a record. The commands of a step go to the end of
+  `data.events[<manager>][<event>]`, and the instance as `id` in its data. Arming ids are those
+  of R11-3. A trigger is applied when the step gives a record. The commands of a step go to the end of
   the outbox that is there, also when a retired instance starts again. `records` are in the order `i1`, `i2`, without an
   instance that never started. `data.sample` has case ids.
 
@@ -195,9 +202,10 @@ FEEL error classes (a generator maps its own error to the class in its runner):
 | Class | Meaning |
 |---|---|
 | `FEEL_SYNTAX` | the text does not parse |
-| `FEEL_UNKNOWN_FIELD` | a name that is neither a field in scope nor a quantifier variable |
+| `FEEL_UNKNOWN_FIELD` | a name that is neither a field in scope nor a quantifier variable, a property an object does not declare, a path on something that is no object |
 | `FEEL_ARITY` | a function with the wrong number of arguments |
-| `FEEL_ARITHMETIC_TYPE` | arithmetic on a text or boolean field or literal |
+| `FEEL_ARITHMETIC_TYPE` | arithmetic on a text or boolean field or literal, also a duration on a text without a date format |
+| `FEEL_TYPE` | every other finding on types of 0002 (E3) |
 | `FEEL_ZERO_DIVISOR` | a division by a literal zero |
 | `FEEL_DURATION` | a duration in months or years, or of a field |
 | `FEEL_DATE` | a `date()` of a literal day that does not exist |

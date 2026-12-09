@@ -1,0 +1,615 @@
+{
+  "steps": [
+    {
+      "step": "open-yoga",
+      "endpoint": "POST enrolment/open-course",
+      "status": 200,
+      "body": {
+        "id": "\u00abY\u00bb"
+      }
+    },
+    {
+      "step": "open-without-seats",
+      "endpoint": "POST enrolment/open-course",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "open-course breaks a-course-has-seats",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "open-course",
+          "invariant": "a-course-has-seats"
+        }
+      }
+    },
+    {
+      "step": "open-with-a-minimum-too-high",
+      "endpoint": "POST enrolment/open-course",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "open-course breaks the-minimum-fits-the-seats",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "open-course",
+          "invariant": "the-minimum-fits-the-seats"
+        }
+      }
+    },
+    {
+      "step": "raise-the-minimum",
+      "endpoint": "POST enrolment/change-minimum",
+      "status": 200,
+      "body": {
+        "id": "\u00abY\u00bb"
+      }
+    },
+    {
+      "step": "raise-the-minimum-too-far",
+      "endpoint": "POST enrolment/change-minimum",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "change-minimum breaks the-minimum-fits-the-seats",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "change-minimum",
+          "invariant": "the-minimum-fits-the-seats"
+        }
+      }
+    },
+    {
+      "step": "yoga-has-its-details",
+      "endpoint": "GET enrolment/list-courses",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abY\u00bb",
+            "title": "Yoga",
+            "seats": 2,
+            "minimum": 2,
+            "status": "open",
+            "details": {
+              "note": null,
+              "room": {
+                "name": "A",
+                "sizes": [
+                  12,
+                  7.5
+                ]
+              },
+              "tags": [
+                "mat",
+                null,
+                true
+              ],
+              "extra": {}
+            }
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "change-the-details",
+      "endpoint": "POST enrolment/change-details",
+      "status": 200,
+      "body": {
+        "id": "\u00abY\u00bb"
+      }
+    },
+    {
+      "step": "book-ada",
+      "endpoint": "POST enrolment/book-seat",
+      "status": 200,
+      "body": {
+        "id": "\u00abADA\u00bb"
+      }
+    },
+    {
+      "step": "ada-has-her-notice",
+      "endpoint": "GET office/list-notices",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN1\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "ada",
+            "text": "Your seat is paid for."
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "ada-has-her-invoice",
+      "endpoint": "GET office/list-invoices",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abI1\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "ada",
+            "price": 40
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "book-ada-twice",
+      "endpoint": "POST enrolment/book-seat",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "book-seat breaks one-seat-at-a-time of one-seat-per-student",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "book-seat",
+          "boundary": "one-seat-per-student",
+          "invariant": "one-seat-at-a-time"
+        }
+      }
+    },
+    {
+      "step": "book-bob-for-free",
+      "endpoint": "POST enrolment/book-seat",
+      "status": 200,
+      "body": {
+        "id": "\u00abBOB\u00bb"
+      }
+    },
+    {
+      "step": "book-eve-into-a-full-course",
+      "endpoint": "POST enrolment/book-seat",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "book-seat breaks no-more-students-than-seats of seats-of-a-course",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "book-seat",
+          "boundary": "seats-of-a-course",
+          "invariant": "no-more-students-than-seats"
+        }
+      }
+    },
+    {
+      "step": "release-bob",
+      "endpoint": "POST enrolment/release-seat",
+      "status": 200,
+      "body": {
+        "id": "\u00abR\u00bb"
+      }
+    },
+    {
+      "step": "release-bob-twice",
+      "endpoint": "POST enrolment/release-seat",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "release-seat breaks only-a-booked-seat-is-released of one-seat-per-student",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "release-seat",
+          "boundary": "one-seat-per-student",
+          "invariant": "only-a-booked-seat-is-released"
+        }
+      }
+    },
+    {
+      "step": "book-eve-as-a-guest",
+      "endpoint": "POST enrolment/book-guest",
+      "status": 200,
+      "body": {
+        "id": "\u00abEVE\u00bb"
+      }
+    },
+    {
+      "step": "eve-has-her-notice",
+      "endpoint": "GET office/list-notices",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN1\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "ada",
+            "text": "Your seat is paid for."
+          },
+          {
+            "id": "\u00abN2\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "eve",
+            "text": "Your seat is paid for."
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "step": "eve-has-her-invoice",
+      "endpoint": "GET office/list-invoices",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abI1\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "ada",
+            "price": 40
+          },
+          {
+            "id": "\u00abI2\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "eve",
+            "price": 15
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "step": "book-an-unknown-course",
+      "endpoint": "POST enrolment/book-seat",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "book-seat breaks the-course-exists of booking",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "book-seat",
+          "boundary": "booking",
+          "invariant": "the-course-exists"
+        }
+      }
+    },
+    {
+      "step": "close-with-a-minimum-too-high",
+      "endpoint": "POST enrolment/close-course",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "close-course breaks the-minimum-fits-the-seats",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "close-course",
+          "invariant": "the-minimum-fits-the-seats"
+        }
+      }
+    },
+    {
+      "step": "close-yoga",
+      "endpoint": "POST enrolment/close-course",
+      "status": 200,
+      "body": {
+        "id": "\u00abY\u00bb"
+      }
+    },
+    {
+      "step": "book-a-closed-course",
+      "endpoint": "POST enrolment/book-seat",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "book-seat breaks the-course-is-open of booking",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "book-seat",
+          "boundary": "booking",
+          "invariant": "the-course-is-open"
+        }
+      }
+    },
+    {
+      "step": "unknown-command",
+      "endpoint": "POST enrolment/cancel-course",
+      "status": 404,
+      "body": {
+        "error": "NOT_FOUND",
+        "message": "There is nothing at this path",
+        "details": {
+          "errorCode": "NOT_FOUND"
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "list-courses",
+      "endpoint": "GET enrolment/list-courses",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abY\u00bb",
+            "title": "Yoga",
+            "seats": 2,
+            "minimum": 0,
+            "status": "closed",
+            "details": {
+              "a.b": {
+                "c.": 1
+              },
+              "room": {
+                "name": "B"
+              },
+              "prices": [
+                {
+                  "to": 10.25,
+                  "from": 1
+                },
+                []
+              ]
+            }
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "list-bookings",
+      "endpoint": "GET enrolment/list-bookings",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "booking": "\u00abADA\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "ada",
+            "price": 40,
+            "channel": "web"
+          },
+          {
+            "booking": "\u00abBOB\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "bob",
+            "price": 0,
+            "channel": "web"
+          },
+          {
+            "booking": "\u00abEVE\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "eve",
+            "price": 15,
+            "channel": null
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "list-invoices",
+      "endpoint": "GET office/list-invoices",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abI1\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "ada",
+            "price": 40
+          },
+          {
+            "id": "\u00abI2\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "eve",
+            "price": 15
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "list-notices",
+      "endpoint": "GET office/list-notices",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN1\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "ada",
+            "text": "Your seat is paid for."
+          },
+          {
+            "id": "\u00abN2\u00bb",
+            "course": "\u00abY\u00bb",
+            "student": "eve",
+            "text": "Your seat is paid for."
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "course",
+          "aggregateId": "\u00abY\u00bb",
+          "event": "course-closed",
+          "playhead": 5,
+          "payload": {
+            "id": "\u00abY\u00bb",
+            "status": "closed"
+          }
+        },
+        {
+          "aggregate": "course",
+          "aggregateId": "\u00abY\u00bb",
+          "event": "minimum-changed",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00abY\u00bb",
+            "minimum": 0
+          }
+        },
+        {
+          "aggregate": "notice",
+          "aggregateId": "\u00abN2\u00bb",
+          "event": "notice-written",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abN2\u00bb",
+            "text": "Your seat is paid for.",
+            "course": "\u00abY\u00bb",
+            "student": "eve"
+          }
+        },
+        {
+          "aggregate": "invoice",
+          "aggregateId": "\u00abI2\u00bb",
+          "event": "invoice-raised",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abI2\u00bb",
+            "price": 15,
+            "course": "\u00abY\u00bb",
+            "student": "eve"
+          }
+        },
+        {
+          "aggregate": "enrolment",
+          "aggregateId": "\u00abEVE\u00bb",
+          "event": "guest-booked",
+          "playhead": 1,
+          "payload": {
+            "price": 15,
+            "course": "\u00abY\u00bb",
+            "booking": "\u00abEVE\u00bb",
+            "student": "eve"
+          }
+        },
+        {
+          "aggregate": "enrolment",
+          "aggregateId": "\u00abR\u00bb",
+          "event": "seat-released",
+          "playhead": 1,
+          "payload": {
+            "course": "\u00abY\u00bb",
+            "student": "bob"
+          }
+        },
+        {
+          "aggregate": "enrolment",
+          "aggregateId": "\u00abBOB\u00bb",
+          "event": "seat-booked",
+          "playhead": 1,
+          "payload": {
+            "price": 0,
+            "course": "\u00abY\u00bb",
+            "booking": "\u00abBOB\u00bb",
+            "channel": "web",
+            "student": "bob"
+          }
+        },
+        {
+          "aggregate": "notice",
+          "aggregateId": "\u00abN1\u00bb",
+          "event": "notice-written",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abN1\u00bb",
+            "text": "Your seat is paid for.",
+            "course": "\u00abY\u00bb",
+            "student": "ada"
+          }
+        },
+        {
+          "aggregate": "invoice",
+          "aggregateId": "\u00abI1\u00bb",
+          "event": "invoice-raised",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abI1\u00bb",
+            "price": 40,
+            "course": "\u00abY\u00bb",
+            "student": "ada"
+          }
+        },
+        {
+          "aggregate": "enrolment",
+          "aggregateId": "\u00abADA\u00bb",
+          "event": "seat-booked",
+          "playhead": 1,
+          "payload": {
+            "price": 40,
+            "course": "\u00abY\u00bb",
+            "booking": "\u00abADA\u00bb",
+            "channel": "web",
+            "student": "ada"
+          }
+        },
+        {
+          "aggregate": "course",
+          "aggregateId": "\u00abY\u00bb",
+          "event": "details-changed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abY\u00bb",
+            "details": {
+              "a.b": {
+                "c.": 1
+              },
+              "room": {
+                "name": "B"
+              },
+              "prices": [
+                {
+                  "to": 10.25,
+                  "from": 1
+                },
+                []
+              ]
+            }
+          }
+        },
+        {
+          "aggregate": "course",
+          "aggregateId": "\u00abY\u00bb",
+          "event": "minimum-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abY\u00bb",
+            "minimum": 2
+          }
+        },
+        {
+          "aggregate": "course",
+          "aggregateId": "\u00abY\u00bb",
+          "event": "course-opened",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abY\u00bb",
+            "seats": 2,
+            "title": "Yoga",
+            "status": "open",
+            "details": {
+              "note": null,
+              "room": {
+                "name": "A",
+                "sizes": [
+                  12,
+                  7.5
+                ]
+              },
+              "tags": [
+                "mat",
+                null,
+                true
+              ],
+              "extra": {}
+            },
+            "minimum": 1
+          }
+        }
+      ]
+    }
+  ]
+}
