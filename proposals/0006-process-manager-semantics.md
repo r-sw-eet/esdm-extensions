@@ -540,7 +540,7 @@ does not change. A strict mode turns that warning into an error.
 
 ## Implementation status
 
-Implemented in all five generators (see the repository [README](../README.md)), on both event stores, with all codes. The scenario [`conformance/scenarios/trials.yaml`](../conformance/scenarios/trials.yaml)
+Implemented in all six generators (see the repository [README](../README.md)), on both event stores, with all codes. The scenario [`conformance/scenarios/trials.yaml`](../conformance/scenarios/trials.yaml)
 runs the example against the golden answers; the vector suites `pm-step`, `pm-schedule` and `model-gates` hold the
 pure parts. Two clarifications came out of the build:
 

@@ -220,7 +220,7 @@ ESDM is by **the native web** (Golo Roden) — confirmed in the vendor's own doc
 
 ## Implementation status
 
-Implemented in all five generators (see the repository [README](../README.md)), on both event stores:
+Implemented in all six generators (see the repository [README](../README.md)), on both event stores:
 
 - `states`, `transitions`, `neutral` and `admits` compile to a status that the evolve step keeps and a
   guard at the top of each decide step; an illegal `(state, command)` pair answers **409 Conflict**.

@@ -582,7 +582,7 @@ unchanged. A model with zero FEEL behaves exactly as today.
 
 ## Implementation status
 
-Implemented in all five generators (see the repository [README](../README.md)), on both event stores: the whole subset, the type checks, every place of the table in *The convention*, and all codes.
+Implemented in all six generators (see the repository [README](../README.md)), on both event stores: the whole subset, the type checks, every place of the table in *The convention*, and all codes.
 There is one parser, one checker and one compiler for all places, and the expressions become code of the
 target language, not a rule engine. The shared vectors `feel`, `feel-product` and `model-gates` hold the
 cases; the scenario `courses` runs invariants and constraints against a real app.

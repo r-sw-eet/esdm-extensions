@@ -2,7 +2,7 @@
 
 Version: **0.3.0**, released on 2026-12-09 (change rule 8; history in [CHANGELOG.md](CHANGELOG.md)).
 
-The five generators (esdm-2-nimbus, esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs) emit apps that behave the
+The six generators (esdm-2-nimbus, esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs, esdm-2-golang) emit apps that behave the
 same. This document is the language-neutral contract between them: every generator implements each item below with the same
 name (in its own casing), fields, inputs, outputs, error codes and constants. It refines the proposals
 [1001](../proposals/1001-runtime-module-map.md) (module map) and [1002](../proposals/1002-runtime-contract.md) (runtime
@@ -22,22 +22,22 @@ that counts towards a halt (1002 §2).
 
 ## Change rules
 
-These rules keep the five generators from drifting apart. They apply to every change, whoever makes it.
+These rules keep the six generators from drifting apart. They apply to every change, whoever makes it.
 
 1. **The blueprint first.** A change to an interface, a runtime rule, a stored field, an error shape or a family constant is
    written here before or together with the code, wherever the change started. A rule is one sentence with a new ID in the
    part of its topic. Its exact details go to the proposal or the table that owns them, its cases to tests.json, the gap it
    closes to the changelog.
-2. **All five, then commit.** A rule goes into every generator, on both of its targets. No generator commits a family change
+2. **All six, then commit.** A rule goes into every generator, on both of its targets. No generator commits a family change
    while another one still lacks it; the commits land as one wave.
 3. **Same tests, same IDs.** [tests.md](tests.md) lists the family tests. Every generator has a test for each ID of level
    unit, live and vector, with the same cases, inputs and results, marked `blueprint-test: <ID>`. Pure logic is tested from the
    shared [vectors/](vectors/README.md). `conformance/blueprint_tests.py check <repo> --mode enforce` fails on a missing or
    unknown ID of either tier; the benchmark is checked with `--level blackbox`. A rule is not done until its IDs exist and pass
-   in all five.
+   in all six.
 4. **Proof against the old code.** Every new test fails on the code before the fix and passes after it.
 5. **A generator that differs reports it.** A detail a generator needs and no rule states (a stricter guard, an extra field) is
-   added here and goes into all five. It is never left as a one-off.
+   added here and goes into all six. It is never left as a one-off.
 6. **Totals are not the measure.** Suites differ in size by language. The family set is the per-ID check.
 7. **Versions.** The blueprint has a semantic version. A generator that implements blueprint `X.Y` has version `X.Y.z`; the
    patch is its own, for a fix that changes no family interface. A new rule raises the minor version. Below 1.0 a breaking
@@ -48,7 +48,7 @@ These rules keep the five generators from drifting apart. They apply to every ch
    later under load. A fix inside one generator needs no release of the other four. And a conformance run, the benchmark or an
    operator can read from an app which rules it was built against.
 8. **Release gate.** A version is released only when `conformance/blueprint_tests.py` finds every unit, live and vector ID in
-   all five generators, the black-box checks of esdm-bench pass on all ten targets, and each generator's own suite is green in
+   all six generators, the black-box checks of esdm-bench pass on all twelve targets, and each generator's own suite is green in
    both tiers, `core` and `full`. Until then it is marked "not released" here and in the changelog, and no generator
    publishes it.
 
@@ -973,7 +973,7 @@ One value each, in every generator. Times are in milliseconds unless a unit is n
 
 ## 5. Tricks
 
-All five have these, in plain code.
+All six have these, in plain code.
 
 - **Group commit (PG).** A drain of the AppendQueue takes up to APPEND_BATCH waiting appends into one transaction and one store
   call, with a result per item (a subtransaction each); the next drain starts when the one before has committed. HTTP workers
