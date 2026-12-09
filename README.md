@@ -41,7 +41,7 @@ The full file is [quote.statemachine.yaml](examples/0002-feel/quote.statemachine
 flowchart LR
     ESDM[ESDM model<br/>+ extensions] --> GEN[Code generator]
     GEN --> APP[Running application]
-    APP -->|0004| CONSOLE[Domain console]
+    APP -->|1003| CONSOLE[Domain console]
 ```
 
 You write the model in YAML. Each generator produces an application for its own language and
@@ -51,11 +51,12 @@ framework. One console works with all of them.
 
 ### Model extensions
 
+Proposals from 0001 upwards extend the model. The numbers 0003 and 0004 are free.
+
 | Proposal | What it adds | Status |
 |---|---|---|
-| [0001 Aggregate State Machine](proposals/0001-aggregate-state-machine.md) | Which commands are allowed in which state | Partly implemented |
-| [0002 FEEL Rule Expressions](proposals/0002-feel-rule-expressions.md) | Conditions on data and time, in a subset of the DMN expression language | Partly implemented |
-| [0004 Domain Console Contract](proposals/0004-domain-console-contract.md) | A development API that lets one console work with every generated application | Implemented |
+| [0001 Aggregate State Machine](proposals/0001-aggregate-state-machine.md) | Which commands are allowed in which state | Implemented |
+| [0002 FEEL Rule Expressions](proposals/0002-feel-rule-expressions.md) | Conditions on data and time, in a subset of the DMN expression language | Implemented |
 | [0005 Reaction Payload Mapping](proposals/0005-reaction-payload-mapping.md) | Which data a policy passes on to the command it triggers | Implemented |
 | [0006 Process Manager Semantics](proposals/0006-process-manager-semantics.md) | Long-running processes with state and timers | Implemented |
 | [0007 Dynamic Consistency Boundary Semantics](proposals/0007-dynamic-consistency-boundary-semantics.md) | Rules across many records, such as one account per email address | Implemented |
@@ -70,8 +71,17 @@ applications behave.
 
 | Proposal | What it defines | Status |
 |---|---|---|
-| [1001 Runtime Module Map](proposals/1001-runtime-module-map.md) | A common internal structure for all generated applications | Draft |
-| [1002 Runtime Contract](proposals/1002-runtime-contract.md) | Behaviour under concurrent writes, failures and restarts | Draft, partly implemented |
+| [1001 Runtime Module Map](proposals/1001-runtime-module-map.md) | A common internal structure for all generated applications | Implemented |
+| [1002 Runtime Contract](proposals/1002-runtime-contract.md) | Behaviour under concurrent writes, failures and restarts | Implemented |
+| [1003 Domain Console Contract](proposals/1003-domain-console-contract.md) | A development API that lets one console work with every generated application | Implemented |
+
+### Other notations
+
+Proposals from 2001 upwards produce an ESDM model from another notation.
+
+| Proposal | What it defines | Status |
+|---|---|---|
+| [2001 BPMN to ESDM Mapper](proposals/2001-bpmn-to-esdm-mapper.md) | A BPMN diagram becomes an ESDM model | Partly implemented, in [bpmn-2-esdm](https://github.com/r-sw-eet/bpmn-2-esdm) |
 
 Each proposal has an *Implementation status* section with the details.
 

@@ -1,6 +1,6 @@
 # ESDM Extension Proposal 0007: Dynamic Consistency Boundary Semantics
 
-- **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM). Implemented 2026-11-28 in all five generators, see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM), see *Implementation status*
 - **Target:** a *convention* over the core `dynamic-consistency-boundary` kind: its existing string
   fields and its existing structure. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -8,7 +8,7 @@
 - **Related:** writes `consults[].criteria` and `invariants[].rule` in
   [0002](0002-feel-rule-expressions.md)'s FEEL and adds list filters to 0002's subset; refuses a
   command the same way as [0001](0001-aggregate-state-machine.md) and 0002 do; observable through
-  [0004](0004-domain-console-contract.md)
+  [1003](1003-domain-console-contract.md)
 
 > This document is a proposal written in ESDM's idiom. It is **not** a description of shipping
 > ESDM behaviour. Where it makes claims about existing ESDM, those are marked **MEASURED** or
@@ -103,7 +103,7 @@ their events before one of them fails on the unique key.
 
 ### The structure is there; the meaning is prose
 
-**DOCUMENTED**, from the core schema (the `esdm` v0.12.0 embedded schema and upstream v0.15.0
+**DOCUMENTED**, from the core schema (the embedded schemas of `esdm` v0.12.0 and v0.15.0
 agree on every point below). A `dynamic-consistency-boundary` carries `scope` (one bounded
 context), `identifiedBy`, `consults` and `invariants`. The schema's own comments already fix several
 rules:
@@ -153,7 +153,7 @@ the subject it writes to.
 - **The switch already exists.** Whether a string is FEEL is declared exactly as 0002 says:
   generator config, the document annotation `esdm-extensions.io/lang: feel`, or a `feel:` prefix on
   one string. **MEASURED**: the example model below lints with **zero findings** on `esdm`
-  v0.12.0.
+  v0.15.0.
 
 ## Specification
 
@@ -199,6 +199,8 @@ for any command: one bound to the boundary, and one bound to an aggregate.
   `generated`), as the core says.
 - **One write, many instances.** A write that touches several instances (an address that is freed
   and one that is taken) checks each of them.
+- **A static key is always known.** A key with `source: static` has its fixed text in every check, also when
+  a command of an aggregate writes. It then acts like a literal in the `criteria`.
 - **The aggregate checks stay.** A command bound to an aggregate keeps its own checks (0001, 0002,
   the subject check of the store). The boundary adds to them in the same write.
 
@@ -208,15 +210,23 @@ skip is not a rule. And products keep their aggregates: `register-user` stays on
 ### 4. One write, step by step
 
 1. Decide the command as today: the aggregate, 0001 and 0002. This gives the events to append.
-2. For each instance the events touch (section 3), take the **read position** first, then read the
-   events of the instance with its `criteria`.
+2. Take the **read position** first, then read the events of all instances that the new events touch
+   (section 3), with their `criteria` joined in **one query**.
 3. Build `events` for each instance: the events read, then the new events that belong to it.
-4. Evaluate every invariant of the boundary. If one is not `true`, refuse (section 6). Nothing is
-   written.
-5. Append all events in one write, with one store check per instance: **no event of this instance
+4. Evaluate every invariant of each boundary. If one is not `true`, refuse (section 6). Nothing is
+   written. Only an invariant that the command names in `allowed-while-broken` and that was not `true` over the
+   events read alone does not refuse ([0002](0002-feel-rule-expressions.md#when-a-rule-is-broken-already)).
+5. Append all events in one write, with one store check over all instances: **no event of them
    was appended after the position of step 2**.
-6. If a store check fails, another write came in between. Start again at step 1, at most 3
-   attempts in total. Then refuse (section 6).
+6. If a store check fails, another write came in between. Wait a random part of a pause that doubles with
+   each attempt (25 ms, at most 1 s), and start again at step 1, at most 16 attempts in total and not after 20 s.
+   Then refuse (section 6).
+
+Why 16 attempts, and not the 3 of an aggregate: many commands of different callers meet on one instance
+of a boundary, and every one of them may be accepted. **MEASURED**: with 3 attempts and short pauses, 3 to 5 of 20
+bookings at once on 20 free seats were accepted, and the others were told to try again. With the rule above
+all 20 are, the last one after 0.5 s on PostgreSQL and 0.9 s on EventSourcingDB; of 50 at once all 50 are, after
+0.6 s and 2.7 s. A command that breaks the rule is still refused at once, on its first attempt that sees it.
 
 The read position is the id of the newest event in the store. ESDM core uses the same term in
 `dynamic-consistency-boundary`; the DCB specification calls it the sequence position and sends it
@@ -231,7 +241,7 @@ The behaviour is the same on every store; the mechanism is the generator's.
   `recursive`, in `antichronological` order, and stops after the first event: its id is the read
   position. An empty store has none; the bound is then `-1`. Step 2 then reads with an EventQL
   query built from the `criteria`. Reads do not block writes. Step 5 adds one `isEventQlQueryTrue`
-  precondition per instance, **bounded by the read position**: `FROM e IN events WHERE e.id AS INT
+  precondition over all instances, **bounded by the read position**: `FROM e IN events WHERE e.id AS INT
   > <read position> AND (<criteria as EventQL>) PROJECT INTO COUNT() == 0`. **DOCUMENTED** by the
   vendor: while an EventQL precondition runs, every other write waits, and an unbounded query reads
   the whole store. A generator **never** emits an unbounded one.
@@ -241,8 +251,8 @@ The behaviour is the same on every store; the mechanism is the generator's.
   - The bound as the documentation writes it, `e.id > <n>`, fails with HTTP 500 ("unknown
     operator: STRING > STRING") as soon as one event above `<n>` exists. It fails in exactly the
     case it is for.
-  - `e.id AS INT > <n>` works: 200 for a free address, 409 ("state conflict: precondition failed")
-    for an address written after the read position, 200 for one written only before it.
+  - `e.id AS INT > <n>` works: accepted for a free address, refused (`precondition-violated`)
+    for an address written after the read position, accepted for one written only before it.
   - The cast must not stand in parentheses. `(e.id AS INT) > <n>` gives the same answers but reads
     the whole store: 472 ms against 26 ms at 24,000 events.
   - A write with the bounded check took 26 ms, in the range of a write without a check (40 to 68
@@ -251,9 +261,28 @@ The behaviour is the same on every store; the mechanism is the generator's.
     query `ORDER BY e.id DESC TOP 1` took 3.7 ms and 43.7 ms: it grows with the store.
   - A query the store cannot evaluate answers 500 on 1.2.0, where the current documentation names
     400.
+  **MEASURED** on 1.3.0: a text in EventQL knows the escapes `\"`, `\\`, `\n`, `\r` and `\t` only. Others of JSON (`\u0041`,
+  `\b`) are taken and match nothing, so a rule would be checked against no event. A generator escapes the
+  quote, the backslash, the line feed and the carriage return and leaves every other character as it is.
 - **PostgreSQL.** Steps 2 to 5 run in one transaction that holds a lock covering the instance. A
   lock that serialises all appends qualifies; an advisory lock on a hash of the boundary name and
   the keys is the finer choice.
+- **What it costs.** The command reads every event of the instances it touches, each time, so the cost grows with them. On
+  EventSourcingDB it also grows with the whole store, because an EventQL query has no index. **MEASURED** on one laptop with
+  EventSourcingDB 1.3.0 and PostgreSQL 16, median time of a `book-seat` of the example `courses`, which three
+  boundaries judge:
+
+  | Events in the store | Events of the course | EventSourcingDB | PostgreSQL |
+  |---|---|---|---|
+  | 100 | 0 | 37 ms | 4 ms |
+  | 100 | 100 | 41 ms | 5 ms |
+  | 1,000 | 0 | 52 ms | 4 ms |
+  | 1,000 | 1,000 | 85 ms | 8 ms |
+  | 10,000 | 0 | 194 ms | 14 ms |
+  | 10,000 | 10,000 | 522 ms | 46 ms |
+
+  With one head read and one query per boundary, the same command took 1.8 s in the last row on EventSourcingDB, and 90 ms on PostgreSQL.
+  So choose keys that keep an instance small (one course, one address, one day), and not one instance for a whole company.
 - **Faster ways are allowed.** The core leaves "tighter" append conditions to the platform. A
   generator may keep one index subject or one row per instance, so step 2 reads one instance
   instead of searching. It must give the same results as the steps above.
@@ -277,7 +306,7 @@ A refusal is a `409`, in the shape every generator already uses for 0001 and 000
 
 - The body never contains a key's value. An e-mail address is personal data, and error bodies end
   up in logs.
-- After 3 lost races, `errorCode` is `CONCURRENT_WRITE` and `invariant` is absent. The caller may
+- After the last lost race, `errorCode` is `CONCURRENT_WRITE` and `invariant` is absent. The caller may
   send the command again.
 
 ### 7. Scope of v1
@@ -287,8 +316,50 @@ A refusal is a `409`, in the shape every generator already uses for 0001 and 000
   job of whoever writes the event. **MEASURED**: the product in the first motivation row lower-cases
   and trims the address before it stores it.
 - An event that frees a value must carry that value, or the selector cannot find it.
-- A boundary whose strings are prose is skipped with a warning naming it, as today's generators
-  skip it silently. A generator's strict mode makes this an error.
+- A boundary whose strings are prose is not compiled, with a warning that names it (W4). `--strict` makes this
+  an error. Its strings are FEEL as a whole or not at all (0002 E6).
+
+### 8. Commands bound to a boundary, and free-standing events
+
+Core ESDM lets a command name a boundary instead of an aggregate, and lets an event stand in a bounded context
+without an aggregate:
+
+```yaml
+kind: event
+name: seat-booked
+scope: { domain: courses, boundedContext: enrolment }
+---
+kind: command
+name: book-seat
+scope: { domain: courses, boundedContext: enrolment, dynamicConsistencyBoundary: booking }
+publishes: [seat-booked]
+```
+
+Such a fact belongs to no single record: a booking is as much a matter of the course as of the student.
+
+- **The stream.** Each bound command writes **one new stream**: subject `/<context>/<id>` with a minted id. All
+  events of the command go into it, in the order of `publishes`, in one write. Nothing is appended to it later.
+  The type of a free-standing event is `<domain>.<context>.<event>`.
+- **The route** is `POST /<context>/<command>` like that of every command, and the answer is `{ "id": <id> }` with
+  the minted id. The command has no identity field and no lifecycle word: it always creates.
+- **The keys of its own boundary** come from `identifiedBy`:
+  - `command-payload`: the field of the command, which must be required or have a default;
+  - `static`: the fixed text;
+  - `generated`: a new value for each command. `uuid` is the only generator, and the value **is** the minted id
+    of the stream.
+- **What is checked.** The instance of the command's own boundary is checked always, also when the boundary
+  consults none of its events: that is how a booking asks whether the course exists. Every other boundary that
+  consults one of the new events is checked as in section 3.
+- **The data of an event** is filled by name: from the command's field, else from the key of that name, else from
+  the default of the event's schema. An optional field nothing fills is left out. A required one is an error (E9).
+- **Reactions** may send a bound command (0005, 0006). The minted id is then derived from the deterministic id of the
+  command, as for a create, so a repeat finds its own stream and does nothing.
+- **Read models** project free-standing events like others, with `boundedContext` and `event` in the projection. Each
+  of them **inserts** a row of its own, unless the annotation `esdm-extensions.io/lifecycle` on the event says
+  `mutate` or `delete`. The row key is the first field of the read model's schema, so the event carries it: a
+  `generated` key as a field of the event is the usual way.
+
+The example [`courses`](../examples/courses/) has three bound commands.
 
 ## Validation: the same two layers as 0002 and 0005
 
@@ -305,20 +376,32 @@ esdm lint (raw files, structure)        ← existing gate, unchanged, stays gree
 **Errors** (generation stops before the adapter runs):
 
 - **E1** A `criteria` is not a selector of section 1: another operator or function, a field that
-  the consulted event does not declare, or a name that `identifiedBy` does not declare.
+  the consulted event does not declare, a name that `identifiedBy` does not declare, or two types that do
+  not compare. Also: the consulted event does not exist.
 - **E2** An `invariants[].rule` is not a boolean FEEL expression over `events` and the keys.
-- **E3** A key used in FEEL is named `event`, `events`, `type` or `data`, or contains `-`. 0002's
+- **E3** A key used in FEEL is named `event`, `events`, `type`, `data` or `item`, or contains `-`. 0002's
   lexer reads `-` as minus.
 - **E4** Two `consults` entries name the same event name, so `type` in a rule is ambiguous.
 - **E5** A `consults` entry names an event of another bounded context than the boundary's `scope`.
 - **E6** A command bound to the boundary lacks a data property that a `command-payload` entry of
-  `identifiedBy` names.
+  `identifiedBy` names, or the property is optional without a default.
+- **E7** A bound command names a boundary that does not exist in its context or publishes an event that is not
+  free-standing, or the scope of a command names neither an aggregate nor a boundary.
+- **E8** A `generated` key names a generator other than `uuid`.
+- **E9** Nothing fills a required field of an event that a bound command publishes, or what fills a field (the command, a key)
+  has another type.
+- **E10** A context with free-standing events has the name of an aggregate, in whatever context, so their subjects would meet.
+
+E6 to E9 are checked for a boundary of prose strings too.
 
 **Warnings:**
 
 - **W1** A boundary has no invariants, so it checks nothing.
 - **W2** No command publishes a consulted event, so no write is ever checked against it.
 - **W3** A key never appears in a `criteria`, so a command bound to an aggregate cannot fill it.
+  Only for `command-payload` keys, and only when a command outside the boundary writes an event it consults.
+- **W4** The strings are prose, so the boundary is not compiled and checks nothing.
+- **W5** An invariant reads `today()` or `now()`, so time alone can break it (0002 W4).
 
 ## What the generator compiles it to
 
@@ -334,7 +417,7 @@ invariants:
 ```
 // generated (pseudocode), command register-user, on EventSourcingDB
 handle(command):
-    repeat at most 3 times:
+    repeat at most 16 times, within 20 s:
         newEvents = decide(command)                                   // aggregate, 0001, 0002
         email = newEvents[0].data.email                               // from criteria: event.email = email
         position = store.newestEventId()                              // before the read; -1 if empty
@@ -350,12 +433,11 @@ handle(command):
                                    " AND " + selector + " PROJECT INTO COUNT() == 0") ])  // the boundary
             return accepted
         catch PreconditionFailed:
-            continue                                                  // another write came in between
+            wait(random(min(25 ms * 2^n, 1 s)))                       // another write came in between
     refuse(409, "CONCURRENT_WRITE", "one-user-per-email")
 ```
 
-`quote` escapes the value for EventQL. A value the generator cannot escape safely is refused, never
-spliced into the query.
+`quote` escapes the value for EventQL (section 5), so every text can be a key.
 
 ## Examples
 
@@ -406,15 +488,15 @@ invariants:
   `remove-user` from freeing an address twice.
 - **0002** is the language of `criteria` and of every invariant. This proposal adds list filters to
   its subset.
-- **0004** shows a refusal like any other 409. Showing a boundary's instances in the console is a
-  follow-up amendment of 0004, not part of this proposal.
+- **1003** shows a refusal like any other 409. Showing a boundary's instances in the console is a
+  follow-up amendment of 1003, not part of this proposal.
 - **0006**: a process manager can react to the events a boundary allowed. A boundary never reacts;
   it only allows or refuses a write.
 
 ## Backwards compatibility
 
 Total for the schema: no field is added, and the example lints with zero findings on `esdm`
-v0.12.0 (**MEASURED**). Models whose boundaries keep prose strings stay valid. Generators compile
+v0.15.0 (**MEASURED**). Models whose boundaries keep prose strings stay valid. Generators compile
 nothing for them today and skip them with a warning under this proposal, so their output does not
 change. A strict mode turns that warning into an error.
 
@@ -434,23 +516,12 @@ change. A strict mode turns that warning into an error.
 
 ## Implementation status
 
-**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
-[`conformance/scenarios/users.yaml`](../conformance/scenarios/users.yaml) against
-`golden/users.observations.json`, recorded by nimbus and checked by hand against this text. Each
-generator repo carries the example as `examples/users/`. On the EventSourcingDB targets the precondition is the EventQL query of section 5, checked against a real store.
-
-The text before this paragraph was the plan; where it says "none" or "the first implementation",
-read it as history.
-
-**Before 2026-11-28: none.** Specification only, like 0006 at the same stage. The TypeScript generator builds it
-first, on both of its stores. Before that it must turn a refused EventSourcingDB precondition into
-a typed 409; **MEASURED**: today it becomes a 500. The PHP, Python and Java generators follow when a
-product needs them. Ready today:
-
-- the example model, [`examples/0007-dynamic-consistency-boundary/model/`](../examples/0007-dynamic-consistency-boundary/model/),
-  lint-clean on `esdm` v0.12.0;
-- the conformance scenario [`conformance/scenarios/users.yaml`](../conformance/scenarios/users.yaml).
-  The first implementation records its golden answers.
+Implemented in all five generators (see the repository [README](../README.md)), on both event stores, with section 8 and all codes. The scenarios
+[`users`](../conformance/scenarios/users.yaml) (commands of an aggregate) and
+[`courses`](../conformance/scenarios/courses.yaml) (bound commands, free-standing events, static and generated
+keys) run the examples against golden answers that were checked by hand against this text. The vector suites
+`boundary-check` and `model-gates` hold the pure parts. On EventSourcingDB the precondition is the EventQL query
+of section 5, checked against a real store.
 
 ## Prior art
 
@@ -491,4 +562,4 @@ product needs them. Ready today:
 - Oskar Dudycz, uniqueness in event sourcing: https://event-driven.io/en/uniqueness-in-event-sourcing/
 - PostgreSQL, constraints and explicit locking: https://www.postgresql.org/docs/current/ddl-constraints.html and https://www.postgresql.org/docs/current/explicit-locking.html
 - [0001](0001-aggregate-state-machine.md), [0002](0002-feel-rule-expressions.md),
-  [0004](0004-domain-console-contract.md), [0006](0006-process-manager-semantics.md)
+  [1003](1003-domain-console-contract.md), [0006](0006-process-manager-semantics.md)

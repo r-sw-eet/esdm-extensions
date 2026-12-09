@@ -2,16 +2,15 @@
 
 - **Status:** Accepted in esdm-extensions on 2026-10-24 (not part of upstream ESDM); amended the
   same day: text sorts like a German phone book (section 4), and a text parameter is normalised to
-  NFC (section 2). Implemented 2026-11-28 in all five generators,
-  see *Implementation status*
+  NFC (section 2). See *Implementation status*
 - **Target:** a *convention* over the core `query` kind: its existing `parameters`, `constraints`
   and `result` fields. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
 - **Affects:** `query` (what a generator compiles it to), **by interpretation only**; amends the
-  query part of [0004](0004-domain-console-contract.md) §1 and §2
+  query part of [1003](1003-domain-console-contract.md) §1 and §2
 - **Related:** writes `constraints[].rule` in [0002](0002-feel-rule-expressions.md)'s FEEL, as a
   selector in the style of [0007](0007-dynamic-consistency-boundary-semantics.md) §1; the search
-  index proposal (0009, to come) builds on it
+  index proposal ([0009](0009-search-index.md)) builds on it
 
 > This document is a proposal written in ESDM's idiom. It is **not** a description of shipping
 > ESDM behaviour. Where it makes claims about existing ESDM, those are marked **MEASURED** or
@@ -98,7 +97,7 @@ already.
   wrappers) belong to a separate API layer."
 
 So the core already places filtering, sorting and paging in `constraints`, and the answer's
-envelope in an API layer. This proposal formalises the first, and 0004 is that API layer.
+envelope in an API layer. This proposal formalises the first, and 1003 is that API layer.
 
 ### What the generators do today
 
@@ -192,8 +191,10 @@ rule: row.employeeCount < 50 and size = "small" or row.employeeCount >= 50 and s
 ```
 
 Strings compare exactly, numbers numerically. A string parameter is first normalised to Unicode
-NFC, so an `ü` sent as `u` plus a combining mark equals a stored `ü`. A `format: date` string (`2026-03-01`) compares as
-text, which for that format is its time order.
+NFC, so an `ü` sent as `u` plus a combining mark equals a stored `ü`. A `format: date` string (`2026-03-01`) and a `format: date-time` string compare as
+text. That is their time order, because a date-time that came in from outside is stored in UTC with milliseconds
+([0002](0002-feel-rule-expressions.md#values-of-a-command)) and a parameter is brought into the same form (section 5). Rows from events
+that were stored before in another form keep their text, so they filter and sort by it.
 
 ### 3. Reserved parameters
 
@@ -249,7 +250,7 @@ A one-row query takes no reserved parameter.
   `Müller`: their copies are equal, and `u` is a smaller byte than `ü`.
 - **Why a copy and not a collation.** MongoDB and PostgreSQL can sort German text with a collation,
   but each store and each language runtime brings its own collation tables. The generated code
-  makes the sort copy itself, so all eight targets give the same order and C4 can compare them.
+  makes the sort copy itself, so all targets give the same order and C4 can compare them.
 - A string with `format: date` or `date-time` sorts by its own bytes, which for those formats is
   the time order. Numbers sort numerically, and a boolean `false` before `true`.
 - A descending field (`-name`) reverses its whole comparison: the sort copy, then the bytes.
@@ -257,7 +258,7 @@ A one-row query takes no reserved parameter.
 
 ### 5. What the caller gets
 
-This section amends 0004 §1 for queries.
+This section amends 1003 §1 for queries.
 
 - **Every query** answers `200` with
 
@@ -274,21 +275,24 @@ This section amends 0004 §1 for queries.
   row turns an empty `items` into its own not-found page.
 - **Parameters travel in the query string.** A list parameter repeats its key:
   `?districts=ML&districts=OQ`. One value of a list parameter is a list of one.
-- **A request that does not fit is refused with `400`** in 0004's error shape: a key that is not a
+- **A request that does not fit is refused with `400`** in 1003's error shape: a key that is not a
   parameter of the query, a value that does not convert to the parameter's type, or a value that
-  breaks its JSON Schema (`minimum`, `maximum`, `enum`, `required`). The answer names the
-  parameter. The order in which two faults of one request are found is not fixed.
+  breaks its JSON Schema (`minimum`, `maximum`, `maxLength`, `enum`, `required`, `format: date`, `format: date-time`). A list parameter has these words on its
+  `items`, and every value of the list is checked. These are all the words a target checks, so a model with another one
+  (`pattern`, another `format`, `minItems`) is refused at generation (E7). The answer names the parameter. The order in which two faults of one request are found is not fixed.
+- **A date-time is brought into UTC with milliseconds**, like one in a command, and its default too. In a query string a `+` is a
+  space, so an offset is sent as `%2B02:00`.
 - **A number follows the JSON number grammar** and is finite, and an integer lies within 2^53. `5e1` is
   the number 50; `+1`, `.5`, `1.`, `007`, a space, `NaN` and `Infinity` are refused; `-0` reads as 0.
   Only `page` has no upper limit: a page beyond 2^53 is a page past the last one.
-- **The catalog** (0004 §2) lists, per query, each parameter with its `type`, `required`,
+- **The catalog** (1003 §2) lists, per query, each parameter with its `type`, `required`,
   `default`, `maximum` and `enum`.
 
 ### 6. What the store does
 
 The behaviour is the same on every store; the mechanism is the generator's.
 
-- **MongoDB** (six of the eight targets keep read models there). A constraint becomes a filter
+- **MongoDB** (every target of the family keeps its read models there). A constraint becomes a filter
   document: `=` and the comparisons become `$eq`, `$ne`, `$lt` and friends; `list contains(p, row.f)`
   becomes `{ f: { $in: p } }`; `list contains(row.f, p)` becomes `{ f: p }`, because MongoDB
   matches an array field when one element equals the value; the `some` form becomes
@@ -298,7 +302,7 @@ The behaviour is the same on every store; the mechanism is the generator's.
   compare in byte order. **DOCUMENTED** by MongoDB: "If consistent sort order is desired,
   include at least one field in your sort that contains unique values." `total` is
   `countDocuments` with the same filter.
-- **PostgreSQL** (two targets). A constraint becomes a `WHERE` clause; a list field stored as
+- **PostgreSQL** (for a target that keeps its read models there). A constraint becomes a `WHERE` clause; a list field stored as
   `JSONB` uses `@>` for "holds the value" and `?|` for "holds one of". The sort copy is a column
   of its own, and every string sort key carries `COLLATE "C"`. **DOCUMENTED** by PostgreSQL: the C collation sorts "by byte values rather
   than natural language order", and "If sorting is not chosen, the rows will be returned in an
@@ -319,22 +323,26 @@ sort copy (`Mueller` and `Müller`), because their texts still differ.
 
 ## Validation
 
-Errors, raised by a generator's lint on a query with `esdm-extensions.io/lang: feel`:
+Errors. E1, E2 and E5 are about constraints, so they need FEEL (the annotation `esdm-extensions.io/lang: feel`, the
+config or the prefix of 0002). All others are raised for every query, because every query is paged and every parameter
+is checked.
 
 | Code | Rule                                                                                                                  |
 |------|-----------------------------------------------------------------------------------------------------------------------|
-| E1   | A constraint is not a selector of section 2.                                                                          |
-| E2   | A constraint names a field that is not in the read model's `schema`, or a name that is neither `row` nor a parameter. |
-| E3   | A `sort` value names a field that is not in the read model's `schema`, or one that is not `required`.                 |
+| E1   | A constraint does not parse or is not a selector of section 2.                                                        |
+| E2   | A constraint names a field that is not in the read model's `schema`, or a name that is neither `row` nor a parameter, or compares two types that do not fit (0002). |
+| E3   | A `sort` value names a field that is not in the read model's `schema`, one that is not `required`, or a list or an object, which has no order. |
 | E4   | `pageSize` is declared without `maximum`, or its `default` is above its `maximum`.                                    |
 | E5   | A query has constraints, and a declared parameter other than the reserved ones is named by none of them.              |
-| E6   | A reserved parameter has the wrong type, or a one-row query declares one.                                             |
+| E6   | A reserved parameter has the wrong type, a one-row query declares one, or `sort` has no `enum`.                       |
+| E7   | A parameter has a type that no query string carries (an object, a list of lists, none at all), or a JSON Schema word that no target checks. |
+| E8   | The `default` of a parameter breaks its own schema.                                                                   |
 
 Warnings:
 
 | Code | Rule                                                                                                                                                                                                                              |
 |------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| W1   | A query has parameters and prose constraints: the generator cannot apply them.                                                                                                                                                    |
+| W1   | A constraint is prose, so it is not applied. One warning per constraint. |
 | W2   | A one-row query has parameters but no constraints, and more than one parameter. Only the old key lookup (see *Backwards compatibility*) applies, with the first parameter.                                                        |
 | W3   | A one-row query's `result` has an array property named `items`. The model probably means a list query and wrote the answer's envelope into `result`; section 5 adds the envelope, so `result` declares the rows as `type: array`. |
 
@@ -417,7 +425,7 @@ The full example model is
   are live. It adds one FEEL built-in function to 0002's subset: `list contains(list, element)`.
   0008 does not use `in` over a list parameter: FEEL documents `in` with a written-out list
   (`5 in [2,4,6,8]`), not with a list held in a variable.
-- **0004.** Every query's answer becomes `{ items, total }`: a list's instead of a bare array,
+- **1003.** Every query's answer becomes `{ items, total }`: a list's instead of a bare array,
   a one-row query's instead of the bare row, and a missing row gives an empty `items` instead of
   `404`. Refusals get `400`. The catalog gains the parameter details.
 - **0007.** The same opt-in annotation and the same idea of a selector that a store can search
@@ -458,30 +466,14 @@ The full example model is
 
 ## Implementation status
 
-**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
-[`conformance/scenarios/directory.yaml`](../conformance/scenarios/directory.yaml) against
-`golden/directory.observations.json`, recorded by nimbus and checked by hand against this text. Each
-generator repo carries the example as `examples/directory/`. The 400 answer, now normative: `{ error: "INVALID_INPUT", message, details: { errorCode:
-"INVALID_PARAMETER" | "UNKNOWN_PARAMETER", query, parameter } }`, with the message texts in the
-golden.
+Implemented in all five generators (see the repository [README](../README.md)), on both event stores,
+with all codes. The scenario [`conformance/scenarios/directory.yaml`](../conformance/scenarios/directory.yaml) runs the
+example against golden answers that were checked by hand against this text. The vector suites `parse-params`,
+`sort-copy`, `list`, `list-product` and `model-gates` hold the pure parts. The 400 answer is normative: `{ error: "INVALID_INPUT", message, details: { errorCode:
+"INVALID_PARAMETER" | "UNKNOWN_PARAMETER", query, parameter } }`, with the message texts in the golden.
 
-**Decided by the owner on 2026-11-28:** *Backwards compatibility* holds as written. **Every
-query** answers `{ items, total }`, with or without the annotation, and a one-row query with no
-match answers `{ items: [], total: 0 }`, not `404`. The first build had kept the bare answer for
-unannotated queries; the generators were changed after this decision, and the golden answers of
-`todo`, `orders`, `manufacturing`, `trials` and `users` were recorded again.
-
-The text before this paragraph was the plan; where it says "none" or "the first implementation",
-read it as history.
-
-**Before 2026-11-28: none.** Specification only. Ready today:
-
-- the example model,
-  [`examples/0008-query-parameters/model/`](../examples/0008-query-parameters/model/), lint-clean
-  on `esdm` v0.12.0;
-- the conformance scenario
-  [`conformance/scenarios/directory.yaml`](../conformance/scenarios/directory.yaml). The first
-  implementation records its golden answers.
+**Every query** answers `{ items, total }`, with or without the annotation, and a one-row query with no match
+answers `{ items: [], total: 0 }`, not `404`.
 
 ## Prior art
 

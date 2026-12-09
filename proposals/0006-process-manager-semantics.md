@@ -1,6 +1,6 @@
 # ESDM Extension Proposal 0006: Process Manager Semantics
 
-- **Status:** Accepted in esdm-extensions on 2026-10-23 (not part of upstream ESDM). Implemented 2026-11-28 in all five generators, see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-10-23 (not part of upstream ESDM), see *Implementation status*
 - **Target:** a *convention* over the core `process-manager` kind: its existing string fields and
   its existing structure. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -9,7 +9,7 @@
   [0002](0002-feel-rule-expressions.md)'s FEEL; reuses [0005](0005-reaction-payload-mapping.md)'s
   mapping for what an emitted command carries; leans on [0001](0001-aggregate-state-machine.md) to
   make an emitted command safe to repeat; observable through
-  [0004](0004-domain-console-contract.md)
+  [1003](1003-domain-console-contract.md)
 
 > This document is a proposal written in ESDM's idiom. It is **not** a description of shipping
 > ESDM behaviour. Where it makes claims about existing ESDM, those are marked **MEASURED** or
@@ -97,8 +97,8 @@ the same table.
 
 ### The structure is there; the behaviour is prose
 
-**DOCUMENTED**, from the core schema (the `esdm` v0.12.0 embedded schema and upstream `main` on
-2026-10-23 agree on every point below). A `process-manager` carries `scope`, `deliveryGuarantee`,
+**DOCUMENTED**, from the core schema (the embedded schemas of `esdm` v0.12.0 and v0.15.0
+agree on every point below). A `process-manager` carries `scope`, `deliveryGuarantee`,
 `idempotency`, `correlatedBy`, `state` (a JSON Schema), `invariants`, `constraints`,
 `startsWhen`, `endsWhen`, `timers` and `reactions`. The schema's own comments already fix several
 rules:
@@ -146,7 +146,7 @@ follows 0005's choice: specification first, before any implementation can drift.
 ## Why a convention over `rule`, and not a new field
 
 - **There is no other place.** A reaction is `additionalProperties: false`, and annotations exist
-  only per document. **MEASURED** on `esdm` v0.12.0: an `annotations` entry on one reaction fails
+  only per document. **MEASURED** on `esdm` v0.15.0: an `annotations` entry on one reaction fails
   `esdm lint`.
 - **The field already means this.** The schema defines `rule` as the description of "the state
   transition and any decisions that follow". This proposal writes the same content formally.
@@ -158,7 +158,7 @@ follows 0005's choice: specification first, before any implementation can drift.
   generator config (`options.rules.lang: feel`), the document annotation
   `esdm-extensions.io/lang: feel`, or a `feel:` prefix on one string. **MEASURED**: the example
   model below, with its FEEL rules and the annotation, lints with **zero findings** on `esdm`
-  v0.12.0.
+  v0.15.0.
 
 ## Specification
 
@@ -194,7 +194,8 @@ reactions:
   a string literal.
 - **`null` means "not this time".** An `emit` value that evaluates to `null` sends no command. With
   0002's `if ... then ... else`, that is conditional emission without new syntax:
-  `"move-to-free-plan": if state.paid then { id: state.id } else null`.
+  `"move-to-free-plan": if state.paid then { id: state.id } else null`. The branches may be `if` again, so an
+  emit value is a context, `null`, or an `if` over emit values. Each context in it is checked on its own.
 - **`{}` is a valid rule.** The reaction then only arms or cancels timers.
 
 ### 2. One reaction, step by step
@@ -213,7 +214,8 @@ reactions:
 
 ### 3. Instances
 
-- **Key.** The value of `correlatedBy.field` in the event's data, as a string.
+- **Key.** The value of `correlatedBy.field` in the event's data, as a string. An older event without a value (absent,
+  null or empty) belongs to no instance and is passed over with a warning.
 - **Start.** A `startsWhen` event whose key has no live instance creates one. Its state starts
   with each property's JSON Schema `default`, or `null` where there is none. If the state declares
   a property with the correlation field's name, it is set to the key. Then the event's own
@@ -227,6 +229,8 @@ reactions:
   retired. A later event for that key is ignored, unless it is a `startsWhen` event: that one
   starts a new instance with the same key. A redelivered event sits at or below the retirement
   position, so redelivery never revives an instance.
+- **Never started.** An instance whose start event failed and was skipped has applied nothing. It takes only a `startsWhen`
+  event, like a retired one.
 
 ### 4. One ordered feed
 
@@ -274,12 +278,14 @@ them would either lose a command or apply an event twice.
 
 ### 7. Timers
 
-- **Arming.** `setTimers` arms a declared timer. Each arming gets a new arming id. Arming a timer
+- **Arming.** `setTimers` arms a declared timer. Each arming gets a new arming id, derived from the process manager, the
+  instance, the timer and what armed it: the event's position or the arming id of the firing timer, never the time. A replay
+  gives the same ids, so a command of a firing that happened before is recognised. Arming a timer
   that is already armed replaces it.
 - **`after`** counts from the trigger's time: the recorded time of the triggering event, or the
   due time of the firing timer when a timer reaction re-arms. A process manager that was down
   therefore does not drift, and replays compute the same due times. Arithmetic is calendar-based,
-  as the core schema says, in the app's configured time zone (UTC when none is configured).
+  as the core schema says, in UTC. There is no setting for another time zone.
   A month or year that lands on a day the month lacks gives the last day of that month: one month
   after 31 January is 28 or 29 February.
 - **`at`** reads the named state property after `set`. It must hold a date-time. If it is `null`,
@@ -295,13 +301,16 @@ them would either lose a command or apply an event twice.
 - **Once.** A firing removes the timer from the armed set in the same atomic step as its reaction,
   so it applies once. The reaction may arm the same timer again: that is how reminders and
   retries repeat.
-- **Order.** When a firing and an event of the same instance are both pending, their order is not
-  specified. A model must not depend on it, and a conformance scenario must leave time between
-  them.
+- **Order.** An event that was stored when a timer came due is applied before the timer fires, also after downtime,
+  after the repair of a halted instance and in a replay. So a subscription that arrives before the trial ends always cancels
+  the timer, however late the process manager reads it. While the feed is halted or behind, no timer of the process manager
+  fires. The order between a firing and an event that is stored after the due time is not specified: a model must not depend on
+  it, and a conformance scenario must leave time between them.
 
 ### 8. Failure
 
-A reaction that fails at runtime (a FEEL evaluation error, a store error) is retried. If it keeps
+A reaction that fails at runtime (a FEEL evaluation error, a store error, a commit the store
+refuses) is retried. If it keeps
 failing, **that instance halts**: it applies nothing more and the failure is reported. It never
 skips the event, because a skipped event leaves the instance with a state that no longer matches
 its history. Other instances continue.
@@ -313,10 +322,10 @@ handling threw, is fixed for every subscription by [1002](1002-runtime-contract.
 
 - v1 compiles `deliveryGuarantee: at-least-once` with `idempotency.owner: self`. Other
   combinations are rejected at generation time.
-- A process manager's `invariants` and `constraints` are not compiled. 0002 may still validate
-  them as FEEL.
-- A process manager whose rules are prose is skipped with a warning naming it, as today's
-  generators skip it silently. A generator's strict mode makes this an error.
+- A process manager's `invariants` and `constraints` are not compiled. The state of an instance follows from
+  events that have happened, so there is nothing left to refuse. A FEEL rule there warns (0002 W2).
+- A process manager whose rules are prose is not compiled, with a warning that names it (W5). `--strict` makes
+  this an error. Its strings are FEEL as a whole or not at all (0002 E6).
 
 ## Validation: the same two layers as 0002 and 0005
 
@@ -332,28 +341,39 @@ esdm lint (raw files, structure)        ← existing gate, unchanged, stays gree
 
 **Errors** (generation stops before the adapter runs):
 
-- **E1** `correlatedBy.field` is not a data property of every event in `startsWhen` and
-  `reactions[].when`.
+- **E1** `correlatedBy.field` is not a required data property of every event in `startsWhen` and
+  `reactions[].when`, or one of these events does not exist.
 - **E2** `setTimers`, `cancelTimers` or `when: { timer }` names a timer that `timers` does not
   declare.
-- **E3** `timers[].at` names a state property that is not a `string` with `format: date-time`.
+- **E3** `timers[].at` names a state property that is not a `string` with `format: date-time`, or
+  `after` has a unit other than seconds, minutes, hours, days, weeks, months and years.
 - **E4** The same trigger appears in more than one reaction. The core calls uniqueness a modeling
   rule; v1 checks it, because two reactions for one trigger have no defined order.
-- **E5** A `rule` is not a FEEL context, has an entry other than `condition`, `set` and `emit`, has a
-  `condition` that is not boolean, or `set` names a property the state does not declare.
+- **E5** A `rule` is not a FEEL context, has an entry other than `condition`, `set` and `emit`, does not
+  parse, has a `condition` that is not boolean, or `set` names a property the state does not declare.
 - **E6** The keys of `emit` are not exactly the reaction's `emits` commands, or a mapping fails
-  0005's checks against the command's `data` (unknown key, missing required property).
+  0005's checks against the command's `data` (unknown key, missing required property
+  without a default). A reaction with `emits` and a rule without `emit` has this error too.
 - **E7** An identifier does not bind: `state.x` needs a state property `x`, `event.x` a data
-  property `x` of the trigger event; `event` in a timer reaction or in `endsWhen` is an error.
-- **E8** An `endsWhen[].condition` is not a boolean expression over `state`.
+  property `x` of the trigger event; `event` in a timer reaction or in `endsWhen` is an error. The same
+  code says that a value of `set` or `emit` does not fit the type of its field.
+- **E8** An `endsWhen[].condition` does not parse or is not a boolean expression over `state`.
+- **E9** A combination outside v1 (section 9): another `deliveryGuarantee`, `idempotency.owner` or
+  `correlatedBy.source`.
+- **E10** A rule, an `endsWhen[].condition` or `timers[].at` reads a state property that no `set` assigns, that has no
+  `default` and that is not the correlation field. It would be null for ever.
 
 **Warnings:**
 
 - **W1** A `startsWhen` event has no reaction.
 - **W2** A declared timer is never armed, or no reaction handles it.
 - **W3** An emitted command may apply twice when repeated: its aggregate has no 0001 state
-  machine, or the machine admits the command in a state that the command's own event leads to.
+  machine, or the machine admits the command in a state that the command's own event leads to. An event
+  without a transition leaves the state as it is, so a command with only such events is admitted again.
+  A create and a command bound to a boundary (0007) do not warn when repeated, the store refuses the
+  second write.
 - **W4** The state does not declare the correlation property, so reactions cannot read the key.
+- **W5** The rules are prose, so the process manager is not compiled.
 
 ## What the generator compiles it to
 
@@ -480,18 +500,18 @@ arming id does that.
   target's state. That rejection is correct behaviour, not a process manager error.
 - **0002** is the language of `condition`, of every `set` and `emit` value and of `endsWhen`,
   including its arithmetic and temporal functions.
-- **0003** does not map BPMN timer events yet. When it does, its output is a process manager, and
+- **2001** does not map BPMN timer events yet. When it does, its output is a process manager, and
   this proposal is what that compiles to: a `timeDate` becomes `at`, a `timeDuration` becomes
   `after`, and a `timeCycle` becomes a timer reaction that re-arms itself.
-- **0004** can show process managers in the console: their live instances, state, armed timers
-  and halted instances. That is a follow-up amendment of 0004, not part of this proposal.
+- **1003** can show process managers in the console: their live instances, state, armed timers
+  and halted instances. That is a follow-up amendment of 1003, not part of this proposal.
 - **0005** supplies each `emit` value. This proposal adds one refinement for process managers: a
   minted identity is derived from the command's deterministic id.
 
 ## Backwards compatibility
 
 Total for the schema: no field is added, and the example lints with zero findings on `esdm`
-v0.12.0 (**MEASURED**). Models whose process managers keep prose rules stay valid. Generators
+v0.15.0 (**MEASURED**). Models whose process managers keep prose rules stay valid. Generators
 compile nothing for them today and skip them with a warning under this proposal, so their output
 does not change. A strict mode turns that warning into an error.
 
@@ -516,32 +536,18 @@ does not change. A strict mode turns that warning into an error.
   invoice run) has no start event and no instance key, so it is not a process manager.
   **MEASURED**: 2 of the 5 scheduled jobs in our products are of this kind. They need a proposal
   of their own.
-- **More than one time zone** per app.
+- **A time zone other than UTC.**
 
 ## Implementation status
 
-**Implemented (2026-11-28) in all five generators (nine targets: nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust).** Every target passes the C4 scenario
-[`conformance/scenarios/trials.yaml`](../conformance/scenarios/trials.yaml) against
-`golden/trials.observations.json`, recorded by nimbus and checked by hand against this text. Each
-generator repo carries the example as `examples/trials/`. Two clarifications came out of the build:
+Implemented in all five generators (see the repository [README](../README.md)), on both event stores, with all codes. The scenario [`conformance/scenarios/trials.yaml`](../conformance/scenarios/trials.yaml)
+runs the example against the golden answers; the vector suites `pm-step`, `pm-schedule` and `model-gates` hold the
+pure parts. Two clarifications came out of the build:
 
 - A command a reaction emits gets its schema defaults for every field the `emit` leaves out, the
   same as a command sent over HTTP without that field. `trials` relies on it: `move-to-free-plan`
   is emitted as `{ id }` and takes `plan: free` from its default.
-- Projection `rule` prose is never interpreted. A value a projection needs travels as event data
-  (the `trials` model was changed for this on 2026-11-28).
-
-The text before this paragraph was the plan; where it says "none" or "the first implementation",
-read it as history.
-
-**Before 2026-11-28: none.** Specification only, like 0005 at the same stage. The TypeScript generator builds it
-first, on both of its stores; the PHP, Python and Java generators follow, each with its own
-implementation. Ready today:
-
-- the example model, [`examples/0006-process-manager/model/`](../examples/0006-process-manager/model/),
-  lint-clean on `esdm` v0.12.0, with a 3-second trial so a test can watch the timer fire;
-- the conformance scenario [`conformance/scenarios/trials.yaml`](../conformance/scenarios/trials.yaml).
-  The first implementation records its golden answers.
+- Projection `rule` prose is never interpreted. A value a projection needs travels as event data.
 
 ## Prior art
 
@@ -578,5 +584,5 @@ implementation. Ready today:
 - OMG DMN (FEEL): https://www.omg.org/spec/DMN/
 - Temporal workflows: https://docs.temporal.io/workflows
 - [0001](0001-aggregate-state-machine.md), [0002](0002-feel-rule-expressions.md),
-  [0003](0003-bpmn-to-esdm-mapper.md), [0004](0004-domain-console-contract.md),
+  [2001](2001-bpmn-to-esdm-mapper.md), [1003](1003-domain-console-contract.md),
   [0005](0005-reaction-payload-mapping.md)

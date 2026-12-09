@@ -14,9 +14,9 @@ divergences:
   # ---- finding 5: ESDB stores have no per-subject playhead --------------------
   - endpoint: "GET _dev/events#*"
     field: "*playhead"
-    targets: [symfony-esdb, nimbus, python-esdb, opencqrs]
+    targets: [symfony-esdb, nimbus, python-esdb, opencqrs, rust]
     reason: >-
       /_dev/events playhead is an integer per-subject version on Postgres-backed
       stores and null on EventSourcingDB-backed ones (ESDB exposes no per-subject
-      playhead). Inherent store difference; the 0004 contract declares the field
+      playhead). Inherent store difference; the 1003 contract declares the field
       nullable for exactly this reason.

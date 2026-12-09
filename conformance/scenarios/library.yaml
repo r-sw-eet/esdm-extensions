@@ -3,7 +3,7 @@
 # executable commands and queries remain scoped to cataloging, circulation, members and fines.
 #
 # lifecycles
-# and FEEL guards (0001, 0002), the console's event window (0004), reaction mappings (0005), a
+# and FEEL guards (0001, 0002), the console's event window (1003), reaction mappings (0005), a
 # process manager with timers (0006), two boundaries (0007), query parameters (0008), the catalog
 # search (0009) and a mail provider out and a payment provider in (0010).
 # First target in `targets` is the reference oracle; all others diff against it.
@@ -87,9 +87,10 @@ steps:
     body: { id: "$C6", reason: "damaged" }
 
   # ---- a loan renewed twice, then reserved (0001, 0002, 0007) ----------------------------------
+  # A date-time from outside is stored in UTC with milliseconds, whatever form it came in (0002).
   - name: check-out-vermessung
     post: circulation/check-out-copy
-    body: { id: "$C1", readerId: "$R1", email: "jana.oezkan@example.org", dueAt: "2099-03-01T17:00:00Z", remindAt: "2099-02-26T08:00:00Z" }
+    body: { id: "$C1", readerId: "$R1", email: "jana.oezkan@example.org", dueAt: "2099-03-01T18:00:00+01:00", remindAt: "2099-02-26T08:00:00.0009Z" }
   - name: wait-loan-vermessung
     get: circulation/list-loans?copyId=$C1
     poll: true

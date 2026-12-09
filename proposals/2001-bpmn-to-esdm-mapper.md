@@ -1,4 +1,4 @@
-# ESDM Extension Proposal 0003 — BPMN → ESDM Mapper
+# Notation Proposal 2001: BPMN to ESDM Mapper
 
 - **Status:** Draft / proposed (not part of upstream ESDM) — implemented (subset), see *Implementation status*
 - **Target:** a *top-down transformation* — BPMN authored by domain experts → ESDM (the
@@ -51,7 +51,7 @@ domain expert
    │  draws in a visual editor (bpmn-js / dmn-js / Camunda Modeler)
    ▼
 BPMN 2.0 XML  +  DMN XML            ← the human source of truth
-   │  0003 mapper (this proposal)
+   │  2001 mapper (this proposal)
    ▼
 ESDM core  +  0001 state-machines  +  0002 FEEL     ← generated IR
    │  esdm lint (structure)  +  FEEL validate (logic)     ← existing gates
@@ -88,7 +88,7 @@ exactly what the [0002] parser reads and the [0002] compiler turns into a genera
 No translation layer, no second expression dialect to invent or reconcile.
 
 > This is the single strongest argument for adopting BPMN/DMN over inventing a bespoke visual
-> notation: **the rule half is already built and already wired into codegen.** 0003 only has to
+> notation: **the rule half is already built and already wired into codegen.** 2001 only has to
 > map *structure*; the *logic* an expert writes flows through the [0002] pipeline untouched.
 
 ### Storage & round-trip
@@ -99,11 +99,11 @@ They sit beside the model as the human source of truth:
 ```
 apps/<app>/
   authoring/    # .bpmn / .dmn — drawn in the embedded modeler (human source of truth)
-  model/        # ESDM IR — emitted by the 0003 mapper, then lint + FEEL gated
+  model/        # ESDM IR — emitted by the 2001 mapper, then lint + FEEL gated
   generated/    # code — generated from model/ (disposable)
 ```
 
-Flow: draw in the modeler → save XML to `authoring/` → 0003 mapper emits ESDM into `model/`
+Flow: draw in the modeler → save XML to `authoring/` → 2001 mapper emits ESDM into `model/`
 → the existing generator runs. bpmn.io owns the *drawing*; ESDM owns the *meaning*. (ESDM → a
 fresh diagram is possible but lossy on layout — regenerate, don't preserve the picture.)
 
@@ -260,7 +260,7 @@ four-policy chain):
   `process-manager` mapping, compensation/error boundaries, and the coverage report of
   unmapped elements.
 
-See [examples/0003-bpmn-to-esdm](../examples/0003-bpmn-to-esdm/) for a real input/output
+See [examples/2001-bpmn-to-esdm](../examples/2001-bpmn-to-esdm/) for a real input/output
 pair.
 
 ## Prior art

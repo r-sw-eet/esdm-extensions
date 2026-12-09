@@ -18,32 +18,6 @@ quote walks `drafted → sent → accepted | rejected`; `accept-quote` is admiss
 validated against the aggregate's declared fields before codegen and compiled into the
 same generated guard.
 
-## [`0003-bpmn-to-esdm/`](0003-bpmn-to-esdm/)
-
-An input/output pair for the mapper:
-
-- [`order.bpmn`](0003-bpmn-to-esdm/order.bpmn) — the human source of truth: place → pay →
-  ship with a cancel path, a `paidAmount >= total` condition on the pay→ship flow, and
-  `esdm:` hints carrying what BPMN cannot express (resulting state names, field types).
-- [`emitted/`](0003-bpmn-to-esdm/emitted/) — what the mapper emits from it:
-  [`orders.esdm.yaml`](0003-bpmn-to-esdm/emitted/orders.esdm.yaml) (ESDM core: domain,
-  bounded context, aggregate, 4 events, 4 commands, read model, 2 queries) and
-  [`order.statemachine.yaml`](0003-bpmn-to-esdm/emitted/order.statemachine.yaml) (the
-  graph-derived 0001 lifecycle, with the flow condition as a 0002 FEEL guard on
-  `ship-order`).
-
-The emitted YAML is machine-written (hence the flow-style vs block-style difference to the
-hand-written examples) and is re-emitted on every mapper run — `order.bpmn` is the file a
-human edits.
-
-## [`0004-console-contract/`](0004-console-contract/)
-
-What a conforming generated app answers on the wire, taken from the reference `todo` app:
-[`catalog.json`](0004-console-contract/catalog.json) (the `GET /_dev/catalog`
-self-description a stack-agnostic console renders itself from) and
-[`events.json`](0004-console-contract/events.json) (a newest-first `GET /_dev/events`
-slice). The model files stay untouched — 0004 lives entirely at the runtime HTTP level.
-
 ## [`0006-process-manager/`](0006-process-manager/)
 
 [`model/`](0006-process-manager/model/) is a complete small app, taken from a rule a product runs
@@ -53,7 +27,7 @@ subscribes, moves to the free plan or tries the free plan, and sends `move-to-fr
 timer fires. Its reaction rules are FEEL contexts (`set`, `emit`). The account's state machine
 does not admit `move-to-free-plan` from `free`, so a repeated move is rejected. The trial lasts 3
 seconds, so the conformance scenario [`trials.yaml`](../conformance/scenarios/trials.yaml) can
-watch it fire. The model lints with zero findings on `esdm` v0.12.0.
+watch it fire. The model lints with zero findings on `esdm` v0.15.0.
 
 ## [`0007-dynamic-consistency-boundary/`](0007-dynamic-consistency-boundary/)
 
@@ -64,7 +38,7 @@ boundary `one-user-per-email` consults `registered` and `removed` by address (`c
 = email`) and allows at most one holder (`count(events[type = "registered"]) - count(events[type =
 "removed"]) <= 1`). The user's state machine does not admit `remove-user` from `removed`, so an
 address is not freed twice. The conformance scenario [`users.yaml`](../conformance/scenarios/users.yaml)
-signs up the same address four times. The model lints with zero findings on `esdm` v0.12.0.
+signs up the same address four times. The model lints with zero findings on `esdm` v0.15.0.
 
 ## [`0008-query-parameters/`](0008-query-parameters/)
 
@@ -80,7 +54,7 @@ is empty when no company has the slug. The conformance scenario
 then reads pages, orders, filters and three refused requests. `baco Metall`, `Öhler Stahl`,
 `Mueller Draht`, `Müller Draht` and `5-Achs Technik` pin the phone-book order: case does not count,
 `Ö` sorts as `Oe`, and numbers count by value. The model lints with zero findings on
-`esdm` v0.12.0.
+`esdm` v0.15.0.
 
 ## [`0009-search-index/`](0009-search-index/)
 
@@ -97,7 +71,7 @@ a prefixed query word that cuts onto a branch word at half weight (and one that 
 conformance scenario [`search.yaml`](../conformance/scenarios/search.yaml) lists five companies,
 renames one, then searches with folded words, second spellings (`fur` finds `für`), prefixes,
 typos, facets, distances and four refused requests. The model lints with zero findings on `esdm`
-v0.12.0.
+v0.15.0.
 
 ## [`0010-external-systems/`](0010-external-systems/)
 
@@ -108,3 +82,41 @@ capability) and `external-systems/inbound/` (psp: one route, an HMAC token, a 00
 into the `settle-payment` command). The conformance scenario
 [`external-systems.yaml`](../conformance/scenarios/external-systems.yaml) posts the webhook with a
 good and a bad token and watches the outbound mail retry once on the mock provider.
+
+## [`1003-console-contract/`](1003-console-contract/)
+
+What a conforming generated app answers on the wire, taken from the reference `todo` app:
+[`catalog.json`](1003-console-contract/catalog.json) (the `GET /_dev/catalog`
+self-description a stack-agnostic console renders itself from) and
+[`events.json`](1003-console-contract/events.json) (a newest-first `GET /_dev/events`
+slice). The model files stay untouched — 1003 lives entirely at the runtime HTTP level.
+
+## [`2001-bpmn-to-esdm/`](2001-bpmn-to-esdm/)
+
+An input/output pair for the mapper:
+
+- [`order.bpmn`](2001-bpmn-to-esdm/order.bpmn) — the human source of truth: place → pay →
+  ship with a cancel path, a `paidAmount >= total` condition on the pay→ship flow, and
+  `esdm:` hints carrying what BPMN cannot express (resulting state names, field types).
+- [`emitted/`](2001-bpmn-to-esdm/emitted/) — what the mapper emits from it:
+  [`orders.esdm.yaml`](2001-bpmn-to-esdm/emitted/orders.esdm.yaml) (ESDM core: domain,
+  bounded context, aggregate, 4 events, 4 commands, read model, 2 queries) and
+  [`order.statemachine.yaml`](2001-bpmn-to-esdm/emitted/order.statemachine.yaml) (the
+  graph-derived 0001 lifecycle, with the flow condition as a 0002 FEEL guard on
+  `ship-order`).
+
+The emitted YAML is machine-written (hence the flow-style vs block-style difference to the
+hand-written examples) and is re-emitted on every mapper run — `order.bpmn` is the file a
+human edits.
+
+## [`courses/`](courses/)
+
+A school with courses, bookings and invoices. It has what a rule across several documents needs: FEEL
+invariants on an aggregate, a command that publishes two events, free-standing events, commands bound to a
+boundary with a generated and a static key (0007 section 8), a policy that handles two events and sends two
+commands under a constraint (0005, 0002), and an open object that travels unchanged.
+
+## [`library/`](library/)
+
+The largest model: five bounded contexts with state machines, policies, a process manager, two boundaries,
+a search index and a wired mailer and payment provider. Most of the shared tests run on it.

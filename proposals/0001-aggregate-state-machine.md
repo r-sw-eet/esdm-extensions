@@ -1,6 +1,6 @@
 # ESDM Extension Proposal 0001 — Aggregate State Machine
 
-- **Status:** Draft / proposed (not part of upstream ESDM) — implemented (subset), see *Implementation status*
+- **Status:** Draft / proposed (not part of upstream ESDM), see *Implementation status*
 - **Target:** an ESDM *extension* (api group `schema.esdm.io/state-machine/v1`), not a core change
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
 - **Affects:** `aggregate` (by reference only — core schema unchanged)
@@ -71,14 +71,16 @@ states:
   - name: open
   - name: completed
   - name: deleted
-    final: true              # no transition may leave a final state
+    final: true              # no command starts from a final state
 transitions:                 # "evolve": events move the machine
-  - on: task-added      to: open
-  - on: task-deleted    to: deleted
+  - { on: task-added, to: open }
+  - { on: task-completed, to: completed }
+  - { on: task-deleted, to: deleted }
+neutral: [task-renamed]      # events that change data and never the state
 admits:                      # "decide": which commands are valid in which states
-  - command: rename-task     from: [open, completed]
-  - command: set-completion  from: [open, completed]
-  - command: delete-task     from: [open, completed]
+  - { command: rename-task, from: [open, completed] }
+  - { command: complete-task, from: [open] }
+  - { command: delete-task, from: [open, completed] }
 ```
 
 Two complementary facets, matching the functional **decider** decomposition (see *Prior
@@ -96,9 +98,25 @@ art*):
 | `scope.aggregate` | string                                              | yes      | Must reference a declared `aggregate`               |
 | `initial`         | state name                                          | yes      | State entered by the creating event                 |
 | `states[]`        | `{ name, final? }`                                  | yes      | `final: true` ⇒ terminal                            |
-| `transitions[]`   | `{ on: event, to: state }`                          | yes      | `on` must be an event the aggregate emits           |
-| `admits[]`        | `{ command, from: [state, …], when? }`              | no       | Omitted command ⇒ admissible in any non-final state |
+| `transitions[]`   | `{ on: event, to: state }`                          | yes      | `on` must be an event the aggregate emits; one entry per event |
+| `neutral[]`       | event name                                          | no       | Events that never change the state                  |
+| `admits[]`        | `{ command, from: [state, …], when? }`              | no       | Omitted command ⇒ admissible in any non-final state. `from` is required in an entry and not empty |
 | `admits[].when`   | FEEL string ([0002](0002-feel-rule-expressions.md)) | no       | Data/temporal guard, AND-composed with `from`       |
+
+A create command **may** stand under `admits`. Its entry is not checked, neither `from` nor `when`:
+a create has no state before it, and the only precondition is that its subject has no events yet.
+So E5 below does not apply to a create; E4 does, because a state that is not declared is a typing error everywhere.
+The names and the types in it are checked at generation like those of every other entry.
+
+A transition has no source: an event that was stored has happened, so it moves the machine from
+whatever state it is in. What may happen in which state is the matter of `admits`.
+
+An event that stands neither in `transitions` nor in `neutral` leaves the state as it is, with a
+warning (W1). An event that creates and has no transition leads to `initial`.
+
+There is one `state-machine` document per aggregate, and one `admits` entry per command. A key that
+this format does not know is an error, because no other tool reads these documents. `description` is
+allowed on the document and on every entry.
 
 ### The prose→formal boundary (explicit non-goal)
 
@@ -116,48 +134,60 @@ ways to stay inside v1:
 language begins — that language is [0002](0002-feel-rule-expressions.md) (FEEL). The two
 proposals compose in exactly one place: an `admits[]` entry MAY carry a `when:` FEEL guard,
 AND-composed with `from` — covering the common *"admissible from `sent` **and**
-`validUntil >= today()`"* shape. *Transitions* themselves remain unconditional in v1.
+`validUntil >= today()`"* shape. A state field that no event has set is null in the guard, see
+[0002](0002-feel-rule-expressions.md#aggregate-invariants). *Transitions* themselves remain unconditional in v1.
 
-## `esdm lint` rules this enables
+## Validation
 
-Because the machine is structured, validation is mechanical (and slots straight into a
-generator's pre-codegen gate):
+A generator checks the machine before it writes anything. An error stops the generation; a warning
+does not, unless the generator runs with `--strict`.
 
-- every `transitions[].on` / `admits[].command` references an event/command that exists on
-  the scoped aggregate;
-- every `to` / `from` references a declared state; `initial` ∈ `states`;
-- no transition has a `final` state as its source;
-- **reachability** — every non-initial state is reachable via some transition;
-- **coverage** (warning) — every event the aggregate emits appears in `transitions` or is
-  declared state-neutral;
-- **determinism** (warning) — at most one unconditional transition per `(state, event)`.
+| Code | Condition |
+|------|-----------|
+| E1   | `scope` names an aggregate or a bounded context that does not exist. |
+| E2   | `transitions[].on` or `neutral[]` is no event of the aggregate. |
+| E3   | `admits[].command` is no command of the aggregate. |
+| E4   | `initial`, `transitions[].to` or `admits[].from` is not in `states`. |
+| E5   | `admits[].from` names a final state, and the command is not a create. |
+| E6   | Reachability: no transition leads to a state other than `initial`. |
+| E7   | An `admits` entry has no `from`, or an empty one. |
+| E8   | Determinism: an event has two transitions, or it is neutral and has a transition. |
+| E9   | Something stands twice: two machines for one aggregate, two `admits` entries for one command, a state name. |
+| E10  | The document or one of its entries has a key outside this format (such as `when` on a transition), or the kind is not `state-machine`. |
+| W1   | Coverage: an event of the aggregate has no transition and is not neutral, and it does not create. |
+
+`admits[].when` has the codes of [0002](0002-feel-rule-expressions.md).
 
 ## What a code generator can derive
 
-From the table alone, deterministically, no prose and no LLM:
+From the table alone, deterministically, no prose and no LLM. A generator **must** do this:
 
-1. a **status enum** (`TaskStatus { Open, Completed, Deleted }`);
-2. a `status` field on the aggregate, maintained inside the evolve step;
-3. a **guard** at the top of each command's decide step (pseudocode — any target language):
+1. keep the `status` of the aggregate inside the evolve step;
+2. put a **guard** at the top of each command's decide step (pseudocode, any target language):
 
    ```
    deleteTask():
        if status not in [Open, Completed]:
-           reject IllegalTaskTransition("delete-task", status)
+           reject IllegalTransition("delete-task", status)
        record TaskDeleted(id)
    ```
 
-4. a typed **`IllegalTaskTransition`** exception, mapped by the API layer to **409 Conflict**
-   (instead of a generic 500);
-5. **negative GWT scenarios** ("given a deleted task, when delete-task, then it is rejected"),
-   because illegal `(state, command)` pairs are now enumerable;
-6. richer `esdm view` / glossary output and a Mermaid `stateDiagram` rendering.
+3. answer an illegal `(state, command)` pair with **409 Conflict** (instead of a generic 500), error
+   code `ILLEGAL_TRANSITION`.
+
+It **may** also derive a status enum, one exception type per aggregate, negative GWT scenarios for
+every illegal `(state, command)` pair (the shared vector suite `state-machine` covers these), richer
+`esdm view` output and a Mermaid `stateDiagram`. No behaviour depends on them.
 
 ## Relationship to existing ESDM kinds
 
 - **`invariants`** — complementary, not replaced. *Lifecycle* invariants move from prose to
-  structure here; *data* invariants ("title non-empty", "≤ 50 open tasks") remain prose until
-  a guard-expression proposal exists.
+  structure here; *data* invariants ("title non-empty") are FEEL
+  ([0002](0002-feel-rule-expressions.md)), and a rule over many aggregates ("at most 50 open tasks")
+  is a consistency boundary ([0007](0007-dynamic-consistency-boundary-semantics.md)).
+  A scenario that ends in a rejection names an invariant of its aggregate (`then.rejection.invariant`, ESDM 0.15). For a command
+  that the state machine refuses, that is a prose invariant with the rule in words: `admits` enforces it, the invariant only
+  names it, and it does not warn ([0002](0002-feel-rule-expressions.md), W1).
 - **`process-manager`** — already *is* a state machine in the sphere; this proposal gives the
   *aggregate* the same explicitness a process manager implicitly has.
 - **`dynamic-consistency-boundary`** — orthogonal; DCB concerns the consistency boundary,
@@ -190,17 +220,13 @@ ESDM is by **the native web** (Golo Roden) — confirmed in the vendor's own doc
 
 ## Implementation status
 
-A reference implementation exists in the **ESDM toolchain** generators (see the
-repository [README](../README.md)). Of this proposal it implements:
+Implemented in all five generators (see the repository [README](../README.md)), on both event stores:
 
-- `states` / `transitions` / `admits` compile to a status field maintained in the evolve
-  step and a guard at the top of each decide step; an illegal `(state, command)` pair
-  raises a typed exception the HTTP layer maps to **409 Conflict**.
+- `states`, `transitions`, `neutral` and `admits` compile to a status that the evolve step keeps and a
+  guard at the top of each decide step; an illegal `(state, command)` pair answers **409 Conflict**.
 - Transitions are unconditional, as specified; `admits[].when` guards go through the
-  [0002](0002-feel-rule-expressions.md) FEEL pipeline (validated pre-codegen, compiled
-  into the same generated guard).
-- The `esdm lint` rule set above (reachability, coverage, determinism) is the design
-  target and still open.
+  [0002](0002-feel-rule-expressions.md) FEEL pipeline.
+- All codes of *Validation*. The shared vector suite `model-gates` has a case for each.
 
 See the [examples](../examples/) for real documents consumed by the generator.
 
