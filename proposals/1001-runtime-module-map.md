@@ -1,7 +1,7 @@
 # Generator Proposal 1001: The Runtime Module Map
 
 - **Status:** Draft, written 2026-11-30 (not part of upstream ESDM); the owner's decisions of
-  2026-11-30 are in *Decided*. Implemented in all six generators, see
+  2026-11-30 are in *Decided*. Implemented in all seven generators, see
   *Implementation status*
 - **Target:** the *structure* of every generated app: one list of modules, each with the same
   function interfaces in every generator. **No schema change, no new kind, no change of behaviour
@@ -787,7 +787,7 @@ generator has no such unit today.
 
 ## Implementation status
 
-Implemented in all six generators, on both event stores. Every generated app carries a `modules.json`, and
+Implemented in all seven generators, on both event stores. Every generated app carries a `modules.json`, and
 the structure check of section 5 (`conformance/modules.py` with `conformance/module-map.json` and
 `conformance/modules.schema.json`) passes in `enforce` mode for all of them. The parts marked **MEASURED**
 describe the generators before this work, as of 2026-11-30.

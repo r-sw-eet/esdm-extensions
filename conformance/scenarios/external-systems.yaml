@@ -7,7 +7,7 @@
 app: external-systems
 model: esdm-extensions/examples/0010-external-systems/model
 wiring: esdm-extensions/examples/0010-external-systems/external-systems
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres, csharp, csharp-postgres]
 
 steps:
   - name: list-company

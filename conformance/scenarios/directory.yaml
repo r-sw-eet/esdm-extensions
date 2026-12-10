@@ -5,7 +5,7 @@
 # Mueller and Müller share a sort copy (0008 §4); their texts still differ, so their bytes decide.
 app: directory
 model: esdm-extensions/examples/0008-query-parameters/model
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres, csharp, csharp-postgres]
 
 steps:
   - name: list-acme

@@ -6,7 +6,7 @@
 # never tie, and no distance lies near a half meter.
 app: search
 model: esdm-extensions/examples/0009-search-index/model
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres]
+targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres, csharp, csharp-postgres]
 
 steps:
   - name: list-acme

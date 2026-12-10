@@ -359,7 +359,7 @@ annotation map.
 
 ## Implementation status
 
-Implemented in all six generators (see the repository [README](../README.md)), on both event stores: the mapping from the annotation and from the config, the default convention, several events and
+Implemented in all seven generators (see the repository [README](../README.md)), on both event stores: the mapping from the annotation and from the config, the default convention, several events and
 several commands, constraints, and all codes. The shared tests hold the cases: the vector suites `mapping`
 and `model-gates`, and the scenarios `manufacturing` (one event, one command, a mapping) and `courses` (two
 events, two commands, a constraint). A feature whose fixture does not use it is covered by nothing, however
