@@ -1,7 +1,7 @@
 # Generator Proposal 1002: The Runtime Contract
 
 - **Status:** Draft, written 2026-11-29, rules 10 to 17 added 2026-11-30 (not part of upstream
-  ESDM). All seventeen rules are implemented in all six generators, see *Implementation status*
+  ESDM). All seventeen rules are implemented in all seven generators, see *Implementation status*
 - **Target:** a *runtime contract* every generated app keeps: how writes, subscriptions and the
   health surface behave under races, failures and restarts. **No schema change, no new kind**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -558,7 +558,7 @@ instead.
 
 ## Implementation status
 
-All seventeen rules are implemented in all six generators, on both event stores. The
+All seventeen rules are implemented in all seven generators, on both event stores. The
 [test catalog](../blueprint/tests.md) has the cases (`P1002-*` and the rules of the
 [blueprint](../blueprint/BLUEPRINT.md)). Every generator has a test for each, and black-box checks run against the
 generated apps with races, failures and restarts.

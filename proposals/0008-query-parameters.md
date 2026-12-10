@@ -466,7 +466,7 @@ The full example model is
 
 ## Implementation status
 
-Implemented in all six generators (see the repository [README](../README.md)), on both event stores,
+Implemented in all seven generators (see the repository [README](../README.md)), on both event stores,
 with all codes. The scenario [`conformance/scenarios/directory.yaml`](../conformance/scenarios/directory.yaml) runs the
 example against golden answers that were checked by hand against this text. The vector suites `parse-params`,
 `sort-copy`, `list`, `list-product` and `model-gates` hold the pure parts. The 400 answer is normative: `{ error: "INVALID_INPUT", message, details: { errorCode:

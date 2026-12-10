@@ -516,7 +516,7 @@ change. A strict mode turns that warning into an error.
 
 ## Implementation status
 
-Implemented in all six generators (see the repository [README](../README.md)), on both event stores, with section 8 and all codes. The scenarios
+Implemented in all seven generators (see the repository [README](../README.md)), on both event stores, with section 8 and all codes. The scenarios
 [`users`](../conformance/scenarios/users.yaml) (commands of an aggregate) and
 [`courses`](../conformance/scenarios/courses.yaml) (bound commands, free-standing events, static and generated
 keys) run the examples against golden answers that were checked by hand against this text. The vector suites

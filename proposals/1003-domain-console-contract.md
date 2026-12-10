@@ -272,7 +272,7 @@ valve for evolving the catalog.
 
 ## Implementation status
 
-- **Producer:** all six generators (see the repository [README](../README.md)) emit the contract on both event
+- **Producer:** all seven generators (see the repository [README](../README.md)) emit the contract on both event
   stores, with the switch of section 6.
 - **Consumer:** **esdm-vue-reader**, the reference console — Vue 3, one build, no per-target
   code; point it at any conforming app's base URL.

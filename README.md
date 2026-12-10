@@ -8,7 +8,7 @@ can only be accepted before it expires", are written as plain sentences. People 
 tools cannot enforce them.
 
 This repository specifies how to write those rules in a form that tools can check and compile. The
-ESDM core schema stays unchanged. Six open-source code generators implement the specification.
+ESDM core schema stays unchanged. Seven open-source code generators implement the specification.
 
 > This is an independent project. ESDM is created by [the native web](https://www.thenativeweb.io/),
 > which is not affiliated with this repository. The proposals are not part of official ESDM.
@@ -95,6 +95,7 @@ Each proposal has an *Implementation status* section with the details.
 | [esdm-2-opencqrs](https://github.com/r-sw-eet/esdm-2-opencqrs) | Java, Spring Boot and OpenCQRS |
 | [esdm-2-rust](https://github.com/r-sw-eet/esdm-2-rust) | Rust, axum |
 | [esdm-2-golang](https://github.com/r-sw-eet/esdm-2-golang) | Go, net/http |
+| [esdm-2-csharp](https://github.com/r-sw-eet/esdm-2-csharp) | C#, ASP.NET Core |
 
 Every generator supports PostgreSQL and
 [EventSourcingDB](https://www.eventsourcingdb.io/) as the event store.
