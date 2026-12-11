@@ -1,6 +1,6 @@
 # ESDM generator family blueprint
 
-Version: **0.3.0**, released on 2026-12-09 (change rule 8; history in [CHANGELOG.md](CHANGELOG.md)).
+Version: **0.3.1**, released on 2026-12-11 (change rule 8; history in [CHANGELOG.md](CHANGELOG.md)).
 
 The seven generators (esdm-2-nimbus, esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs, esdm-2-golang, esdm-2-csharp) emit apps that behave the
 same. This document is the language-neutral contract between them: every generator implements each item below with the same
@@ -853,6 +853,16 @@ the vector suites `feel` and `feel-product`.
 - **R10-19:** The generator keeps a list of the files it wrote, `.generated-files` in the output folder, and removes a file of the last
   list that it does not write any more; it never touches a file outside the list.
 - **R7-13:** `targets --json` lists every target with exactly name, description and slug.
+- **R7-19:** The slug of a target names its generator and its event store, `<generator>-<store>`, with the short store name of
+  the table below; no slug leaves the store out, so one slug means one stack in the bench, C4 and every output folder.
+
+| `eventStore` in modules.json | Short name in the slug |
+|---|---|
+| eventsourcingdb | esdb |
+| postgresql | postgres |
+
+A new store adds a row here first. The generator part is the generator's family name: nimbus, symfony, python, opencqrs, rust,
+golang, csharp.
 
 | Lifecycle | First word of the command's name, split at `-` or `_` |
 |---|---|

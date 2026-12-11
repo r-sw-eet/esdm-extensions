@@ -3,6 +3,23 @@
 Newest first. Each version lists the rules it added and the gap each one closed, grouped by the round in which they were
 found. The rules themselves are in [BLUEPRINT.md](BLUEPRINT.md), their cases in [tests.md](tests.md).
 
+## 0.3.1 (2026-12-11)
+
+### Release notes for the generators
+
+**Before you update**
+
+- Every target slug names its store (R7-19): `nimbus-esdb`, `symfony-postgres`, `python-postgres`, `opencqrs-esdb`,
+  `rust-esdb`, `golang-esdb` and `csharp-esdb` replace the bare `nimbus`, `symfony`, `python`, `opencqrs`, `rust`, `golang` and
+  `csharp`. The slugs that already named a store stay. A generated app now lands in `generated/<new slug>/`; remove the old folder
+  once. Scripts and CI that pass a bare slug need the new name.
+
+### Rules
+
+- **R7-19:** a slug without its store meant a different store per generator (`rust` was EventSourcingDB, `symfony` was
+  PostgreSQL), so a report or a target list could not be read without knowing each generator's history. A third store would have
+  made it worse.
+
 ## 0.3.0 (2026-12-09)
 
 First tracked version; earlier rounds were a working file next to the generators.

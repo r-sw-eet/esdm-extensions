@@ -1660,7 +1660,7 @@ Names in capitals inside the entries stand for these values.
 - Then: the errors `postbox.send-transactional-template POST /smtp/email: POSTBOX_API_KEY is not set` (twice) and `psp.create-charge POST /charges: PSP_BASE_URL is not set`; the handler halts after 3 with that error, and the server saw no request; after the retry it saw exactly one
 - Old code: the call was sent to the real system with an empty key
 
-### Proposal 1001 (104 tests)
+### Proposal 1001 (105 tests)
 
 **`R3-3.fresh-cursor-has-no-position`** (R3-3, live, core)
 
@@ -2165,6 +2165,13 @@ Names in capitals inside the entries stand for these values.
 - When: `targets --json`
 - Then: exit 0; a JSON list with one object per registered target, each with exactly `name`, `description` and `slug`, all texts that are not empty; every `name` is accepted by `generate --target`
 - Old code: a target was missing, or the keys differed
+
+**`R7-19.slug-names-the-store`** (R7-19, unit, core)
+
+- Given: the generator
+- When: `targets --json`
+- Then: every `slug` is `<generator>-<store>`: the generator's family name, a hyphen and the short name of the target's event store from the R7-19 table (`esdb` for eventsourcingdb, `postgres` for postgresql); no two targets share a slug, and `generate --target <slug>` writes into `generated/<slug>/`
+- Old code: a slug without its store, such as `rust` for the EventSourcingDB target
 
 **`R7-14.intact-chain-verifies`** (R7-14, live, core, postgresql only)
 

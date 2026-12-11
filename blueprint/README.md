@@ -10,4 +10,4 @@ every generator implements the same way.
 | [vectors/](vectors/README.md) | inputs and expected results of the pure functions, the model checks and the search, run by all seven generators |
 | [CHANGELOG.md](CHANGELOG.md) | what each version added |
 
-Current version: **0.3.0**, released on 2026-12-09 (see rule 8). Generators implementing it carry version `0.3.z`.
+Current version: **0.3.1**, released on 2026-12-11 (see rule 8). Generators implementing it carry version `0.3.z`.
