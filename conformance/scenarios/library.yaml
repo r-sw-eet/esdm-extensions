@@ -17,7 +17,7 @@
 app: library
 model: esdm-extensions/examples/library/model
 wiring: esdm-extensions/examples/library/external-systems
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres, csharp, csharp-postgres]
+targets: [nimbus-esdb, nimbus-postgres, symfony-postgres, symfony-esdb, python-postgres, python-esdb, opencqrs-esdb, opencqrs-postgres, rust-esdb, rust-postgres, golang-esdb, golang-postgres, csharp-esdb, csharp-postgres]
 
 steps:
   # ---- members: one card per e-mail address (0007) ---------------------------------------------

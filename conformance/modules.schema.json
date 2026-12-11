@@ -11,7 +11,7 @@
     "generator": { "type": "string", "minLength": 1, "description": "the generator repo, e.g. esdm-2-rust" },
     "generatorVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "the generator's own version; major.minor equal the blueprint's" },
     "blueprint": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "the blueprint version the generator implements (blueprint/BLUEPRINT.md)" },
-    "target": { "type": "string", "minLength": 1, "description": "the target name used by C4 and esdm-bench, e.g. rust-postgres" },
+    "target": { "type": "string", "minLength": 1, "description": "the target slug used by C4 and esdm-bench, <generator>-<store> (blueprint R7-19), e.g. rust-postgres" },
     "language": { "enum": ["typescript", "javascript", "java", "kotlin", "php", "python", "rust", "csharp", "go"] },
     "eventStore": { "enum": ["eventsourcingdb", "postgresql"] },
     "readStore": { "const": "mongodb" },

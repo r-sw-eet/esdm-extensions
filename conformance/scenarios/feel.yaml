@@ -8,7 +8,7 @@
 # stateMachineLint_test, not here.
 app: feel
 model: esdm-extensions/examples/0002-feel/model
-targets: [nimbus, nimbus-postgres, symfony, symfony-esdb, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres, csharp, csharp-postgres]
+targets: [nimbus-esdb, nimbus-postgres, symfony-postgres, symfony-esdb, python-postgres, python-esdb, opencqrs-esdb, opencqrs-postgres, rust-esdb, rust-postgres, golang-esdb, golang-postgres, csharp-esdb, csharp-postgres]
 
 steps:
   # O1: quantity 3, amount 5000, so amount * quantity = 15000 >= 5000 (the then branch).

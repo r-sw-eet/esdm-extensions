@@ -618,8 +618,8 @@ Three files hold the structure check:
 {
   "format": "esdm-extensions.io/modules/v1",
   "generator": "esdm-2-rust",
-  "generatorVersion": "0.3.0",
-  "blueprint": "0.3.0",
+  "generatorVersion": "0.3.1",
+  "blueprint": "0.3.1",
   "target": "rust-postgres",
   "language": "rust",
   "eventStore": "postgresql",
@@ -668,7 +668,8 @@ minor: a generator implementing blueprint 0.3 is version 0.3.z.
 
 - `format` is the constant `esdm-extensions.io/modules/v1`. `language` is one of `typescript`,
   `javascript`, `java`, `kotlin`, `php`, `python`, `rust`, `csharp`, `go`. `eventStore` is
-  `eventsourcingdb` or `postgresql`; `readStore` is `mongodb` (see *Decided*).
+  `eventsourcingdb` or `postgresql`; `readStore` is `mongodb` (see *Decided*). `target` is the target's slug,
+  `<generator>-<store>` with the short store name of blueprint R7-19 (`esdb`, `postgres`), the name C4 and the bench use.
 - `model` lists the model items the app was generated from, by their model (kebab) names: every
   aggregate with its commands (and, under the name of the context, the unit of its free-standing events and bound
   commands, M3), every read model with `search: true` for paradigm `search-index`,

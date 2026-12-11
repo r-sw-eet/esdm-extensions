@@ -5,7 +5,7 @@
 # each generator compiles the expression into its own language).
 app: orders
 model: esdm-2-symfony/examples/orders/model
-targets: [symfony, symfony-esdb, nimbus, nimbus-postgres, python, python-esdb, opencqrs, opencqrs-postgres, rust, rust-postgres, golang, golang-postgres, csharp, csharp-postgres]
+targets: [symfony-postgres, symfony-esdb, nimbus-esdb, nimbus-postgres, python-postgres, python-esdb, opencqrs-esdb, opencqrs-postgres, rust-esdb, rust-postgres, golang-esdb, golang-postgres, csharp-esdb, csharp-postgres]
 
 steps:
   - name: place-o1

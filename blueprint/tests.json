@@ -1,6 +1,6 @@
 {
   "format": "esdm-extensions.io/blueprint-tests/v1",
-  "blueprint": "0.3.0",
+  "blueprint": "0.3.1",
   "fixtures": {
     "BASE": "the loan-watch instance (`pm_loan_watch`, model `examples/library`) `{_id: \"l1\", state: {id: \"l1\"}, position: 1, retired: false, retiredAt: null, timers: {}, nextDue: null, outbox: [], halted: null}`; \"BASE with x\" replaces or adds the named fields",
     "HALT": "`{error: \"x\", command: null, event: {id: \"1\", type: \"library.loan.loan-renewed\"}, attempts: 3, since: \"2026-01-01T00:00:00.000Z\"}`",
@@ -5472,6 +5472,21 @@
       "when": "`targets --json`",
       "then": "exit 0; a JSON list with one object per registered target, each with exactly `name`, `description` and `slug`, all texts that are not empty; every `name` is accepted by `generate --target`",
       "oldFails": "a target was missing, or the keys differed"
+    },
+    {
+      "id": "R7-19.slug-names-the-store",
+      "ref": "R7-19",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the generator",
+      "when": "`targets --json`",
+      "then": "every `slug` is `<generator>-<store>`: the generator's family name, a hyphen and the short name of the target's event store from the R7-19 table (`esdb` for eventsourcingdb, `postgres` for postgresql); no two targets share a slug, and `generate --target <slug>` writes into `generated/<slug>/`",
+      "oldFails": "a slug without its store, such as `rust` for the EventSourcingDB target"
     },
     {
       "id": "R7-14.intact-chain-verifies",

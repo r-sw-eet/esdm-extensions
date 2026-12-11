@@ -49,7 +49,7 @@ def write_app(tmp_path: Path, doc: dict, with_sources: bool = True) -> Path:
 
 def library_doc(language: str = "rust", event_store: str = "postgresql") -> dict:
     model = modules.read_model(LIBRARY_MODEL)
-    return modules.skeleton(model, "esdm-2-test", f"test-{event_store}", language, event_store)
+    return modules.skeleton(model, "esdm-2-test", f"test-{modules.STORE_SHORT[event_store]}", language, event_store)
 
 
 def codes(report: modules.Report, level: str = "error") -> list[str]:
@@ -178,7 +178,7 @@ def test_free_standing_events_and_bound_commands_are_a_unit_of_the_context() -> 
 
 
 def test_gated_function_may_be_left_out_when_the_model_lacks_the_concern(tmp_path: Path) -> None:
-    doc = modules.skeleton(copy.deepcopy(PLAIN_MODEL), "g", "t", "typescript", "eventsourcingdb")
+    doc = modules.skeleton(copy.deepcopy(PLAIN_MODEL), "g", "t-esdb", "typescript", "eventsourcingdb")
     assert "on_event" not in doc["modules"]["process"]["functions"]
     assert doc["modules"]["process"]["files"] == []
     app = write_app(tmp_path, doc)
@@ -367,6 +367,8 @@ def test_model_section_is_compared_with_the_model(tmp_path: Path) -> None:
         lambda d: d.pop("blueprint"),
         lambda d: d.update(blueprint="0.3"),
         lambda d: d.update(generatorVersion="0.2.4"),
+        lambda d: d.update(target="test"),
+        lambda d: d.update(target="test-esdb"),
     ],
 )
 def test_bad_shape(tmp_path: Path, mutate) -> None:
@@ -402,7 +404,7 @@ def test_cli_json_output(tmp_path: Path) -> None:
                          capture_output=True, text=True)
     assert run.returncode == 1
     out = json.loads(run.stdout)
-    assert out["target"] == "test-postgresql" and out["mode"] == "enforce"
+    assert out["target"] == "test-postgres" and out["mode"] == "enforce"
     assert {"code": "missing-module", "module": "cursor",
             "message": "module of 1001 section 2 is not listed"} in out["errors"]
     assert out["warnings"] == []
