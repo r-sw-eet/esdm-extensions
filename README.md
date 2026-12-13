@@ -51,57 +51,80 @@ framework. One console works with all of them.
 
 ### Model extensions
 
-Proposals from 0001 upwards extend the model. The numbers 0003 and 0004 are free.
+Proposals from 0001 upwards extend the model. A missing number belongs to a draft that is not built yet.
 
-| Proposal | What it adds | Status |
-|---|---|---|
-| [0001 Aggregate State Machine](proposals/0001-aggregate-state-machine.md) | Which commands are allowed in which state | Implemented |
-| [0002 FEEL Rule Expressions](proposals/0002-feel-rule-expressions.md) | Conditions on data and time, in a subset of the DMN expression language | Implemented |
-| [0005 Reaction Payload Mapping](proposals/0005-reaction-payload-mapping.md) | Which data a policy passes on to the command it triggers | Implemented |
-| [0006 Process Manager Semantics](proposals/0006-process-manager-semantics.md) | Long-running processes with state and timers | Implemented |
-| [0007 Dynamic Consistency Boundary Semantics](proposals/0007-dynamic-consistency-boundary-semantics.md) | Rules across many records, such as one account per email address | Implemented |
-| [0008 Query Parameters](proposals/0008-query-parameters.md) | Filters, sorting and paging for queries | Implemented |
-| [0009 Search Index](proposals/0009-search-index.md) | Full-text search, facet counts and distance search | Implemented |
-| [0010 External Systems](proposals/0010-external-systems.md) | Incoming webhooks and outgoing calls to other systems | Implemented |
+| Proposal                                                                                                | What it adds                                                            | Status      |
+|---------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|-------------|
+| [0001 Aggregate State Machine](proposals/0001-aggregate-state-machine.md)                               | Which commands are allowed in which state                               | Implemented |
+| [0002 FEEL Rule Expressions](proposals/0002-feel-rule-expressions.md)                                   | Conditions on data and time, in a subset of the DMN expression language | Implemented |
+| [0005 Reaction Payload Mapping](proposals/0005-reaction-payload-mapping.md)                             | Which data a policy passes on to the command it triggers                | Implemented |
+| [0006 Process Manager Semantics](proposals/0006-process-manager-semantics.md)                           | Long-running processes with state and timers                            | Implemented |
+| [0007 Dynamic Consistency Boundary Semantics](proposals/0007-dynamic-consistency-boundary-semantics.md) | Rules across many records, such as one account per email address        | Implemented |
+| [0008 Query Parameters](proposals/0008-query-parameters.md)                                             | Filters, sorting and paging for queries                                 | Implemented |
+| [0009 Search Index](proposals/0009-search-index.md)                                                     | Full-text search, facet counts and distance search                      | Implemented |
+| [0010 External Systems](proposals/0010-external-systems.md)                                             | Incoming webhooks and outgoing calls to other systems                   | Implemented |
 
 ### Generated applications
 
 Proposals from 1001 upwards do not change the model. They define how generators and their
 applications behave.
 
-| Proposal | What it defines | Status |
-|---|---|---|
-| [1001 Runtime Module Map](proposals/1001-runtime-module-map.md) | A common internal structure for all generated applications | Implemented |
-| [1002 Runtime Contract](proposals/1002-runtime-contract.md) | Behaviour under concurrent writes, failures and restarts | Implemented |
+| Proposal                                                                  | What it defines                                                               | Status      |
+|---------------------------------------------------------------------------|-------------------------------------------------------------------------------|-------------|
+| [1001 Runtime Module Map](proposals/1001-runtime-module-map.md)           | A common internal structure for all generated applications                    | Implemented |
+| [1002 Runtime Contract](proposals/1002-runtime-contract.md)               | Behaviour under concurrent writes, failures and restarts                      | Implemented |
 | [1003 Domain Console Contract](proposals/1003-domain-console-contract.md) | A development API that lets one console work with every generated application | Implemented |
 
 ### Other notations
 
 Proposals from 2001 upwards produce an ESDM model from another notation.
 
-| Proposal | What it defines | Status |
-|---|---|---|
+| Proposal                                                          | What it defines                      | Status                                                                        |
+|-------------------------------------------------------------------|--------------------------------------|-------------------------------------------------------------------------------|
 | [2001 BPMN to ESDM Mapper](proposals/2001-bpmn-to-esdm-mapper.md) | A BPMN diagram becomes an ESDM model | Partly implemented, in [bpmn-2-esdm](https://github.com/r-sw-eet/bpmn-2-esdm) |
 
 Each proposal has an *Implementation status* section with the details.
 
 ## Generators and console
 
-| Generator | Generated application |
-|---|---|
-| [esdm-2-nimbus](https://github.com/r-sw-eet/esdm-2-nimbus) | TypeScript, Nimbus |
-| [esdm-2-symfony](https://github.com/r-sw-eet/esdm-2-symfony) | PHP, Symfony |
-| [esdm-2-python](https://github.com/r-sw-eet/esdm-2-python) | Python, Django |
+| Generator                                                      | Generated application          |
+|----------------------------------------------------------------|--------------------------------|
+| [esdm-2-nimbus](https://github.com/r-sw-eet/esdm-2-nimbus)     | TypeScript, Nimbus             |
+| [esdm-2-symfony](https://github.com/r-sw-eet/esdm-2-symfony)   | PHP, Symfony                   |
+| [esdm-2-python](https://github.com/r-sw-eet/esdm-2-python)     | Python, Django                 |
 | [esdm-2-opencqrs](https://github.com/r-sw-eet/esdm-2-opencqrs) | Java, Spring Boot and OpenCQRS |
-| [esdm-2-rust](https://github.com/r-sw-eet/esdm-2-rust) | Rust, axum |
-| [esdm-2-golang](https://github.com/r-sw-eet/esdm-2-golang) | Go, net/http |
-| [esdm-2-csharp](https://github.com/r-sw-eet/esdm-2-csharp) | C#, ASP.NET Core |
+| [esdm-2-rust](https://github.com/r-sw-eet/esdm-2-rust)         | Rust, axum                     |
+| [esdm-2-golang](https://github.com/r-sw-eet/esdm-2-golang)     | Go, net/http                   |
+| [esdm-2-csharp](https://github.com/r-sw-eet/esdm-2-csharp)     | C#, ASP.NET Core               |
 
 Every generator supports PostgreSQL and
 [EventSourcingDB](https://www.eventsourcingdb.io/) as the event store.
 
 [esdm-vue-reader](https://github.com/r-sw-eet/esdm-vue-reader) is the domain console for all
 generated applications.
+
+## Support by version
+
+The first release of each generator that builds a proposal completely. A dash means the generator
+does not build it yet. Release notes per version are in the
+[blueprint changelog](blueprint/CHANGELOG.md).
+
+| Proposal | nimbus | symfony | python | opencqrs | rust  | golang | csharp |
+|----------|--------|---------|--------|----------|-------|--------|--------|
+| 0001     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0002     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0005     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0006     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0007     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0008     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0009     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0010     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 1001     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 1002     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 1003     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+
+Versions before 0.3.0 built parts of 0001 to 0010 and are not tracked here. A new proposal gets its row
+when the first generator release builds it.
 
 ## Getting started
 
