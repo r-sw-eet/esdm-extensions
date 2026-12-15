@@ -1,0 +1,93 @@
+# C4 scenario: field types - proposal 0017. Every row runs twice: once as a model field of
+# register-site, once as a custom field of the same name and type (`as-custom` puts the value into
+# customFields after defining the field with the same options). Both answers must be equal.
+app: sites
+model: esdm-extensions/examples/0017-field-types/model
+wiring: esdm-extensions/examples/0017-field-types/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+runs: [model, custom]
+
+# A tenant defines the same named type as the model, under another name, and a field that uses it.
+custom-types:
+  - { name: plz, base: text, pattern: "^[0-9]{5}$", label: Postal code, message: "Five digits, e.g. 12345" }
+
+custom-definitions:
+  - { record: site, name: zip, type: plz }
+  - { record: site, name: title, type: text, maxLength: 80 }
+  - { record: site, name: about, type: long-text, markdown: true }
+  - { record: site, name: contact, type: email, personal: true }
+  - { record: site, name: web, type: url }
+  - { record: site, name: phone, type: phone, region: DE, personal: true }
+  - { record: site, name: seats, type: integer, minimum: 1, check: "value <= 500" }
+  - { record: site, name: price, type: number, decimals: 2, format: currency, currency: EUR }
+  - { record: site, name: stars, type: rating, max: 5 }
+  - { record: site, name: open, type: boolean }
+  - { record: site, name: founded, type: date, maximum: today }
+  - { record: site, name: audited, type: datetime }
+  - { record: site, name: slot, type: duration, precision: minute }
+  - { record: site, name: tier, type: select, options: [ { value: gold, label: Gold, color: amber }, { value: silver, label: Silver, color: gray } ] }
+  - { record: site, name: tags, type: multi-select, options: [ { value: cnc, label: CNC, color: blue }, { value: laser, label: Laser, color: red } ] }
+  - { record: site, name: partner, type: link, to: site }
+  - { record: site, name: owner, type: user }
+  - { record: site, name: logo, type: image, upload-max: 2MB }
+  - { record: site, name: where, type: location }
+
+steps:
+  - { name: base, post: registry/register-site, body: { id: s-0, title: "Base" } }
+
+# value: what is sent; stored: what the query answers (when it differs); fail: the rule of the 400.
+cases:
+  - { field: title, value: "Hall 3" }
+  - { field: zip, value: "12345" }
+  - { field: zip, value: "5850", fail: pattern, message: "Five digits, e.g. 12345" }
+  - { field: title, value: "a\u0007b", fail: type }
+  - { field: title, value: { repeat: "x", times: 81 }, fail: maxLength }
+  - { field: about, value: "**Line one**\nLine two" }
+  - { field: contact, value: "Ann@Example.TEST", stored: "Ann@example.test" }
+  - { field: contact, value: "ann.example.test", fail: type }
+  - { field: web, value: "https://example.test/a" }
+  - { field: web, value: "ftp://example.test", fail: type }
+  - { field: phone, value: "05550 123-45", stored: "+49555012345" }
+  - { field: phone, value: "call me", fail: type }
+  - { field: seats, value: 12 }
+  - { field: seats, value: 0, fail: minimum }
+  - { field: seats, value: 501, fail: check }
+  - { field: price, value: 9.99 }
+  - { field: price, value: 9.999, fail: decimals }
+  - { field: stars, value: 5 }
+  - { field: stars, value: 6, fail: max }
+  - { field: open, value: true }
+  - { field: open, value: "yes", fail: type }
+  - { field: founded, value: "2001-02-28" }
+  - { field: founded, value: "2001-02-30", fail: type }
+  - { field: founded, value: "2999-01-01", fail: maximum }
+  - { field: audited, value: "2026-12-13T14:00:00+01:00", stored: "2026-12-13T13:00:00Z" }
+  - { field: audited, value: "2026-12-13 14:00", fail: type }
+  - { field: slot, value: 1800 }
+  - { field: slot, value: 1801, fail: precision }
+  - { field: tier, value: gold }
+  - { field: tier, value: bronze, fail: options }
+  - { field: tags, value: [cnc, laser] }
+  - { field: tags, value: [cnc, cnc], fail: uniqueItems }
+  - { field: partner, value: s-0 }
+  - { field: partner, value: s-404, fail: to }
+  - { field: owner, value: "u-ann" }
+  - { field: logo, value: { file: tiny.png, kind: png, size: 2KB } }
+  - { field: logo, value: { file: big.png, kind: png, size: 3MB }, fail: upload-max, status: 413 }
+  - { field: where, value: { lat: 51.2, lng: 7.6 } }
+  - { field: where, value: { lat: 91, lng: 7.6 }, fail: type }
+
+checkpoints:
+  # Named types: a tenant name may not repeat a model name or a built-in type; a used type cannot be removed.
+  - { name: type-shadows-model, post: custom-fields/define-type, body: { name: postal-code-de, base: text }, expect: 409 }
+  - { name: type-shadows-builtin, post: custom-fields/define-type, body: { name: rating, base: text }, expect: 400 }
+  - { name: type-on-named-base, post: custom-fields/define-type, body: { name: plz2, base: plz }, expect: 400 }
+  - { name: type-in-use, post: custom-fields/remove-type, body: { name: plz }, expect: { status: 409, code: TYPE_IN_USE } }
+  - { name: other-tenant-cannot-use, post: custom-fields/define-field, tenant: t-2, body: { record: site, name: zip, type: plz }, expect: 400 }
+  # Several failing fields at once: each one is listed.
+  - name: all-errors-listed
+    post: registry/register-site
+    body: { id: s-9, title: "T", stars: 6, tier: bronze }
+    expect: { status: 400, fields: [ { field: stars, rule: max }, { field: tier, rule: options } ] }
+  # A select sorts by its option order.
+  - { name: select-order, get: "registry/list-sites?sort=tier", expect: { first-tier: gold } }

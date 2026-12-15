@@ -1,0 +1,99 @@
+{
+  "steps": [
+    {
+      "step": "place-order-flag-on",
+      "endpoint": "POST billing/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abA\u00bb"
+      }
+    },
+    {
+      "step": "place-order-flag-off",
+      "endpoint": "POST billing/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abB\u00bb"
+      }
+    },
+    {
+      "step": "gated-door-flag-off",
+      "endpoint": "POST billing/create-charge",
+      "status": 501,
+      "body": {
+        "error": "NOT_IMPLEMENTED",
+        "message": "create-charge is switched off",
+        "details": {
+          "errorCode": "FLAG_OFF",
+          "door": "create-charge",
+          "needs": "flags.newPricing = true"
+        }
+      }
+    },
+    {
+      "step": "flip-flag-on",
+      "endpoint": "FLAGS",
+      "status": 200,
+      "body": {
+        "newPricing": true
+      }
+    },
+    {
+      "step": "gated-door-flag-on",
+      "endpoint": "POST billing/create-charge",
+      "status": 200,
+      "body": {
+        "id": "\u00abgated-door-flag-on\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "charges-after-flip",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "charge",
+          "aggregateId": "\u00abgated-door-flag-on\u00bb",
+          "event": "created",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abgated-door-flag-on\u00bb",
+            "amount": 5
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abB\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abB\u00bb",
+            "total": 12
+          }
+        },
+        {
+          "aggregate": "charge",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "created",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "amount": 49
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abA\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abA\u00bb",
+            "total": 49
+          }
+        }
+      ]
+    }
+  ]
+}

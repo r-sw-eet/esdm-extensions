@@ -23,9 +23,10 @@ MAP_PATH = HERE / "module-map.json"
 FORMAT = "esdm-extensions.io/modules/v1"
 VERSION = re.compile(r"([0-9]+)\.([0-9]+)\.([0-9]+)")
 STORE_SHORT = {"eventsourcingdb": "esdb", "postgresql": "postgres"}
-BLUEPRINT_VERSION = "0.3.1"
+BLUEPRINT_VERSION = "0.4.0"
 FIXED_MODULE_PATTERN = re.compile(
     r"^(store|write|errors|failure|registry|cursor|subscription|reaction|process|rows|query|boundary|app"
+    r"|auth|access|personal|secrets|files|customFields|openapi"
     r"|(aggregate|policy|projection)\.[a-z0-9][a-z0-9-]*)$"
 )
 MODEL_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -143,11 +144,21 @@ def expand_module(entry: dict[str, Any], model: dict[str, Any]) -> dict[str, dic
     return out
 
 
-def required_structure(module_map: dict[str, Any], model: dict[str, Any]) -> dict[str, dict[str, bool]]:
-    """Module id -> {neutral function -> required?} for this model."""
+def _version(text: Any) -> tuple[int, ...] | None:
+    match = VERSION.fullmatch(text) if isinstance(text, str) else None
+    return tuple(int(part) for part in match.groups()) if match else None
+
+
+def required_structure(module_map: dict[str, Any], model: dict[str, Any],
+                       blueprint: str | None = None) -> dict[str, dict[str, bool]]:
+    """Module id -> {neutral function -> required?} for this model; a module newer than `blueprint` is left out."""
     held = concerns_of(model)
+    at = _version(blueprint)
     out: dict[str, dict[str, bool]] = {}
     for entry in module_map["modules"]:
+        since = _version(entry.get("since"))
+        if since is not None and at is not None and since > at:
+            continue
         for mod_id, funcs in expand_module(entry, model).items():
             out[mod_id] = {name: concern in held for name, concern in funcs.items()}
     return out
@@ -364,7 +375,7 @@ def symbol_fits(symbol: str, want: str, neutral: str, language: str) -> bool:
 
 def check_modules(doc: dict[str, Any], module_map: dict[str, Any], report: Report, app_dir: Path | None) -> None:
     style = module_map["languages"][doc["language"]]
-    required = required_structure(module_map, doc["model"])
+    required = required_structure(module_map, doc["model"], doc.get("blueprint"))
     present: dict[str, Any] = doc["modules"]
     for mod_id, funcs in required.items():
         if mod_id not in present:
@@ -557,7 +568,7 @@ def skeleton(model: dict[str, Any], generator: str, target: str, language: str, 
     style = module_map["languages"][language]
     modules = {
         mod_id: {"files": [], "functions": {n: cased(n, style) for n, needed in funcs.items() if needed}}
-        for mod_id, funcs in required_structure(module_map, model).items()
+        for mod_id, funcs in required_structure(module_map, model, BLUEPRINT_VERSION).items()
     }
     want = module_map["names"]
     names: dict[str, Any] = {

@@ -1,0 +1,18 @@
+# C4 scenario: client-contract - proposal 1004: every app serves /openapi.json, and the document
+# matches the golden semantically (paths, methods, parameters, response codes; key order free).
+app: directory
+model: esdm-extensions/examples/0008-query-parameters/model
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps: []
+
+checkpoints:
+  - name: openapi-served
+    get: openapi.json
+    expect: 200
+  # The golden records the parsed, normalised document; each target must match it.
+  - name: openapi-golden
+    get: openapi.json
+    normalise: true
+  - name: events
+    get: _dev/events

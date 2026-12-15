@@ -1,0 +1,88 @@
+# C4 scenario: data classes - proposal 0003. Personal fields live in personal_events (one hash chain
+# per person), secrets in the secrets table, and the event store holds only references. Custom fields
+# belong to a tenant (0003 section 8): every call that sends or reads them carries the token of t-1.
+app: crm
+model: esdm-extensions/examples/0003-data-classes/model
+wiring: esdm-extensions/examples/0003-data-classes/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  # Field definitions for tenant t-1: kept, for 30 days, kept, and until the record is forgotten.
+  - { name: def-plate, post: custom-fields/define-field, body: { record: customer, name: plate, type: text, retention: keep } }
+  - { name: def-note, post: custom-fields/define-field, body: { record: customer, name: note, type: long-text, search: 1, retention: { days: 30 } } }
+  - { name: def-seats, post: custom-fields/define-field, body: { record: customer, name: seats, type: integer, check: "value >= 1", retention: keep } }
+  - { name: def-vip, post: custom-fields/define-field, body: { record: customer, name: vip, type: boolean, facet: true, personal: true, retention: { until: forgotten } } }
+  - { name: register, post: customers/register-customer, tenant: t-1, body: { id: cu-1, name: "Ann Example", email: "ann@example.test", password: "correct horse" } }
+  - { name: register-2, post: customers/register-customer, tenant: t-1, body: { id: cu-2, name: "Bo Example", email: "bo@example.test", password: "battery staple", customFields: { plate: "SN-77", note: "call first", vip: true } } }
+  - { name: change-email, post: customers/change-email, tenant: t-1, body: { id: cu-1, email: "ann@new.example.test" } }
+  - { name: register-3, post: customers/register-customer, tenant: t-1, body: { id: cu-3, name: "Cy Example", email: "cy@example.test", password: "x1", customFields: { plate: "SN-12", seats: 5, vip: false } } }
+
+checkpoints:
+  # The query joins the real values; the newest e-mail wins.
+  - name: joined
+    get: customers/list-customers
+    tenant: t-1
+    expect: { rows: [ { id: cu-1, name: "Ann Example", email: "ann@new.example.test" }, { id: cu-2, name: "Bo Example" } ] }
+  # The event store holds references, never the values or the password.
+  - name: events-hold-references
+    get: _dev/events
+    absent: ["Ann Example", "ann@example.test", "ann@new.example.test", "correct horse"]
+  - name: chain-length
+    get: _dev/personal/cu-1
+    expect: { events: 2 }
+  # The secret is a hash: the right password verifies, a wrong one does not.
+  - { name: secret-right, dev: verify-secret, key: customer/cu-1/password, candidate: "correct horse", expect: true }
+  - { name: secret-wrong, dev: verify-secret, key: customer/cu-1/password, candidate: "wrong", expect: false }
+  # Custom fields: answered in the query, never in the event store.
+  - name: custom-joined
+    get: customers/list-customers
+    tenant: t-1
+    expect: { rows: [ { id: cu-2, customFields: { plate: "SN-77", note: "call first", vip: true } } ] }
+  - { name: custom-not-in-events, get: _dev/events, absent: ["SN-77", "call first"] }
+  # Checks at the door.
+  - { name: wrong-type, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { seats: "many" } }, expect: 400 }
+  - { name: check-false, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { seats: 0 } }, expect: 400 }
+  - { name: def-tier, post: custom-fields/define-field, body: { record: customer, name: tier, type: select, options: [ { value: gold, label: Gold, color: amber }, { value: silver, label: Silver, color: gray } ], retention: keep } }
+  - { name: def-bad-pattern, post: custom-fields/define-field, body: { record: customer, name: code, type: text, pattern: "(a+)+$", retention: keep }, expect: 400 }
+  - { name: def-wrong-keyword, post: custom-fields/define-field, body: { record: customer, name: flag, type: boolean, maxLength: 3 }, expect: 400 }
+  - { name: enum-miss, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { tier: bronze } }, expect: { status: 400, field: customFields.tier, rule: options } }
+  - { name: two-errors, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { tier: bronze, seats: 0 } }, expect: { status: 400, fields: [customFields.tier, customFields.seats] } }
+  - { name: too-long, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { note: { repeat: "x", times: 1001 } } }, expect: 400 }
+  - { name: unknown-field, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { color: "red" } }, expect: 400 }
+  # Filter, range, sort and facets (list-customers is a plain list: no `q`, which is 0009 search).
+  - { name: filter-eq, get: "customers/list-customers?cf.plate=SN-12", tenant: t-1, expect: { ids: [cu-3] } }
+  - { name: filter-range, get: "customers/list-customers?cf.seats.from=2", tenant: t-1, expect: { ids: [cu-3] } }
+  - { name: sort, get: "customers/list-customers?sort=-cf.plate", tenant: t-1, expect: { ids: [cu-2, cu-3, cu-1] } }
+  - { name: filter-text, get: "customers/list-customers?cf.note=call%20first", tenant: t-1, expect: { ids: [cu-2] } }
+  - { name: facet, get: "customers/list-customers?facets=cf.vip", tenant: t-1, expect: { facets: { cf.vip: [ { value: "false", count: 1 }, { value: "true", count: 1 } ] } } }
+  - { name: no-sort-on-unknown, get: "customers/list-customers?sort=cf.color", tenant: t-1, expect: 400 }
+  # Erased by hand, then by time (the test clock moves 31 days).
+  - { name: erase-plate, post: custom-fields/erase-custom-field, body: { record: customer, id: cu-2, name: plate }, expect: 200 }
+  - { name: clock, dev: advance-clock, days: 31 }
+  - name: after-hand-and-time
+    get: customers/list-customers
+    tenant: t-1
+    expect: { rows: [ { id: cu-2, customFields: { vip: true } } ] }
+  # Erased by its end event.
+  - { name: forget-2, post: customers/forget-customer, body: { id: cu-2 }, expect: 200 }
+  - name: after-end-event
+    get: customers/list-customers
+    tenant: t-1
+    expect: { rows: [ { id: cu-2, customFields: {} } ] }
+  - { name: gone-from-filters, get: "customers/list-customers?cf.plate=SN-77", tenant: t-1, expect: { ids: [] } }
+  - { name: gone-from-text-filter, get: "customers/list-customers?cf.note=call%20first", tenant: t-1, expect: { ids: [] } }
+  - { name: rebuild, dev: rebuild-read-models, expect: ok }
+  - { name: still-gone-after-rebuild, get: "customers/list-customers?cf.plate=SN-77", tenant: t-1, expect: { ids: [] } }
+  - name: erasures-recorded
+    get: _dev/events
+    expect: { custom-field-erased: [ { field: plate, reason: hand }, { field: note, reason: time }, { field: vip, reason: event } ] }
+  # Forget: the chain and the secret are gone, the history still replays.
+  - { name: forget, post: customers/forget-customer, body: { id: cu-1 }, expect: 200 }
+  - name: erased
+    get: customers/list-customers
+    tenant: t-1
+    expect: { rows: [ { id: cu-1, status: erased, name: null, email: null } ] }
+  - { name: chain-gone, get: _dev/personal/cu-1, expect: { events: 0 } }
+  - { name: replay, dev: replay, expect: ok }
+  # Every remaining row passes the official client's v2 hash check.
+  - { name: hash-check, dev: verify-hashes, tables: [eventstore, personal_events], expect: ok }

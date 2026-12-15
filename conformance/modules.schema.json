@@ -56,7 +56,7 @@
     "modules": {
       "type": "object",
       "description": "one entry per module id of 1001 section 2; per-item modules as aggregate.<name>, policy.<name>, projection.<name> with the model name",
-      "propertyNames": { "pattern": "^(store|write|errors|failure|registry|cursor|subscription|reaction|process|rows|query|boundary|app|(aggregate|policy|projection)\\.[a-z0-9][a-z0-9-]*)$" },
+      "propertyNames": { "pattern": "^(store|write|errors|failure|registry|cursor|subscription|reaction|process|rows|query|boundary|app|auth|access|personal|secrets|files|customFields|openapi|(aggregate|policy|projection)\\.[a-z0-9][a-z0-9-]*)$" },
       "additionalProperties": {
         "type": "object",
         "required": ["files", "functions"],

@@ -3,6 +3,10 @@
 Real documents from the reference generator's example applications — each is consumed by
 the generator to produce a running event-sourced app.
 
+The examples of the proposals new in blueprint 0.4 (0002 flags, 0003, 0004, 0012 and 0017) are built by
+esdm-2-nimbus only; the generators that stay at blueprint 0.3.1 read this repository at the tag `v0.3.1`, which
+does not hold them.
+
 ## [`0001-state-machine/`](0001-state-machine/)
 
 [`task.statemachine.yaml`](0001-state-machine/task.statemachine.yaml) — the smallest useful
@@ -17,6 +21,32 @@ quote walks `drafted → sent → accepted | rejected`; `accept-quote` is admiss
 `sent` **and** only while `validUntil >= today()`. The `when:` string is a FEEL expression,
 validated against the aggregate's declared fields before codegen and compiled into the
 same generated guard.
+
+## [`0002-flags/`](0002-flags/)
+
+[`shop.esdm.yaml`](0002-flags/model/shop.esdm.yaml): the flags amendment of 0002. A shop whose policy
+`charge-with-new-pricing` runs only while the flag `newPricing` is on; the command `create-charge` is gated by
+the same flag.
+
+## [`0003-data-classes/`](0003-data-classes/)
+
+[`crm.esdm.yaml`](0003-data-classes/model/crm.esdm.yaml): a customer register whose e-mail is personal and whose
+password is secret. `forget-customer` erases the person, and the tenant's custom fields end with the `forgotten`
+event. The actor `account-manager` defines the custom fields of a tenant (0003 section 8).
+[`customer.statemachine.yaml`](0003-data-classes/model/customer.statemachine.yaml) makes a forgotten customer
+final (0001), and [`wiring/auth.yaml`](0003-data-classes/wiring/auth.yaml) holds the test key.
+
+## [`0004-actors/`](0004-actors/)
+
+[`directory.esdm.yaml`](0004-actors/model/directory.esdm.yaml): a company directory with the actor
+`company-admin`, access rules, row rules per tenant, custom roles and acting as another user;
+[`wiring/auth.yaml`](0004-actors/wiring/auth.yaml) holds the test key.
+
+## [`0004-sign-in/`](0004-sign-in/)
+
+[`notes.esdm.yaml`](0004-sign-in/model/notes.esdm.yaml): notes behind the app's own sign-in of 0004 section 10:
+register, sign-in, refresh, reset and confirmation. [`wiring/auth.yaml`](0004-sign-in/wiring/auth.yaml) issues
+the tokens.
 
 ## [`0006-process-manager/`](0006-process-manager/)
 
@@ -82,6 +112,18 @@ capability) and `external-systems/inbound/` (psp: one route, an HMAC token, a 00
 into the `settle-payment` command). The conformance scenario
 [`external-systems.yaml`](../conformance/scenarios/external-systems.yaml) posts the webhook with a
 good and a bad token and watches the outbound mail retry once on the mock provider.
+
+## [`0012-uploads/`](0012-uploads/)
+
+[`portal.esdm.yaml`](0012-uploads/model/portal.esdm.yaml): a portal where each listed company can set its logo.
+The field `logo` is an image upload into the local file store, and the event carries the file id.
+
+## [`0017-field-types/`](0017-field-types/)
+
+[`sites.esdm.yaml`](0017-field-types/model/sites.esdm.yaml): a site register with every field type, and named
+types in [`sites.fieldtypes.yaml`](0017-field-types/model/sites.fieldtypes.yaml). The actor `site-admin` defines
+the custom fields and named types of a tenant; [`wiring/auth.yaml`](0017-field-types/wiring/auth.yaml) holds
+the test key.
 
 ## [`1003-console-contract/`](1003-console-contract/)
 

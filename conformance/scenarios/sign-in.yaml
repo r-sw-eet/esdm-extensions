@@ -1,0 +1,51 @@
+# C4 scenario: own sign-in - proposal 0004 section 10. The app issues its own tokens with
+# AUTH_PRIVATE_KEY from the runner. The runner sets SIGN_IN_DELIVERY_URL, where the default stub
+# posts each token (R15-93), and keeps the last one per account, read through `dev: last-token`.
+app: notes
+model: esdm-extensions/examples/0004-sign-in/model
+wiring: esdm-extensions/examples/0004-sign-in/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - { name: register, post: accounts/register, body: { id: a-1, email: "ann@example.test", password: "long enough 1" } }
+
+checkpoints:
+  # Register and sign in.
+  - { name: name-taken, post: accounts/register, body: { id: a-2, email: "ann@example.test", password: "long enough 2" }, expect: 409 }
+  - { name: too-short, post: accounts/register, body: { id: a-3, email: "cy@example.test", password: "short" }, expect: 400 }
+  - name: sign-in
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    expect: 200
+    capture: { access: accessToken, refresh: refreshToken }
+  - { name: jwks, get: .well-known/jwks.json, expect: 200 }
+  # Unconfirmed: the door marked needs-confirmed refuses; confirm opens it.
+  - { name: unconfirmed, post: notebook/write-note, body: { id: n-1, owner: a-1, text: "hi" }, bearer: $access, expect: 403 }
+  - { name: confirm-token, dev: last-token, account: a-1, purpose: confirm, capture: C }
+  - { name: confirm, post: auth/confirm, body: { token: $C }, expect: 200 }
+  - { name: write, post: notebook/write-note, body: { id: n-1, owner: a-1, text: "hi" }, bearer: $access, expect: 200 }
+  - { name: write-for-other, post: notebook/write-note, body: { id: n-2, owner: a-9, text: "x" }, bearer: $access, expect: 403 }
+  # Same answer for a wrong password and an unknown name; the sixth failure slows down.
+  - { name: wrong-password, post: auth/sign-in, body: { name: "ann@example.test", password: "wrong wrong" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: unknown-name, post: auth/sign-in, body: { name: "nobody@example.test", password: "wrong wrong" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: fail-3, post: auth/sign-in, body: { name: "ann@example.test", password: "wrong wrong" }, expect: 401 }
+  - { name: fail-4, post: auth/sign-in, body: { name: "ann@example.test", password: "wrong wrong" }, expect: 401 }
+  - { name: fail-5, post: auth/sign-in, body: { name: "ann@example.test", password: "wrong wrong" }, expect: 401 }
+  - { name: fail-6, post: auth/sign-in, body: { name: "ann@example.test", password: "wrong wrong" }, expect: { status: 429, header: Retry-After } }
+  - { name: clock, dev: advance-clock, minutes: 61 }
+  # Refresh rotates; a reused refresh token ends the family.
+  - { name: refresh, post: auth/refresh, body: { refreshToken: $refresh }, expect: 200, capture: { refresh2: refreshToken } }
+  - { name: reuse-old, post: auth/refresh, body: { refreshToken: $refresh }, expect: 401 }
+  - { name: family-ended, post: auth/refresh, body: { refreshToken: $refresh2 }, expect: 401 }
+  # Reset: always 202; the token works once and ends the old sessions.
+  - { name: reset-unknown, post: auth/reset-request, body: { name: "nobody@example.test" }, expect: 202 }
+  - { name: reset-request, post: auth/reset-request, body: { name: "ann@example.test" }, expect: 202 }
+  - { name: reset-token, dev: last-token, account: a-1, purpose: reset, capture: R }
+  - { name: reset, post: auth/reset, body: { token: $R, password: "brand new pass" }, expect: 200 }
+  - { name: reset-again, post: auth/reset, body: { token: $R, password: "another pass 1" }, expect: 401 }
+  - { name: new-password, post: auth/sign-in, body: { name: "ann@example.test", password: "brand new pass" }, expect: 200, capture: { refresh3: refreshToken } }
+  - { name: sign-out, post: auth/sign-out, body: { refreshToken: $refresh3 }, expect: 200 }
+  - { name: after-sign-out, post: auth/refresh, body: { refreshToken: $refresh3 }, expect: 401 }
+  # Nothing secret leaks.
+  - { name: no-secrets, get: _dev/events, absent: ["long enough 1", "brand new pass", $C, $R, $refresh] }
+  - { name: no-secrets-in-logs, dev: logs, absent: ["long enough 1", "brand new pass", $C, $R, $refresh] }

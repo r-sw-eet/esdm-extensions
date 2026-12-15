@@ -7,7 +7,8 @@ Usage:
   blueprint_tests.py render [--check]
 
 Filters, each may be repeated: --level <level> (default: unit, live and vector), --tier core|full (default: both),
---proposal <number> (default: all; C4 is the conformance runner).
+--proposal <number> (default: all; C4 is the conformance runner). --blueprint X.Y keeps the tests of that blueprint line and
+older ones (a test's `since`, default 0.3.0), for a generator that implements an older line.
 A test carries its ID in a comment line `blueprint-test: <ID>` directly above it. `render` writes the test list of
 blueprint/tests.md from blueprint/tests.json. Exit codes: 0 ok, 1 findings (enforce, render --check), 2 unusable input.
 """
@@ -31,7 +32,9 @@ GENERATOR_LEVELS = ("unit", "live", "vector")
 TIERS = ("core", "full")
 PROPOSAL = re.compile(r"\d{4}|C4")
 FIELDS = {"id", "ref", "proposal", "level", "tier", "stores", "given", "when", "then", "oldFails"}
-OPTIONAL_FIELDS = {"blackbox"}
+OPTIONAL_FIELDS = {"blackbox", "since"}
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+FIRST_VERSION = "0.3.0"
 STORES = ("eventsourcingdb", "postgresql")
 ID = re.compile(r"[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9_]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*")
 MARKER = re.compile(r"^\s*(?://[/!]?|#|/\*\*?|\*|--|<!--)\s*blueprint-test:\s*(.*?)\s*(?:\*/|-->)?\s*$")
@@ -81,6 +84,8 @@ def load_catalog(path: Path = CATALOG_PATH) -> dict[str, Any]:
             raise Unusable(f"{name}: unknown level or store")
         if test["tier"] not in TIERS or not PROPOSAL.fullmatch(test["proposal"]):
             raise Unusable(f"{name}: unknown tier or proposal")
+        if "since" in test and not VERSION.fullmatch(str(test["since"])):
+            raise Unusable(f"{name}: since must be a version X.Y.Z")
         expected = prefix_of(test["ref"])
         if (named := re.match(r"\d{4}|C4", test["ref"])) and named[0] != test["proposal"]:
             raise Unusable(f"{name}: the proposal of {test['ref']} is {named[0]}")
@@ -116,14 +121,24 @@ def scan(root: Path) -> dict[str, list[str]]:
     return hits
 
 
+def line_of(version: str) -> tuple[int, int]:
+    match = VERSION.fullmatch(version) or re.fullmatch(r"(\d+)\.(\d+)", version)
+    if not match:
+        raise Unusable(f"{version!r} is no blueprint line X.Y")
+    return int(match[1]), int(match[2])
+
+
 def wanted_ids(
     catalog: dict[str, Any], levels: list[str] | None = None, tiers: list[str] | None = None, proposals: list[str] | None = None,
+    blueprint: str | None = None,
 ) -> list[str]:
     chosen = levels or GENERATOR_LEVELS
+    newest = line_of(blueprint) if blueprint else None
     wanted = [
         test["id"] for test in catalog["tests"]
         if (test["level"] in chosen or ("blackbox" in chosen and "blackbox" in test))
         and test["tier"] in (tiers or TIERS) and (not proposals or test["proposal"] in proposals)
+        and (newest is None or line_of(test.get("since", FIRST_VERSION)) <= newest)
     ]
     if not wanted:
         raise Unusable("the catalog has no test for these filters")
@@ -132,7 +147,7 @@ def wanted_ids(
 
 def check(args: argparse.Namespace) -> int:
     catalog = load_catalog()
-    wanted = wanted_ids(catalog, args.level, args.tier, args.proposal)
+    wanted = wanted_ids(catalog, args.level, args.tier, args.proposal, args.blueprint)
     hits = scan(args.repo)
     known = {test["id"] for test in catalog["tests"]}
     missing = [name for name in wanted if name not in hits]
@@ -155,7 +170,7 @@ def check(args: argparse.Namespace) -> int:
 
 
 def matrix(args: argparse.Namespace) -> int:
-    wanted = wanted_ids(load_catalog(), args.level, args.tier, args.proposal)
+    wanted = wanted_ids(load_catalog(), args.level, args.tier, args.proposal, args.blueprint)
     scans = [scan(repo) for repo in args.repos]
     names = [repo.resolve().name for repo in args.repos]
     rows = [[name, *(str(len(hits.get(name, []))) for hits in scans)] for name in wanted]
@@ -183,6 +198,8 @@ def rendered(catalog: dict[str, Any]) -> str:
         about = [test["ref"], test["level"], test["tier"]]
         if len(test["stores"]) == 1:
             about.append(f"{test['stores'][0]} only")
+        if "since" in test:
+            about.append(f"since {test['since']}")
         out += [
             f"**`{test['id']}`** ({', '.join(about)})", "",
             f"- Given: {test['given']}",
@@ -227,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--level", action="append", choices=LEVELS, help="default: unit, live and vector")
         command.add_argument("--tier", action="append", choices=TIERS, help="default: both")
         command.add_argument("--proposal", action="append", help="a proposal number or C4; default: all")
+        command.add_argument("--blueprint", help="X.Y: only the tests of this blueprint line and older ones; default: all")
     text = commands.add_parser("render", help="write the test list of blueprint/tests.md")
     text.add_argument("--check", action="store_true")
     text.set_defaults(run=render)

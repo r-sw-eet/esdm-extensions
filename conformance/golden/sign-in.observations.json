@@ -1,0 +1,360 @@
+{
+  "steps": [
+    {
+      "step": "register",
+      "endpoint": "POST accounts/register",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "name-taken",
+      "endpoint": "POST accounts/register",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "The name ann@example.test is taken",
+        "details": {
+          "errorCode": "NAME_TAKEN"
+        }
+      }
+    },
+    {
+      "checkpoint": "too-short",
+      "endpoint": "POST accounts/register",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "password"
+              ],
+              "rule": "minLength",
+              "limit": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "sign-in",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abaccess\u00bb",
+        "refreshToken": "\u00abrefresh\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "jwks",
+      "endpoint": "GET .well-known/jwks.json",
+      "status": 200,
+      "body": {
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "VrLb1_Gbarht8VOJF3f1JcB2H4fcvxcgMxo_Xo_slI0",
+            "kid": "Rwr0tc5Iz58d2XPiYtVsnZa4tYG3ihX93wY3FKUiigc",
+            "alg": "EdDSA",
+            "use": "sig"
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "unconfirmed",
+      "endpoint": "POST notebook/write-note",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "write-note needs a confirmed account",
+        "details": {
+          "errorCode": "NOT_CONFIRMED",
+          "door": "write-note"
+        }
+      }
+    },
+    {
+      "checkpoint": "confirm-token",
+      "endpoint": "DEV last-token",
+      "status": 200,
+      "body": {
+        "token": "\u00abC\u00bb"
+      }
+    },
+    {
+      "checkpoint": "confirm",
+      "endpoint": "POST auth/confirm",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "write",
+      "endpoint": "POST notebook/write-note",
+      "status": 200,
+      "body": {
+        "id": "\u00abwrite\u00bb"
+      }
+    },
+    {
+      "checkpoint": "write-for-other",
+      "endpoint": "POST notebook/write-note",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of write-note does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "write-note"
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-password",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-name",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "fail-3",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "fail-4",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "fail-5",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "fail-6",
+      "endpoint": "POST auth/sign-in",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "Too many failed attempts",
+        "details": {
+          "errorCode": "TOO_MANY_ATTEMPTS",
+          "retryAfter": 1
+        }
+      }
+    },
+    {
+      "checkpoint": "clock",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T01:11:58.764Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "refresh",
+      "endpoint": "POST auth/refresh",
+      "status": 200,
+      "body": {
+        "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IlJ3cjB0YzVJejU4ZDJYUGlZdFZzblphNHRZRzNpaFg5M3dZM0ZLVWlpZ2MifQ.eyJzdWIiOiJhLTEiLCJ0ZW5hbnQiOm51bGwsInJvbGVzIjpbIndyaXRlciJdLCJhdWQiOiJub3RlcyIsImlzcyI6IiIsImlhdCI6MTc5NzI5MzQ1OCwiZXhwIjoxNzk3Mjk0MzU4LCJqdGkiOiI1MDBmZTAzNy04ODEyLTRmMjUtYWFiNS1hNmI5MWZmNDAxYTIuUXpBV3k0ZWgwakhxeGU2byJ9.YXzf7Lx81jH2OSfjwNMsX277P41Jr27AKC9zPx-m2pI0i_KxLvPhc2Kdx2YyDg1NTfnWBJHbrVPHR7CExtEfDA",
+        "refreshToken": "\u00abrefresh2\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "reuse-old",
+      "endpoint": "POST auth/refresh",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "family-ended",
+      "endpoint": "POST auth/refresh",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "reset-unknown",
+      "endpoint": "POST auth/reset-request",
+      "status": 202,
+      "body": {
+        "accepted": true
+      }
+    },
+    {
+      "checkpoint": "reset-request",
+      "endpoint": "POST auth/reset-request",
+      "status": 202,
+      "body": {
+        "accepted": true
+      }
+    },
+    {
+      "checkpoint": "reset-token",
+      "endpoint": "DEV last-token",
+      "status": 200,
+      "body": {
+        "token": "\u00abR\u00bb"
+      }
+    },
+    {
+      "checkpoint": "reset",
+      "endpoint": "POST auth/reset",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "reset-again",
+      "endpoint": "POST auth/reset",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "new-password",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IlJ3cjB0YzVJejU4ZDJYUGlZdFZzblphNHRZRzNpaFg5M3dZM0ZLVWlpZ2MifQ.eyJzdWIiOiJhLTEiLCJ0ZW5hbnQiOm51bGwsInJvbGVzIjpbIndyaXRlciJdLCJhdWQiOiJub3RlcyIsImlzcyI6IiIsImlhdCI6MTc5NzI5MzQ1OSwiZXhwIjoxNzk3Mjk0MzU5LCJqdGkiOiJlMmQ3NTI4ZS0yOGY1LTQ0MzctYWFiYi03OWRkMjE3ZTJhYzMuWjFLeTNKR1FQTndHbUt2TCJ9.ihncGQd7YxS53t0Iw7VfFL-vPIFX_6HBdkwrPll-Aub7A8fmJmQwpXGWiUCTQ_VuBXUCojIDGtfFtunMwj4kCA",
+        "refreshToken": "\u00abrefresh3\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "sign-out",
+      "endpoint": "POST auth/sign-out",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "after-sign-out",
+      "endpoint": "POST auth/refresh",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "no-secrets",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "note",
+          "aggregateId": "\u00abwrite\u00bb",
+          "event": "written",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abwrite\u00bb",
+            "text": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "owner": "\u00abregister\u00bb"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "password": {
+              "$secret": "account/a-1/password"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "no-secrets-in-logs",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "api-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1  | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKF2HWT7Z9PQ8VRKG2V34) :: REQ: [GET] /health\u001b[39m\napi-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKF2HWT7Z9PQ8VRKG2V34) :: RES: [GET] /health - 50ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKFZ5925V1K4FGH1R33MM) :: REQ: [GET] /health/ready\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKFZ5925V1K4FGH1R33MM) :: RES: [GET] /health/ready - 3ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKFZDB93RYKFM0HFTS40Z) :: REQ: [POST] /accounts/register\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKFZDB93RYKFM0HFTS40Z) :: RES: [POST] /accounts/register - 71ms\u001b[39m\napi-1  | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1  | \u001b[34m[API] INFO (01M9VGKG1QQBHFPQT4MKA4SM4F) :: REQ: [POST] /accounts/register\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKG1QQBHFPQT4MKA4SM4F) :: RES: [POST] /accounts/register - 4ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKG1W39EJEVCCHGSV8S5F) :: REQ: [POST] /accounts/register\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKG1W39EJEVCCHGSV8S5F) :: RES: [POST] /accounts/register - 2ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKG1Z83JHG64E69GQY7YY) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKG1Z83JHG64E69GQY7YY) :: RES: [POST] /auth/sign-in - 56ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKG3S6C0WW9G79SWEP9E2) :: REQ: [GET] /.well-known/jwks.json\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKG3S6C0WW9G79SWEP9E2) :: RES: [GET] /.well-known/jwks.json - 0ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH343CWV43XFJTGJ2A8P) :: REQ: [GET] /.well-known/jwks.json\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH343CWV43XFJTGJ2A8P) :: RES: [GET] /.well-known/jwks.json - 1ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH368PNE3133NS4QX5BV) :: REQ: [POST] /notebook/write-note\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH368PNE3133NS4QX5BV) :: RES: [POST] /notebook/write-note - 4ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH3EJS04FB1KPRC99CJD) :: REQ: [POST] /auth/confirm\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH3EJS04FB1KPRC99CJD) :: RES: [POST] /auth/confirm - 12ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH3WF8WFK1Z17M9NS35Z) :: REQ: [POST] /notebook/write-note\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH3WF8WFK1Z17M9NS35Z) :: RES: [POST] /notebook/write-note - 7ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH44XVGB8VMG0X01JRKW) :: REQ: [POST] /notebook/write-note\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH44XVGB8VMG0X01JRKW) :: RES: [POST] /notebook/write-note - 6ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH4DH3N83YQ7YSGXDNMN) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH4DH3N83YQ7YSGXDNMN) :: RES: [POST] /auth/sign-in - 39ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH5NKYCHK5DCEQSDE4AZ) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH5NKYCHK5DCEQSDE4AZ) :: RES: [POST] /auth/sign-in - 35ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH6SQJMNHNAQ2HN3SQSA) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH6SQJMNHNAQ2HN3SQSA) :: RES: [POST] /auth/sign-in - 33ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH7V6YSG3DCPVKJVT15A) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH7V6YSG3DCPVKJVT15A) :: RES: [POST] /auth/sign-in - 36ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH94V55CRV0JQDBH6CCW) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKH94V55CRV0JQDBH6CCW) :: RES: [POST] /auth/sign-in - 33ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHA6Z6TSZ3DVBJT5CPNK) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHA6Z6TSZ3DVBJT5CPNK) :: RES: [POST] /auth/sign-in - 2ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHA9W0CASH26Q3N7CR6D) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHA9W0CASH26Q3N7CR6D) :: RES: [POST] /_dev/advance-clock - 3ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHADH7TS78154R8CW4AA) :: REQ: [POST] /auth/refresh\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHADH7TS78154R8CW4AA) :: RES: [POST] /auth/refresh - 3ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHAGBZA91SNS5QQ213V3) :: REQ: [POST] /auth/refresh\u001b[39m\napi-1  | \u001b[33m[Auth] WARN :: a used refresh token came again; its family ends\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHAGBZA91SNS5QQ213V3) :: RES: [POST] /auth/refresh - 3ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHAKPP6CVPRGCEXX95ZX) :: REQ: [POST] /auth/refresh\u001b[39m\napi-1  | \u001b[33m[Auth] WARN :: a used refresh token came again; its family ends\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHAKPP6CVPRGCEXX95ZX) :: RES: [POST] /auth/refresh - 2ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHANQR6SGCYT93GSAYNC) :: REQ: [POST] /auth/reset-request\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHANQR6SGCYT93GSAYNC) :: RES: [POST] /auth/reset-request - 1ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHAPHRGT84ACCBMFXWN0) :: REQ: [POST] /auth/reset-request\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHAPHRGT84ACCBMFXWN0) :: RES: [POST] /auth/reset-request - 1ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHJPZRXE5EZQXE3NGJZY) :: REQ: [POST] /auth/reset\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHJPZRXE5EZQXE3NGJZY) :: RES: [POST] /auth/reset - 44ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHM2GMEDJMEF6Y2MYB1D) :: REQ: [POST] /auth/reset\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHM2GMEDJMEF6Y2MYB1D) :: RES: [POST] /auth/reset - 1ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHM479ERFVESRYV21EZW) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHM479ERFVESRYV21EZW) :: RES: [POST] /auth/sign-in - 36ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHN97N7933DVQSBTKBG0) :: REQ: [POST] /auth/sign-out\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHN97N7933DVQSBTKBG0) :: RES: [POST] /auth/sign-out - 2ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHNB9R5VASD3P81S9FCY) :: REQ: [POST] /auth/refresh\u001b[39m\napi-1  | \u001b[33m[Auth] WARN :: a used refresh token came again; its family ends\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHNB9R5VASD3P81S9FCY) :: RES: [POST] /auth/refresh - 2ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9VGKHNEJBW7KTSZH3RVDJ17) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9VGKHNEJBW7KTSZH3RVDJ17) :: RES: [GET] /_dev/events - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9VGKJMSW34YSKNPGSB3P4DF) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9VGKJMSW34YSKNPGSB3P4DF) :: RES: [GET] /_dev/events - 2ms\u001b[39m\nworker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\n"
+    }
+  ]
+}

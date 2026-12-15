@@ -274,5 +274,7 @@ valve for evolving the catalog.
 
 - **Producer:** all seven generators (see the repository [README](../README.md)) emit the contract on both event
   stores, with the switch of section 6.
+- **Blueprint 0.4:** esdm-2-nimbus 0.4.0 adds the `metadata` of a `/_dev/events` row and the dev actions of an app
+  with personal data (0003), behind the same switch: rules R15-83 and R15-84 of the [blueprint](../blueprint/BLUEPRINT.md).
 - **Consumer:** **esdm-vue-reader**, the reference console — Vue 3, one build, no per-target
   code; point it at any conforming app's base URL.

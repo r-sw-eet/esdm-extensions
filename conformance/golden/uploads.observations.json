@@ -1,0 +1,105 @@
+{
+  "steps": [
+    {
+      "step": "list",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "png-logo",
+      "endpoint": "POST listing/set-company-logo",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist\u00bb"
+      }
+    },
+    {
+      "checkpoint": "event-carries-id",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist\u00bb",
+          "event": "logo-set",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist\u00bb",
+            "logo": "file_01M9VFCYTFRZCYY9PV6Q9WZD8F"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist\u00bb",
+          "event": "company-listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist\u00bb",
+            "name": "Alpha"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "too-large",
+      "endpoint": "POST listing/set-company-logo",
+      "status": 413,
+      "body": {
+        "error": "BODY_TOO_LARGE",
+        "message": "The file in logo has more than 5000000 bytes",
+        "details": {
+          "errorCode": "FILE_TOO_LARGE",
+          "field": "logo",
+          "limit": 5000000
+        }
+      }
+    },
+    {
+      "checkpoint": "too-large-left-no-file",
+      "endpoint": "FILES pending",
+      "status": 200,
+      "body": 0
+    },
+    {
+      "checkpoint": "wrong-kind",
+      "endpoint": "POST listing/set-company-logo",
+      "status": 415,
+      "body": {
+        "error": "UNSUPPORTED_MEDIA_TYPE",
+        "message": "The file in logo is of the wrong kind",
+        "details": {
+          "errorCode": "FILE_KIND",
+          "field": "logo",
+          "found": "application/x-msdownload"
+        }
+      }
+    },
+    {
+      "checkpoint": "id-as-text",
+      "endpoint": "POST listing/set-company-logo",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "logo"
+              ],
+              "rule": "upload",
+              "message": "an upload field takes a file"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

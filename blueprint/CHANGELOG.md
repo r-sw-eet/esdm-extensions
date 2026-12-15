@@ -3,6 +3,102 @@
 Newest first. Each version lists the rules it added and the gap each one closed, grouped by the round in which they were
 found. The rules themselves are in [BLUEPRINT.md](BLUEPRINT.md), their cases in [tests.md](tests.md).
 
+## 0.4.0 (2026-12-15)
+
+Built by esdm-2-nimbus only. The other six generators stay at 0.3.1: they were frozen on 2026-12-07, and change rules 2
+and 8 say how the release gate reads for this version.
+
+### Release notes for the generators
+
+**New**
+
+- The flags amendment of 0002, 0003 Data Classes, 0004 Actors and Access (own sign-in included), 0011 OIDC Verification,
+  0012 Uploads, 0017 Field Types and 1004 Client Contract are built completely in esdm-2-nimbus 0.4.0, on both event stores.
+- Their examples are in [examples/](../examples/README.md) and their conformance scenarios in
+  [conformance/scenarios/](../conformance/README.md). The generators at 0.3 read this repository at the tag `v0.3.1`.
+- Every app serves its OpenAPI document at `/openapi.json` (1004), also an app that uses none of the new proposals.
+
+**Before you update**
+
+- The PostgreSQL event store writes `hash_version` 2 rows from now on, and `ops verify` checks both versions. Nothing to
+  migrate. Run `ops verify` from the new release only: an older release reports v2 rows as broken.
+- The PostgreSQL event store gets an owner role and an app role, neither a superuser (R15-35). A new volume gets them from
+  the init script; an existing volume is moved by a dump and a restore as the owner.
+- A model with personal or secret fields, custom fields or own sign-in needs PostgreSQL also on the EventSourcingDB target
+  (`PG_URL` and its own `PG_PASSWORD`), and `SECRETS_KEY` for `encrypt` secrets and for a boundary over a personal field.
+- In a model that uses 0004, doors without an actors annotation stay public and now warn in the lint (0004-W1). A model that
+  does not use 0004 lints as before.
+- The generator refuses any model name outside the patterns of R15-68, also with `--skip-lint`. Every example passes; a
+  model with a field name like `order_id` must rename it.
+- The container runs as a user without root and with the rights of R15-76. The read store needs a login (R15-77): set
+  `MONGO_PASSWORD` before the update (`MONGO_USER` defaults to `app`, `MONGO_AUTH_SOURCE` to `admin`). The api port is
+  published on 127.0.0.1 only; a setup that reached it from another host needs a reverse proxy or its own compose override.
+
+**Known limits**
+
+- A unique sign-in name is a 0007 boundary over the register event, as before. An index for values that may occur only once
+  comes later, after a measured prototype.
+- The golden answers of the 0.4 scenarios are recorded from esdm-2-nimbus alone, the one generator at 0.4; the registry
+  masks the values a run makes (file ids, the test clock, the times and hashes of a personal chain).
+- A `link` checks that its id names a record (R15-87); that the caller also passes the row rule of the query showing the
+  linked records (0017 section 4) is not checked yet.
+
+### Contract
+
+- **Change rules 2 and 8** name the exemption for 0.4: "all seven" reads "every generator that is not frozen".
+- **Section 2 and section 4** have a part "From 0.4" with the new refusals and constants; **section 9** has the hash formula
+  of version 2; the new **section 11** holds the PostgreSQL tables and the two database roles.
+- **tests.json** gives each test of 0.4 the field `since`. `conformance/blueprint_tests.py --blueprint 0.3` leaves them out,
+  for a generator that stays at 0.3.
+
+### Round 15: blueprint 0.4
+
+The proposals behind each group are named; each rule closes the gap after it.
+
+- R15-1 to R15-4, the order of refusals, the token only from the `Authorization` header, one 401 body, private caching
+  (0004): 0.3 had no token check, and a check in the order of the framework would tell a caller without a token which fields
+  a door takes.
+- R15-5 to R15-8 and R15-63, the token check (0004, 0011): a half-configured check, `alg: none`, a key confusion or a token
+  without `exp` would let a forged token pass; a test switch for plain HTTP could reach production.
+- R15-9, R15-12, R15-13, R15-57 and R15-61, the caller (0004, 0003): nobody could tell from an event who wrote it, a reaction
+  lost the caller, an inbound route could not reach a gated command, and a policy could copy a personal value into another
+  event.
+- R15-10 and R15-11, keys from an issuer (0011): a new key needed a restart, and an app without keys reported ready.
+- R15-14 to R15-20, access, rows, roles and acting (0004): any caller with the actor could change any tenant's record,
+  totals and facets counted other tenants' rows, a role name opened the door in every tenant, a grantor could hand out more
+  than they hold, a revoke showed late, and an acting token outlived its session.
+- R15-82, role doors by route (0004): a role that named a door by its bare name opened the door of the same name in every
+  context, and a role had no id the client could name.
+- R15-21 to R15-28 and R15-62, own sign-in (0004): passwords, refresh tokens and reset links need the rules of a sign-in that
+  is not an identity provider: same answers for unknown names, a slow-down, single use, sessions that end, and no secret in an
+  event, a log or a second table.
+- R15-91 to R15-94, the sign-in doors in use (0004, 1003, 1004): the doors named their body fields each in its own way, the
+  doors that hand nothing back answered 204 where the client contract names 200, a test could read a sign-in token only
+  through a `/_dev` route, and the test clock left the sign-in tables as they were.
+- R15-29 to R15-35, R15-59, R15-60 and R15-74, data classes (0003): personal data in the event store cannot be erased; the
+  write order, the relay, the newest-value join, forget after a restore, the secret kinds, the two database roles, boundaries
+  over personal fields and the newest-value rows keep erasure possible without losing an event.
+- R15-36 to R15-38 and R15-64, the hash chain v2 (0003): the caller and the metadata were not covered by the hash, the
+  personal chains were not verified, and the two targets stored different envelopes.
+- R15-39 to R15-46, R15-56, R15-58, R15-67, R15-81 and R15-85 to R15-90, custom fields and field types (0003, 0017): custom
+  values need an erasable index, retention per tenant, fixed messages and facet counts; field types need one check order, a
+  select order, a guard against slow patterns and one stored spelling per value. A refused value had no rule a client could
+  map, a datetime had several spellings, a link could name a record that does not exist, an app without definitions took
+  any custom value, a custom check was not applied, and a custom field could not hold a file.
+- R15-47 to R15-50, R15-65 and R15-66, uploads (0012): a file was read whole before its limit, its name decided its kind,
+  refused uploads filled the disk, a file id was enough to read any file, and a personal file of a create lay under no
+  record.
+- R15-51, flags (0002): a flag needed a restart, and a failed fetch turned every flag off.
+- R15-52 and R15-53, the client contract (1004): no client could be generated from an app.
+- R15-54 and R15-55, the generator (1001): the lints of the new proposals and the new modules of `modules.json`.
+- R15-83 and R15-84, the dev console (1003): the console could not show who caused an event, and the personal data could be
+  checked only with database access.
+
+**Security.** A security review of 2026-12-14 found the gaps that R15-68 to R15-80 close: crafted names in a model and its
+wiring, the register race, a lockout a stranger could use as a weapon, the client address behind a proxy, mail floods, the
+hashing load, unbounded personal reads, the container's rights and its pinned build, the read store login, API answer
+headers, slow bodies and client aborts, the issuer of own tokens and a key change, and live tokens of a locked account.
+
 ## 0.3.1 (2026-12-11)
 
 ### Release notes for the generators

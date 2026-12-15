@@ -321,28 +321,37 @@ because keys, and so the key order, differ between targets.
 A scenario never lets two rows tie on every sort field, for the same reason. Two rows may share a
 sort copy (`Mueller` and `Müller`), because their texts still differ.
 
+## Amendment (2026-12-14): row rules
+
+[0004](0004-actors-and-access.md) section 5 adds one more constraint to a query: the row rule
+`esdm-extensions.io/rows`, a boolean 0002 expression over `row` and `caller` that the app adds to
+every answer as a fixed part of the store filter. The client cannot change or drop it. Totals,
+pages and the facet counts of 0009 count only the rows it lets through, and a query parameter may
+not filter a field that the row rule reads (0004-E6). A model without the annotation answers as
+before. Built in the generators that implement blueprint 0.4 (rules R15-15 and R15-81).
+
 ## Validation
 
 Errors. E1, E2 and E5 are about constraints, so they need FEEL (the annotation `esdm-extensions.io/lang: feel`, the
 config or the prefix of 0002). All others are raised for every query, because every query is paged and every parameter
 is checked.
 
-| Code | Rule                                                                                                                  |
-|------|-----------------------------------------------------------------------------------------------------------------------|
-| E1   | A constraint does not parse or is not a selector of section 2.                                                        |
+| Code | Rule                                                                                                                                                                |
+|------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| E1   | A constraint does not parse or is not a selector of section 2.                                                                                                      |
 | E2   | A constraint names a field that is not in the read model's `schema`, or a name that is neither `row` nor a parameter, or compares two types that do not fit (0002). |
-| E3   | A `sort` value names a field that is not in the read model's `schema`, one that is not `required`, or a list or an object, which has no order. |
-| E4   | `pageSize` is declared without `maximum`, or its `default` is above its `maximum`.                                    |
-| E5   | A query has constraints, and a declared parameter other than the reserved ones is named by none of them.              |
-| E6   | A reserved parameter has the wrong type, a one-row query declares one, or `sort` has no `enum`.                       |
-| E7   | A parameter has a type that no query string carries (an object, a list of lists, none at all), or a JSON Schema word that no target checks. |
-| E8   | The `default` of a parameter breaks its own schema.                                                                   |
+| E3   | A `sort` value names a field that is not in the read model's `schema`, one that is not `required`, or a list or an object, which has no order.                      |
+| E4   | `pageSize` is declared without `maximum`, or its `default` is above its `maximum`.                                                                                  |
+| E5   | A query has constraints, and a declared parameter other than the reserved ones is named by none of them.                                                            |
+| E6   | A reserved parameter has the wrong type, a one-row query declares one, or `sort` has no `enum`.                                                                     |
+| E7   | A parameter has a type that no query string carries (an object, a list of lists, none at all), or a JSON Schema word that no target checks.                         |
+| E8   | The `default` of a parameter breaks its own schema.                                                                                                                 |
 
 Warnings:
 
 | Code | Rule                                                                                                                                                                                                                              |
 |------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| W1   | A constraint is prose, so it is not applied. One warning per constraint. |
+| W1   | A constraint is prose, so it is not applied. One warning per constraint.                                                                                                                                                          |
 | W2   | A one-row query has parameters but no constraints, and more than one parameter. Only the old key lookup (see *Backwards compatibility*) applies, with the first parameter.                                                        |
 | W3   | A one-row query's `result` has an array property named `items`. The model probably means a list query and wrote the answer's envelope into `result`; section 5 adds the envelope, so `result` declares the rows as `type: array`. |
 

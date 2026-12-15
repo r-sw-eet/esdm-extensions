@@ -24,7 +24,7 @@ Work on one proposal at a time. All commands run in this repository.
    it, value by value, change it where it differs, and mark it. Write a new one only when there is none.
 4. **Prove it.** The test must fail on the mistake that `oldFails` names. Where the generator already does it right, break the
    code for a moment and see the test fail.
-5. **Run it**, then step 1 again with `--mode enforce`.
+5. **Run it**, then step 1 again with `--mode enforce`. A generator that stays at blueprint 0.3 adds `--blueprint 0.3`.
 
 Begin with the vector suites: one runner covers them all, and they show the differences in values first.
 
@@ -36,30 +36,34 @@ them as `hits`). The commands for `core`, for both tiers and for a single test a
 
 **The example apps** that the entries name are the folders of [examples/](../examples/README.md):
 
-| Name | Folder |
-|---|---|
-| `library` | `library` |
-| `trials` | `0006-process-manager` |
-| `users` | `0007-dynamic-consistency-boundary` |
-| `directory` | `0008-query-parameters` |
-| `search` | `0009-search-index` |
-| `external-systems` | `0010-external-systems` |
+| Name               | Folder                              |
+|--------------------|-------------------------------------|
+| `library`          | `library`                           |
+| `trials`           | `0006-process-manager`              |
+| `users`            | `0007-dynamic-consistency-boundary` |
+| `directory`        | `0008-query-parameters`             |
+| `search`           | `0009-search-index`                 |
+| `external-systems` | `0010-external-systems`             |
+
+The tests of 0.4 name the apps of [examples/](../examples/README.md) by their folder (`0003-data-classes`,
+`0004-actors`, `0004-sign-in`, `0012-uploads`, `0017-field-types`, `0002-flags`).
 
 `todo` and `orders` are in the `examples/` of each generator. A "stack" is the app with its stores, started with its compose file.
 
 ## An entry
 
-| Field | Meaning |
-|---|---|
-| `id` | the test ID, stable for ever: a changed rule gets a new ID, a removed one is never used again |
-| `ref` | where the behaviour is stated |
-| `proposal` | the proposal the test belongs to, so a run can be limited to one: `0009` is the search, `1002` the runtime contract. `C4` is the conformance runner ([conformance/README.md](../conformance/README.md)), which has no proposal |
-| `level` | `unit`: inside the generator, fakes allowed. `live`: the generator's own suite on real stores. `vector`: a file of [vectors/](vectors/README.md). `blackbox`: a contract check of the benchmark, through HTTP, Docker and the stores only |
-| `tier` | `core`: runs on every test run. `full`: runs on demand and before a release |
-| `stores` | the event store targets the test runs on; both unless the entry says "only" |
-| `given`, `when`, `then` | the case. Values are exact; a name in a generator's own casing is fine |
-| `oldFails` | what the code before the fix did, or the mistake the test is for; the proof of change rule 4 |
-| `blackbox` | optional: the same rule on a running stack. The ID is then asked of the benchmark too, beside the generators |
+| Field                   | Meaning                                                                                                                                                                                                                                   |
+|-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                    | the test ID, stable for ever: a changed rule gets a new ID, a removed one is never used again                                                                                                                                             |
+| `ref`                   | where the behaviour is stated                                                                                                                                                                                                             |
+| `proposal`              | the proposal the test belongs to, so a run can be limited to one: `0009` is the search, `1002` the runtime contract. `C4` is the conformance runner ([conformance/README.md](../conformance/README.md)), which has no proposal            |
+| `level`                 | `unit`: inside the generator, fakes allowed. `live`: the generator's own suite on real stores. `vector`: a file of [vectors/](vectors/README.md). `blackbox`: a contract check of the benchmark, through HTTP, Docker and the stores only |
+| `tier`                  | `core`: runs on every test run. `full`: runs on demand and before a release                                                                                                                                                               |
+| `stores`                | the event store targets the test runs on; both unless the entry says "only"                                                                                                                                                               |
+| `given`, `when`, `then` | the case. Values are exact; a name in a generator's own casing is fine                                                                                                                                                                    |
+| `oldFails`              | what the code before the fix did, or the mistake the test is for; the proof of change rule 4                                                                                                                                              |
+| `blackbox`              | optional: the same rule on a running stack. The ID is then asked of the benchmark too, beside the generators                                                                                                                              |
+| `since`                 | optional: the blueprint version that added the test, when it is newer than 0.3.0. A generator of an older line is checked with `--blueprint X.Y`, which leaves the newer tests out                                                        |
 
 A generator may prove a `unit` entry on real stores, never a `live` entry on fakes.
 
@@ -94,13 +98,13 @@ The release gate (change rule 8) needs both tiers green. The markers of both tie
 
 `<prefix>.<case in kebab case>`. The prefix follows from `ref`:
 
-| `ref` | Prefix | Example |
-|---|---|---|
-| a blueprint rule, with the letter of its part | the rule | `R6-1.stale-step-keeps-queued-command`, `R6-2b.two-workers-fire-one-arming-once` |
-| a blueprint section and module: `§3 query.parse_params` | `S<section>-<module>` | `S3-query.parse-params-rejects-unknown` |
-| a proposal, with its section: `1002 §16`, `0008` | `P<number>-<section>`, `P<number>` | `P1002-16.<case>`, `P0008.<case>` |
-| a step of the conformance runner: `C4 §6`, `C4` | `C4-<step>`, `C4` | `C4-5.checkpoint-waits-until-it-settles` |
-| any, when the test is a vector suite | `V` | `V.safe-id` |
+| `ref`                                                   | Prefix                             | Example                                                                          |
+|---------------------------------------------------------|------------------------------------|----------------------------------------------------------------------------------|
+| a blueprint rule, with the letter of its part           | the rule                           | `R6-1.stale-step-keeps-queued-command`, `R6-2b.two-workers-fire-one-arming-once` |
+| a blueprint section and module: `§3 query.parse_params` | `S<section>-<module>`              | `S3-query.parse-params-rejects-unknown`                                          |
+| a proposal, with its section: `1002 §16`, `0008`        | `P<number>-<section>`, `P<number>` | `P1002-16.<case>`, `P0008.<case>`                                                |
+| a step of the conformance runner: `C4 §6`, `C4`         | `C4-<step>`, `C4`                  | `C4-5.checkpoint-waits-until-it-settles`                                         |
+| any, when the test is a vector suite                    | `V`                                | `V.safe-id`                                                                      |
 
 A behaviour that a rule with an ID states takes that ID. Only a behaviour without one takes a section or a proposal.
 
@@ -215,7 +219,7 @@ Names in capitals inside the entries stand for these values.
 - Then: `course-closed` has the title of the course and no `details`
 - Old code: the field was an empty text
 
-### Proposal 0002 (17 tests)
+### Proposal 0002 (18 tests)
 
 **`V.feel`** (0002, vector, core)
 
@@ -335,6 +339,556 @@ Names in capitals inside the entries stand for these values.
 - When: open-course with `2026-01-01T00:30:00+02:00` and the break `2026-06-01T12:00:00.1239Z`; with a time without a zone; with the 30th of February
 - Then: 200 and the stored values `2025-12-31T22:30:00.000Z` and `2026-06-01T12:00:00.123Z`; then twice 400 INVALID_INPUT
 - Old code: the text was stored as it came, and sorted and compared wrong
+
+**`R15-51.flag-poll`** (R15-51, live, core, since 0.4.0)
+
+- Given: the `0002-flags` example app with `flags: url`
+- When: the flag flips at the source, then the source fails
+- Then: a flipped flag takes effect within one poll; a failed poll keeps values and marks degraded
+- Old code: a flag needed a restart, or a failed fetch turned every flag off
+
+### Proposal 0003 (31 tests)
+
+**`V.hash-chain-v2`** (R15-36, vector, core, postgresql only, since 0.4.0)
+
+- Given: `vectors/hash-chain-v2.json`, read from this folder or a byte-equal copy
+- When: the events of all cases are stored in the order of the file into an empty eventstore of a real PostgreSQL that writes formula version 2, with their ids and times, through the SQL of the store that computes the hash; then `ops verify` runs
+- Then: `predecessor_hash`, the hashed envelope and `hash` of every row equal `expect`; `ops verify` prints `{intact: true, brokenAt: null, checked: 12, unchecked: 0}`; a file, case or field the test does not know fails it
+- Old code: the hash of version 1 left out the caller and the metadata, and the two targets stored different envelopes
+
+**`R15-29.split-by-class`** (R15-29, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app
+- When: a command with a personal and a secret field runs
+- Then: the event store holds references; the chain and the secrets hold the values
+- Old code: personal data sat in the event store, which cannot erase it
+
+**`R15-30.write-order`** (R15-30, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app
+- When: on PostgreSQL a failure is forced in the insert of one table; on EventSourcingDB the precondition is lost
+- Then: PG: a failure in any table stores nothing; ESDB: a lost precondition leaves no rows
+- Old code: a failed write left personal rows without an event
+
+**`R15-31.relay-after-crash`** (R15-31, live, core, eventsourcingdb only, since 0.4.0)
+
+- Given: the `0003-data-classes` example app on EventSourcingDB
+- When: the process is killed between the PostgreSQL write and the EventSourcingDB write, and starts again
+- Then: a crash between the PG write and the ESDB write ends with the event stored once
+- Old code: the event was lost or written twice
+
+**`R15-32.join-newest`** (R15-32, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app
+- When: a customer's e-mail is changed, and another customer is forgotten
+- Then: a changed e-mail answers the new value; an erased chain answers null
+- Old code: the first value of the chain was joined, or an erased value came back
+
+**`R15-33.forget-and-restore`** (R15-33, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app
+- When: `forget` runs, then a backup from before the forget is restored and the app starts
+- Then: forget erases; a restored backup is erased again at boot before ready
+- Old code: a restored backup brought erased data back
+
+**`R15-34.secret-kinds`** (R15-34, unit, core, since 0.4.0)
+
+- Given: the secrets seam
+- When: a `hash` secret is stored and verified; an `encrypt` secret is stored twice and read back; the app starts without `SECRETS_KEY`
+- Then: hash verifies, encrypt round-trips with a fresh nonce; no `SECRETS_KEY` exits 78
+- Old code: an encrypted secret reused a nonce, or a missing key was found only at the first write
+
+**`R15-35.no-delete-on-eventstore`** (R15-35, live, core, postgresql only, since 0.4.0)
+
+- Given: the PostgreSQL store with its owner and app roles
+- When: the app role runs DELETE, UPDATE and TRUNCATE on `eventstore` and GRANT to itself
+- Then: the app role cannot DELETE from `eventstore`
+- Old code: the app ran as a superuser and could rewrite history
+
+**`R15-36.v2-rows`** (R15-36, unit, core, since 0.4.0)
+
+- Given: the rows of the shared vector `hash-chain-v2.json` (formula version 2)
+- When: each row is hashed with the v2 formula, the v1 rows with v1, and one row with a changed caller, correlation and causation
+- Then: rows of the vector file `hash-chain-v2.json` hash to the v2 values; v1 rows still verify; a changed caller, correlation or causation breaks the hash
+- Old code: the caller and the metadata were not covered by the hash
+
+**`R15-37.verify-both-tables`** (R15-37, live, core, postgresql only, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with two data subjects
+- When: one row of one subject's chain in `personal_events` is changed and `ops verify` runs
+- Then: `ops verify` names a broken personal chain without failing the others
+- Old code: `ops verify` did not look at personal chains
+
+**`R15-38.official-client-accepts`** (R15-38, unit, core, since 0.4.0)
+
+- Given: the v2 vector rows
+- When: the hash check of the official EventSourcingDB client reads each row
+- Then: the official client's check accepts every v2 vector row
+- Old code: the v2 rows were not in the shape the store's own client checks
+
+**`R15-40.index-fed-from-chains`** (R15-40, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with custom fields
+- When: custom field values are set and changed
+- Then: the index rows equal the newest chain values
+- Old code: the index was fed from the event store and kept old values
+
+**`R15-41.erase-everywhere`** (R15-41, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with custom fields
+- When: a custom field value is erased
+- Then: after an erasure no filter, sort, search or answer finds the value
+- Old code: the search words or the index row kept the erased value
+
+**`R15-42.rebuild-keeps-erasure`** (R15-42, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with custom fields
+- When: a value is erased, then `ops rebuild-index` runs; then it runs with a name that is no read model
+- Then: a rebuild after an erasure does not bring the value back
+- Old code: a rebuild from the event store brought the erased value back
+
+**`R15-43.retention`** (R15-43, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with custom field definitions with `days` and `until`, a test clock
+- When: a value is erased by hand, one ages past its days, and an end event arrives
+- Then: by hand, by time (test clock) and by end event each erase and record the reason
+- Old code: retention was not enforced
+
+**`R15-56.custom-field-definitions`** (R15-56, live, core, since 0.4.0)
+
+- Given: the `0017-field-types` example app
+- When: a tenant defines 51 custom fields, a name twice, and sets values
+- Then: the 51st is 409 LIMIT_REACHED, the second name is refused, and values are checked like a model field
+- Old code: custom fields had no limit and no check
+
+**`R15-58.custom-param-messages`** (R15-58, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with custom fields
+- When: a query is called with each refused `cf.*` parameter of the table of R15-58
+- Then: each refused custom field parameter answers its fixed message
+- Old code: the messages differed by target
+
+**`R15-59.boundary-over-personal-field`** (R15-59, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with a boundary of one customer per e-mail over a personal field
+- When: a second register with the same e-mail
+- Then: a second register with the same e-mail is refused (INVARIANT_VIOLATION); `personal_lookup` holds hashes, never the value
+- Old code: the boundary read the reference and never matched, so the e-mail was taken twice
+
+**`R15-59.boundary-over-personal-field-race`** (R15-59, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with the same boundary
+- When: six registers with the same e-mail at once
+- Then: six registers with the same e-mail at once store one customer
+- Old code: two parallel registers both won
+
+**`R15-59.lookup-needs-key`** (R15-59, live, core, since 0.4.0)
+
+- Given: an app whose model has a boundary over a personal field
+- When: it starts without `SECRETS_KEY`
+- Then: a model with a boundary over a personal field exits 78 without `SECRETS_KEY`
+- Old code: the lookup hash had no key and could be reversed by a dictionary
+
+**`R15-60.forget-frees-the-value`** (R15-60, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with the boundary over the e-mail
+- When: the customer is forgotten, then the same e-mail registers again
+- Then: after forget no lookup row is left and the same e-mail registers again
+- Old code: a forgotten e-mail stayed taken
+
+**`R15-61.policy-gets-references`** (R15-61, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with a policy that maps a personal field
+- When: the triggering command runs
+- Then: a policy's command carries `{"$personal": id}` for a personal field; the value is read by the reference, a secret through the seam
+- Old code: a policy copied the personal value into another event
+
+**`R15-64.dataschema-parity`** (R15-64, live, core, since 0.4.0)
+
+- Given: both targets
+- When: an event with a CloudEvents `dataschema` is stored and read back
+- Then: an event with a `dataschema` is stored and read back without it on both targets
+- Old code: the targets stored different envelopes, so the hashes differed
+
+**`R15-67.retention-per-tenant`** (R15-67, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with a test clock; tenant A keeps a field 7 days, tenant B 365
+- When: 8 days pass and the sweep runs
+- Then: tenant A with 7 days and tenant B with 365 days on the same field: the sweep after 8 days erases A's value only
+- Old code: the shortest retention of any tenant applied to all
+
+**`R15-74.newest-row`** (R15-74, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app, an owner with several notes
+- When: each note is read
+- Then: every note of an owner shows its own text, read from the newest row, not the chain
+- Old code: a read walked the whole chain, and two records of one person showed the same value
+
+**`R15-74.write-limit`** (R15-74, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app
+- When: personal writes above PERSONAL_WRITES_PER_MIN for one data subject
+- Then: personal writes above PERSONAL_WRITES_PER_MIN per data subject answer 429 with `Retry-After`
+- Old code: one person's chain could grow without a limit
+
+**`R15-74.forget-newest`** (R15-74, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app
+- When: `forget` runs
+- Then: forget deletes the newest rows of the subject with its chain
+- Old code: the newest rows kept the forgotten values
+
+**`R15-74.abandon-restores`** (R15-74, live, core, eventsourcingdb only, since 0.4.0)
+
+- Given: the `0003-data-classes` example app on EventSourcingDB
+- When: a write the event store refuses
+- Then: a write the event store refuses leaves the newest rows as they were (EventSourcingDB target)
+- Old code: a refused write left its value as the newest
+
+**`R15-81.list-counts`** (R15-81, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with custom fields, rows of two tenants
+- When: a plain list with `facets=cf.level,cf.vip&facets=cf.tags`, with and without a `cf.level` filter, as each tenant, and without `facets`
+- Then: `facets=cf.level,cf.vip&facets=cf.tags` on a plain list counts all pages under the row rule; a facet ignores its own filter; another tenant counts only its own rows; without `facets` there is no facets field
+- Old code: custom fields had no facet counts
+
+**`R15-81.search-counts`** (R15-81, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with a search index over custom fields
+- When: a search with `q` and facets
+- Then: on a search index the `cf.*` counts sit beside the model facets and follow `q`
+- Old code: the counts ignored the search words
+
+**`R15-81.refused`** (R15-81, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with custom fields
+- When: `facets` with an unknown field, a field with `facet: false`, a model field and another tenant's field
+- Then: an unknown field, `facet: false`, an unset flag, a model field and another tenant's field each answer their fixed message
+- Old code: an unknown facet was ignored silently
+
+### Proposal 0004 (46 tests)
+
+**`R15-1.order-of-refusals`** (R15-1, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml` with a flag-gated, actor-gated command that has an access rule
+- When: one request that is too large in a second run, then one that breaks the flag, the token, the actor list, the field check and the access rule at once, then the same without each failing check in turn
+- Then: a request that breaks every check answers only the first one of R15-1, and nothing is stored
+- Old code: the checks ran in the order of the framework, and a field check answered before the token check, so a caller without a token learned the field rules
+
+**`R15-2.token-only-from-header`** (R15-2, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`
+- When: a gated command with a valid token in `?access_token=`, in a cookie, and in `Authorization: Basic`
+- Then: a token in `?access_token=` or a cookie is a missing token
+- Old code: a token was read from the query string, which ends up in logs and proxies
+
+**`R15-3.same-401-body`** (R15-3, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`
+- When: a gated command with an expired token, a token with a wrong signature, one with a wrong `aud` and one with a wrong `alg`
+- Then: expired, wrong signature, wrong `aud` and wrong `alg` give byte-equal bodies
+- Old code: the body named the reason, which helps an attacker tune a forged token
+
+**`R15-4.private-cache`** (R15-4, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) with a gated query
+- When: the gated query and `POST /auth/sign-in` are called
+- Then: a gated query and `/auth/sign-in` carry `Cache-Control: private, no-store`
+- Old code: a shared cache could keep one caller's rows or tokens for the next caller
+
+**`R15-5.auth-config-exits-78`** (R15-5, live, core, since 0.4.0)
+
+- Given: an app generated with `auth.yaml`
+- When: the app starts with `key` and `issuer` both set, with no `audience`, and with a key file that cannot be read
+- Then: two of `key`/`issuer`/`issue`, or no `audience`, exit 78
+- Old code: a half-configured check started and let callers through
+
+**`R15-6.algorithm-rules`** (R15-6, unit, core, since 0.4.0)
+
+- Given: the token check of `key` and `issuer` mode
+- When: tokens with `alg` `none`, `HS256` against an issuer, and `RS256` against an Ed25519 key
+- Then: `none`, `HS256` with an issuer, `RS256` with an Ed25519 key are refused
+- Old code: `alg: none` or a key confusion let a forged token pass
+
+**`R15-7.clock-skew`** (R15-7, unit, core, since 0.4.0)
+
+- Given: the token check with a fixed clock
+- When: tokens whose `exp` lies 59 s and 61 s in the past, and one without `exp`
+- Then: `exp` 59 s ago passes, 61 s ago fails; no `exp` fails
+- Old code: a token without `exp` was valid for ever
+
+**`R15-8.claim-mapping`** (R15-8, unit, core, since 0.4.0)
+
+- Given: the claim mapping of `auth.yaml` with dotted paths (`realm_access.roles`); the cases of the input table
+- When: the mapping reads a roles claim that is a string, a list, a number and an object, with one role that names no actor
+- Then: dotted paths, string vs list roles, unknown roles ignored
+- Old code: a nested claim was not found and every caller had no actor
+
+**`R15-9.reaction-carries-caller`** (R15-9, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml` with a policy
+- When: a caller with a token runs the command whose event triggers the policy
+- Then: a policy's event carries `caller.system` and the trigger's subject
+- Old code: the reaction's events did not say who caused them
+
+**`R15-12.caller-metadata`** (R15-12, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`
+- When: a gated command runs with a normal token, then with an acting token
+- Then: the event of a gated door holds subject and tenant; acting adds realSubject
+- Old code: nobody could tell from an event who wrote it
+
+**`R15-13.caller-in-feel`** (R15-13, unit, core, since 0.4.0)
+
+- Given: the FEEL compiler; the cases of the input table
+- When: rules read `caller.tenant`, `caller.subject` and `"x" in caller.actors`
+- Then: `caller.tenant` and `"x" in caller.actors` evaluate in rules
+- Old code: `caller` was an unknown name
+
+**`R15-14.access-rule`** (R15-14, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml` with an access rule `state.companyId = caller.tenant`
+- When: a command on an own record, on a record of another tenant, and with a rule that raises a FEEL error
+- Then: own tenant 200, other tenant 403 ACCESS_DENIED, a FEEL error 500
+- Old code: any caller with the actor could change any tenant's record
+
+**`R15-15.row-rule-counts`** (R15-15, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`, rows of two tenants
+- When: a row-ruled list with paging and facets as tenant A
+- Then: total and facet counts of a row-ruled query count only the caller's rows
+- Old code: totals and facets counted all rows and leaked the size of other tenants
+
+**`R15-15.anonymous-caller-fails-closed`** (R15-15, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`, a public row-ruled query, rows with and without an owner
+- When: the query is called without a token
+- Then: an anonymous caller of a row-ruled public query gets no row, also none with a null owner
+- Old code: `row.owner = caller.tenant` was true for null = null and showed ownerless rows
+
+**`R15-16.role-needs-tenant`** (R15-16, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`, a custom role granted in tenant A
+- When: callers of tenant B and without a tenant hold the role's name
+- Then: a grant of tenant A does not open the door for tenant B or for no tenant
+- Old code: a role name opened the door in every tenant
+
+**`R15-17.role-above-grantor`** (R15-17, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`
+- When: an admin defines a role with a door the admin cannot pass, and one with a door marked `grantable: false`
+- Then: a role with a door the grantor cannot pass, or a `grantable: false` door, is 403
+- Old code: a grantor could hand out more than they hold
+
+**`R15-18.role-change-visible`** (R15-18, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`, a caller with a custom role
+- When: `revoke-role` answers and the caller calls the door at once
+- Then: after `revoke-role` answers, the next request is 403
+- Old code: the revoke was visible only after the read model caught up
+
+**`R15-19.acting-session`** (R15-19, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml` with a test clock
+- When: an acting token without a session, with an open one, after `end-acting`, and 8 hours after the start
+- Then: without a session 401, with one 200, after `end-acting` 401, after 8 h 401
+- Old code: an acting token passed without an open session
+
+**`R15-20.acting-refused`** (R15-20, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`
+- When: an acting token on a door marked `acting-as: refuse` and on a command of the `access` context
+- Then: `acting-as: refuse` and the access commands answer 403 ACTING_AS_REFUSED
+- Old code: a person acting for another could change roles in that user's name
+
+**`R15-21.password-length`** (R15-21, unit, core, since 0.4.0)
+
+- Given: the password check of own sign-in
+- When: passwords of 9, 10, 128 and 129 code points, and one that is longer than 128 only before NFC
+- Then: 9 and 129 code points refused, 10 and 128 accepted, NFC applied first
+- Old code: length was counted in UTF-16 units or bytes
+
+**`R15-22.unknown-name-same`** (R15-22, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: a sign-in with an unknown name and one with a wrong password
+- Then: unknown name and wrong password: same body, both verify a hash
+- Old code: an unknown name answered faster, so names could be found by timing
+
+**`R15-23.slow-down`** (R15-23, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: six wrong passwords for one name in the window, then the right one after the wait
+- Then: the 6th failure is 429 with `Retry-After`; a success clears the name
+- Old code: passwords could be guessed without a limit
+
+**`R15-24.access-token-claims`** (R15-24, unit, core, since 0.4.0)
+
+- Given: the issuer of own tokens with a fixed clock
+- When: a token is issued for an account
+- Then: the issued token holds exactly the claims of R15-24 and verifies with the served key
+- Old code: a token missed `iss` or `jti`, so another app's token could pass
+
+**`R15-25.refresh-reuse`** (R15-25, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: a refresh token is used, then the old one is used again
+- Then: a reused refresh token ends its family
+- Old code: a stolen refresh token stayed usable beside the owner's
+
+**`R15-26.single-use-tokens`** (R15-26, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) with a test clock
+- When: a reset token is used twice, and another one 31 minutes after it was made
+- Then: a reset token works once and not after 30 min
+- Old code: a reset link worked again and again
+
+**`R15-27.password-change-ends-sessions`** (R15-27, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in), one account signed in on two sessions
+- When: `change-password` runs on one of them
+- Then: other sessions end, the calling one stays
+- Old code: a changed password left a thief's session alive
+
+**`R15-28.no-secrets-anywhere`** (R15-28, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: a register, sign-in, refresh, reset and password change run; then events, logs, read models, error bodies and `/_dev/*` are searched
+- Then: no password, token or hash in events, logs, rows, errors or `/_dev`
+- Old code: a password sat in an event payload or a debug log
+
+**`R15-57.inbound-route-caller`** (R15-57, live, core, since 0.4.0)
+
+- Given: the `0010-external-systems` stack with an actor on the inbound route
+- When: a signed webhook is posted
+- Then: an inbound route's command passes its actor list as the wiring's actor, and its event carries `caller.system` with the route name
+- Old code: an inbound route could not reach a gated command
+
+**`R15-62.password-in-secrets-only`** (R15-62, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: `sign_in_accounts` is read; sign-in, a password change, and a sign-in after the `secrets` row is removed
+- Then: `sign_in_accounts` has no hash column; sign-in, a password change and a removed row follow the `secrets` row only
+- Old code: a second copy of the hash survived a forget
+
+**`R15-69.register-race`** (R15-69, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: parallel registers of one name
+- Then: parallel registers of one id leave one account, and the winner can sign in
+- Old code: a lost race left an event without a sign-in row
+
+**`R15-69.prepared-at-boot`** (R15-69, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) served by several HTTP isolates
+- When: the first register after a start
+- Then: the first register after a start with HTTP isolates answers 200, not 500
+- Old code: the sign-in tables were made on first use, and a parallel first use failed
+
+**`R15-70.atomic-count`** (R15-70, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: a burst of wrong passwords for one name at once
+- Then: a burst of wrong passwords runs at most SIGN_IN_MAX_FAILURES hashes, then 429
+- Old code: a burst passed the check before the count rose
+
+**`R15-70.address-locks-name-does-not`** (R15-70, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) with a test clock
+- When: a stranger sends many wrong passwords for a name from one address
+- Then: the name wait ends for the real user within SIGN_IN_MAX_WAIT_MS; another address counts on its own
+- Old code: a stranger could lock a user out for an hour
+
+**`R15-71.client-address`** (R15-71, unit, core, since 0.4.0)
+
+- Given: the client address function; the cases of the input table
+- When: peers inside and outside `TRUSTED_PROXIES`, `X-Forwarded-For` chains, IPv6 and IPv4-mapped addresses
+- Then: the client address is the peer, or the rightmost untrusted `X-Forwarded-For` hop; IPv6 by /64
+- Old code: a forged `X-Forwarded-For` header chose the counted address
+
+**`R15-71.proxy-keys`** (R15-71, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) behind a trusted proxy
+- When: two clients fail sign-ins, then one sends a forged header without the proxy
+- Then: behind a trusted proxy two clients count apart; a forged header without one changes nothing
+- Old code: every client behind a proxy shared one counter
+
+**`R15-72.reset-mail-limit`** (R15-72, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: six reset requests after a register
+- Then: six reset requests after a register send two mails, each answered the same
+- Old code: a stranger could flood a person's inbox
+
+**`R15-72.register-mail-limit`** (R15-72, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: twelve registers from one address
+- Then: twelve registers from one address send ten confirmation mails; every register answers 200
+- Old code: one address could send any number of mails
+
+**`R15-72.reset-confirms`** (R15-72, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in), an account never confirmed
+- When: a successful reset
+- Then: an account never confirmed is confirmed by a successful reset
+- Old code: an account whose confirmation mail was held back could never be confirmed
+
+**`R15-73.argon-cap`** (R15-73, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: a flood of requests that each hash on an open door
+- Then: a flood of open-door hashes answers 503 BUSY with `Retry-After` above the cap, never 500
+- Old code: the hashes used all memory and the process died
+
+**`R15-79.issuer-and-old-key`** (R15-79, unit, core, since 0.4.0)
+
+- Given: the token check of own tokens with a test clock
+- When: a token with a wrong `iss`, and a token signed with the key in `AUTH_ISSUE_KEY_OLD`, read now and one access lifetime later
+- Then: a wrong `iss` is refused; the previous key verifies one access lifetime only
+- Old code: a key change ended every session, or another app's token passed
+
+**`R15-80.lock-actors-session-max`** (R15-80, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) with a test clock
+- When: an account is locked, an account's actors change, and a family reaches SESSION_MAX_MS
+- Then: a lock, a changed actor list and SESSION_MAX_MS end a live token at its next request
+- Old code: a live token kept its old rights until it expired
+
+**`R15-80.ops-lock-account`** (R15-80, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: `ops lock-account <name>`, then `ops unlock-account <name>` and a new sign-in; also an unknown name and an app without own sign-in
+- Then: `ops lock-account` ends the tokens of an account at once; `unlock-account` lets a new sign-in pass
+- Old code: an operator could not stop a stolen account
+
+**`R15-82.role-door-paths`** (R15-82, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with a test key in `auth.yaml`
+- When: an admin defines a role with its own id and route doors, then with a bare door name and with a taken id, and grants and revokes it
+- Then: `define-role` takes the id and route doors, a bare door name is 400 `door`, a taken id 409; `grant-role` and `revoke-role` take `roleId`
+- Old code: a grant of one door also opened a door of the same name in another context
+
+**`R15-91.auth-bodies`** (R15-91, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) with a reset token
+- When: `reset` is called with `{token, newPassword}`, and with `{token, password}` where the password is too short
+- Then: `reset` takes `{token, password}`: a body with `newPassword` instead is 400 `required` at `password`, a short password `minLength` at `password`
+- Old code: each door named its fields its own way, so a client could not tell which body a door takes
+
+**`R15-92.auth-ok`** (R15-92, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in)
+- When: confirm, reset, change-password and sign-out succeed, and `/openapi.json` is read
+- Then: confirm, reset, change-password and sign-out answer 200 `{ok: true}`; the client contract lists 200 for them
+- Old code: the doors answered 204 while the client contract named 200
+
+**`R15-93.delivery-url`** (R15-93, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) with `SIGN_IN_DELIVERY_URL` set to a test address
+- When: an account registers and asks for a reset
+- Then: the default stub posts the confirmation and reset tokens to `SIGN_IN_DELIVERY_URL`; no `/_dev` answer and no log line holds them
+- Old code: a test could read the tokens only from a `/_dev` route, which handed out a secret
 
 ### Proposal 0005 (14 tests)
 
@@ -1660,7 +2214,160 @@ Names in capitals inside the entries stand for these values.
 - Then: the errors `postbox.send-transactional-template POST /smtp/email: POSTBOX_API_KEY is not set` (twice) and `psp.create-charge POST /charges: PSP_BASE_URL is not set`; the handler halts after 3 with that error, and the server saw no request; after the retry it saw exactly one
 - Old code: the call was sent to the real system with an empty key
 
-### Proposal 1001 (105 tests)
+### Proposal 0011 (3 tests)
+
+**`R15-10.key-rotation`** (R15-10, live, core, since 0.4.0)
+
+- Given: the app in `issuer` mode against an issuer container
+- When: the issuer starts signing with a new `kid` and a token with it is sent
+- Then: a new `kid` from the issuer container passes without a restart
+- Old code: a new key needed a restart, and every token failed until then
+
+**`R15-11.not-ready-without-keys`** (R15-11, live, core, since 0.4.0)
+
+- Given: the app in `issuer` mode, the issuer down
+- When: the app starts
+- Then: issuer down at boot: `/health/ready` 503 STARTING
+- Old code: the app reported ready and refused every token
+
+**`R15-63.insecure-issuer-tests-only`** (R15-63, live, core, since 0.4.0)
+
+- Given: an app in `issuer` mode with a plain HTTP issuer
+- When: it starts with `AUTH_ISSUER_INSECURE=true` without and with `DEV_CONSOLE=true`
+- Then: `AUTH_ISSUER_INSECURE=true` without `DEV_CONSOLE=true` exits 78; with it the app is ready
+- Old code: a test switch could turn off TLS in production
+
+### Proposal 0012 (6 tests)
+
+**`R15-47.upload-size`** (R15-47, live, core, since 0.4.0)
+
+- Given: the `0012-uploads` example app with a local file store
+- When: an upload one byte above its limit
+- Then: 413 at the limit with no file stored
+- Old code: the whole file was read into memory before the limit was checked
+
+**`R15-48.upload-kind`** (R15-48, unit, core, since 0.4.0)
+
+- Given: the kind detection; the signatures of 0012 section 2
+- When: each signature, and an `.exe` renamed to `.png`
+- Then: the signatures of 0012 §2 detect each kind; a renamed `.exe` is 415
+- Old code: the file name decided the kind
+
+**`R15-49.pending-files`** (R15-49, live, core, since 0.4.0)
+
+- Given: the `0012-uploads` example app with a local file store
+- When: a command with a file is refused, and a pending file is left by a crash; the app starts
+- Then: a refused command leaves no file; a pending file from a crash is swept at boot
+- Old code: refused uploads filled the disk
+
+**`R15-50.file-read-access`** (R15-50, live, core, since 0.4.0)
+
+- Given: the `0012-uploads` example app with a local file store, files of two tenants and one public file
+- When: tenant B reads A's file, and anyone reads the public file without a token
+- Then: another tenant's file is 403; a public file answers without a token
+- Old code: a file id was enough to read any file
+
+**`R15-65.file-column-mark`** (R15-65, unit, core, since 0.4.0)
+
+- Given: the file read check and the lint
+- When: a marked column that was renamed is asked; an unmarked column fed from an upload field is linted
+- Then: the file check reads the marked columns, a renamed marked column included; an unmarked column fed from an upload field is 0012-E7
+- Old code: the check guessed file columns by name
+
+**`R15-66.create-file-subject`** (R15-66, live, core, since 0.4.0)
+
+- Given: the `0012-uploads` example app with a local file store with a personal upload on a create
+- When: the create is sent without an id, then the record is forgotten
+- Then: a personal file of a create without an id lies under the minted record id, and forget of the record deletes it
+- Old code: the file lay under no record and survived the forget
+
+### Proposal 0017 (12 tests)
+
+**`R15-39.issue-order`** (R15-39, unit, core, since 0.4.0)
+
+- Given: the input check; the cases of the input table
+- When: a command whose model fields and custom fields both fail
+- Then: the issues of 0017 §2 come in schema order with rule and limit
+- Old code: only the first issue was answered, so a form needed one round trip per field
+
+**`R15-44.select-order`** (R15-44, live, core, since 0.4.0)
+
+- Given: the `0017-field-types` example app
+- When: rows sort by a select field ascending and descending, some without a value
+- Then: sort by a select follows option order; missing values last both ways
+- Old code: a select sorted by its text
+
+**`R15-45.pattern-guard`** (R15-45, unit, core, since 0.4.0)
+
+- Given: the pattern check
+- When: the pattern `(a+)+$` and a linear pattern are defined
+- Then: `(a+)+$` is refused; a linear pattern runs under the limit
+- Old code: a pattern with catastrophic backtracking hung the process
+
+**`R15-46.normalised-values`** (R15-46, unit, core, since 0.4.0)
+
+- Given: the field types `phone`, `email` and `datetime`; the cases of the input table
+- When: each value is checked and stored
+- Then: phone, e-mail and datetime normalisation of 0017
+- Old code: the same value was stored in several spellings and did not match itself
+
+**`R15-56.named-types`** (R15-56, live, core, since 0.4.0)
+
+- Given: the `0017-field-types` example app
+- When: a model type and a tenant type of the same name refuse the same values; the tenant type is used by another tenant and by a model field
+- Then: a model type and the same tenant type refuse the same values with the same issue, `type` and `message`; a tenant type is unusable for another tenant and for model fields
+- Old code: a tenant type leaked into other tenants
+
+**`R15-56.tenant-named-types`** (R15-56, live, core, since 0.4.0)
+
+- Given: the `0017-field-types` example app
+- When: a tenant defines a type with a model type's name, 51 types, removes a type in use, and uses a field of one
+- Then: the name is 409 NAME_TAKEN, the 51st type is refused, removal is 409 TYPE_IN_USE, the field checks the type's rules
+- Old code: tenant types had no limit and could shadow model types
+
+**`R15-85.type-rule`** (R15-85, unit, core, since 0.4.0)
+
+- Given: the input check; a value of each type that its own check refuses
+- When: each value is checked
+- Then: each type's own check refuses with rule `type`
+- Old code: a refused value carried a rule a client could not map to the field
+
+**`R15-86.datetime-form`** (R15-86, unit, core, since 0.4.0)
+
+- Given: a `datetime` field with `second` and one with `minute` precision
+- When: a value with an offset and one with a fraction are stored and read back
+- Then: a datetime with an offset or a fraction is stored as `...:SSZ` in UTC; `minute` precision ends in `:00Z`
+- Old code: the same instant was stored in several spellings
+
+**`R15-87.link-names-a-record`** (R15-87, live, core, since 0.4.0)
+
+- Given: the `0017-field-types` example app with a model `link` field and a custom `link` field
+- When: a command names an id without a record in each link, beside another failing field
+- Then: a link to an id without a record is 400 rule `to` for a model and a custom field, beside the other issues of the body
+- Old code: a link could point at a record that does not exist
+
+**`R15-88.no-definitions-no-values`** (R15-88, live, core, since 0.4.0)
+
+- Given: an example app with custom fields in the model but no `custom-fields` context
+- When: a command carries a custom value, a custom fields value that is no object, and an empty object
+- Then: an app without a `custom-fields` context refuses a custom value as `unknown`, a non-object as `type`, and takes `{}`
+- Old code: an undefined custom value was stored unchecked
+
+**`R15-89.custom-check`** (R15-89, unit, core, since 0.4.0)
+
+- Given: a custom field definition and a tenant type, each with a `check`
+- When: a value breaks a keyword and the check; a definition has a check that reads another name, and one that does not parse
+- Then: a custom field's and a tenant type's check refuse with rule `check` after the keywords; a check that reads another name or does not parse is refused at definition
+- Old code: a check was not applied, or a broken check was stored
+
+**`R15-90.custom-upload`** (R15-90, live, core, since 0.4.0)
+
+- Given: the `0017-field-types` example app with a custom `image` field
+- When: a multipart command with the file part `customFields.<name>`, one above its `upload-max`, and a JSON body with a text value for the field
+- Then: a custom image field takes a file part `customFields.<name>` (200, a file id stored), 413 above its upload-max, 400 rule `upload` for a text value
+- Old code: a custom upload field took any text as a file id
+
+### Proposal 1001 (120 tests)
 
 **`R3-3.fresh-cursor-has-no-position`** (R3-3, live, core)
 
@@ -2397,7 +3104,112 @@ Names in capitals inside the entries stand for these values.
 - Then: it ends without an error, every row has its derived fields, the mark is finished, and a search for a word of the last row finds it; the first write goes out before all 60 rows are derived
 - Old code: one request was above 16 MB, the read store refused it, and the worker ended at every boot
 
-### Proposal 1002 (201 tests)
+**`R15-54.lint-codes`** (R15-54, unit, core, since 0.4.0)
+
+- Given: the generator's lints
+- When: a model breaks each lint error of 0003, 0004, 0011, 0012 and 0017
+- Then: each lint error of the five proposals is raised with its prefixed code
+- Old code: a broken model was generated
+
+**`R15-55.modules-json`** (R15-55, unit, core, since 0.4.0)
+
+- Given: an app generated by a 0.4 generator
+- When: `modules.json` is read
+- Then: `modules.json` names 0.4.0 and the new modules
+- Old code: the new modules were not listed
+
+**`R15-68.crafted-field-name-refused-at-load`** (R15-68, unit, core, since 0.4.0)
+
+- Given: a model with the field name of a proven code injection
+- When: generate runs
+- Then: the field name of the proven injection is refused at load, with file and path
+- Old code: the name was written into generated code
+
+**`R15-68.crafted-names-refused`** (R15-68, unit, core, since 0.4.0)
+
+- Given: models with crafted kind, state, field and named type names, `__proto__` and a 65-character name
+- When: generate runs
+- Then: crafted kind, state, field and named type names are refused in every position, `__proto__` and 65 characters included
+- Old code: a crafted name reached generated code or `Object.prototype`
+
+**`R15-68.gate-runs-with-skip-lint`** (R15-68, unit, core, since 0.4.0)
+
+- Given: a model with a crafted name
+- When: generate runs with `--skip-lint`
+- Then: with `--skip-lint` the generator still refuses a crafted name and writes nothing
+- Old code: `--skip-lint` skipped the name gate
+
+**`R15-68.write-stays-in-the-output-folder`** (R15-68, unit, core, since 0.4.0)
+
+- Given: the file writer of the generator
+- When: it is asked to write an absolute path, a path with `..`, one with `\\` and one with NUL
+- Then: the file writer refuses an absolute path, `..`, `\` and NUL, and writes nothing
+- Old code: a generated path could leave the output folder
+
+**`R15-68.quote-escapes-line-ends`** (R15-68, unit, core, since 0.4.0)
+
+- Given: the quote helper of generated string literals
+- When: strings with newline, CR, control characters, U+2028 and U+2029 are quoted
+- Then: the string quote escapes line ends, control characters, U+2028 and U+2029
+- Old code: a line end in a name broke out of the literal
+
+**`R15-68.examples-pass-the-gate`** (R15-68, unit, core, since 0.4.0)
+
+- Given: every example model of the generator and of this repository
+- When: each is loaded
+- Then: every example model passes the name gate
+- Old code: the gate refused a real model
+
+**`R15-68.wiring-names-refused`** (R15-68, unit, core, since 0.4.0)
+
+- Given: 0010 wiring files with crafted names, methods, paths, headers and env names
+- When: generate runs
+- Then: crafted names, methods, paths, headers and env names of a wiring file are refused at load
+- Old code: a crafted wiring value reached generated code
+
+**`R15-68.capability-names-refused`** (R15-68, unit, core, since 0.4.0)
+
+- Given: a model with a crafted capability of an external system
+- When: generate runs
+- Then: a crafted capability of an external system in the model is refused at load
+- Old code: the capability name reached generated code
+
+**`R15-68.auth-names-refused`** (R15-68, unit, core, since 0.4.0)
+
+- Given: an `auth.yaml` with crafted `${NAME}` references and claim paths
+- When: generate runs
+- Then: crafted env references and claim paths of `auth.yaml` are refused at load
+- Old code: a crafted claim path reached generated code
+
+**`R15-68.wiring-comment-break-out`** (R15-68, unit, core, since 0.4.0)
+
+- Given: a wiring call path that holds `*/`
+- When: generate runs
+- Then: a call path holding `*/` no longer breaks out of the emitted doc comment
+- Old code: the path ended the comment and the rest became code
+
+**`R15-68.wiring-refused-with-skip-lint`** (R15-68, unit, core, since 0.4.0)
+
+- Given: a crafted wiring
+- When: generate runs with `--skip-lint`
+- Then: a crafted wiring stops generate also with `--skip-lint`, and nothing is written
+- Old code: `--skip-lint` skipped the wiring gate
+
+**`R15-68.example-wiring-loads`** (R15-68, unit, core, since 0.4.0)
+
+- Given: every wiring folder and `auth.yaml` of the examples
+- When: each is loaded
+- Then: every wiring folder and `auth.yaml` of the examples still loads
+- Old code: the gate refused a real wiring
+
+**`R15-68.runtime-claim-paths`** (R15-68, unit, core, since 0.4.0)
+
+- Given: an app whose `auth.yaml` is edited after generation to a claim path `__proto__.x`
+- When: a token is checked
+- Then: a claim path edited into `auth.yaml` after generation cannot reach `Object.prototype`
+- Old code: an edited path read inherited properties
+
+### Proposal 1002 (208 tests)
 
 **`R3-1.unsafe-create-id-never-reaches-the-store`** (R3-1, unit, core)
 
@@ -3826,7 +4638,56 @@ Names in capitals inside the entries stand for these values.
 - Then: it ends as transient after STALL_MS, at most 3 seconds later
 - Old code: each heartbeat began the time anew, and the request stayed open for ever
 
-### Proposal 1003 (16 tests)
+**`R15-75.image-from-lock-and-digest`** (R15-75, unit, core, since 0.4.0)
+
+- Given: the generated Dockerfile
+- When: it is read
+- Then: the image is built from `deno.lock` with `--frozen` on a base pinned by digest
+- Old code: a rebuild could pull other dependencies than were tested
+
+**`R15-76.container-rights`** (R15-76, unit, core, since 0.4.0)
+
+- Given: the generated Dockerfile and compose file
+- When: they are read
+- Then: the container runs as `deno` with net, env, `--allow-sys=osRelease`, read of `/app` and named writes only
+- Old code: the app ran as root with every right
+
+**`R15-76.app-runs-with-the-image-rights`** (R15-76, live, core, since 0.4.0)
+
+- Given: the app built from the generated image
+- When: it boots, takes a command and answers a query
+- Then: the app boots, takes a command and answers a query with exactly the rights of the image
+- Old code: the rights were only checked on paper
+
+**`R15-77.read-store-login-and-local-port`** (R15-77, unit, core, since 0.4.0)
+
+- Given: the generated compose file
+- When: it is read
+- Then: the read store has a login from the environment and the api a port on 127.0.0.1
+- Old code: the read store was open to anyone on the network
+
+**`R15-77.app-signs-in-to-the-read-store`** (R15-77, live, core, since 0.4.0)
+
+- Given: the app with a read store that needs a login
+- When: it starts with MONGO_USER and MONGO_PASSWORD
+- Then: the app signs in to a read store with a login by MONGO_USER and MONGO_PASSWORD
+- Old code: the app could only talk to a store without a login
+
+**`R15-78.csp-slow-body-and-client-abort`** (R15-78, live, core, since 0.4.0)
+
+- Given: the api of an app
+- When: an answer is read, a body is sent slower than BODY_IDLE_TIMEOUT_MS allows, and a client leaves while its answer is written
+- Then: answers carry API_CSP, a slow body ends with 408, a client that left is logged at info
+- Old code: a slow client held a worker for ever, and a left client was logged as a critical error
+
+**`R15-78.file-answer-sandbox`** (R15-78, live, core, since 0.4.0)
+
+- Given: the `0012-uploads` example app with a local file store
+- When: a stored file is read
+- Then: a file answer carries API_CSP plus `sandbox`
+- Old code: an uploaded HTML file ran script in the app's origin
+
+### Proposal 1003 (19 tests)
 
 **`P1003.catalog-describes-the-app`** (1003, blackbox, core)
 
@@ -3941,6 +4802,50 @@ Names in capitals inside the entries stand for these values.
 - When: api and worker start
 - Then: each exits 78, and its log names the event store and the password; no session of the app was opened
 - Old code: the app ran against a store without a password, because the volume was older than the variable
+
+**`R15-83.dev-event-metadata`** (R15-83, live, core, since 0.4.0)
+
+- Given: the `0004-actors` example app with `DEV_CONSOLE=true` and a test key in `auth.yaml`
+- When: a signed-in caller sends a command, then GET /_dev/events
+- Then: a `_dev/events` row of a door's event holds `metadata.caller` and `metadata.correlationid`
+- Old code: the console could not show who caused an event
+
+**`R15-84.dev-actions`** (R15-84, live, core, since 0.4.0)
+
+- Given: the `0003-data-classes` example app with personal data, once with `DEV_CONSOLE=true` and once without
+- When: each dev action of R15-84 is called with a good and a bad body
+- Then: personal chain, verify-secret, verify-hashes, replay, rebuild and advance-clock answer with the console on, 404 without it, 400 on a bad body
+- Old code: the personal data could be checked only with database access
+
+**`R15-94.clock-ages-sign-in`** (R15-94, live, core, since 0.4.0)
+
+- Given: the `0004-sign-in` example app (own sign-in) with `DEV_CONSOLE=true`
+- When: the mail limit holds a reset mail back, the clock moves 61 minutes, and a reset token is used after 31 more minutes
+- Then: after the mail limit holds a reset mail back, advance-clock by 61 minutes lets the next one go; a reset token is refused after 31 more minutes
+- Old code: the test clock moved the retention sweep only, so sign-in waits and token lifetimes could not be tested without waiting
+
+### Proposal 1004 (3 tests)
+
+**`R15-52.openapi-same-bytes`** (R15-52, live, core, since 0.4.0)
+
+- Given: an app generated from the `0008-query-parameters` example
+- When: `GET /openapi.json` is read
+- Then: the served document equals the generated file
+- Old code: no client could be generated from the app
+
+**`R15-53.openapi-answers`** (R15-53, unit, core, since 0.4.0)
+
+- Given: the client contract of an app with `auth.yaml`, uploads and flags
+- When: the answers of each operation are listed
+- Then: each operation lists exactly its answers of section A
+- Old code: the contract listed answers that never come and missed ones that do
+
+**`R15-81.openapi-facets`** (R15-81, unit, core, since 0.4.0)
+
+- Given: the client contract of an app with custom fields
+- When: the list operation of a plain list over custom fields is read
+- Then: the client contract lists `facets` on a plain list over custom fields
+- Old code: the contract missed the parameter
 
 ### C4: the conformance runner (7 tests)
 

@@ -169,6 +169,17 @@ def test_the_matrix_counts_hits_per_repo(tmp_path):
     assert len(cells) == len(WANTED) + 3
 
 
+def test_a_run_can_be_limited_to_an_older_blueprint_line(tmp_path):
+    older = bt.wanted_ids(CATALOG, blueprint="0.3")
+    newer = [name for name in WANTED if name not in older]
+    assert older and newer and all(test.get("since", "0.3.0") == "0.4.0" for test in CATALOG["tests"] if test["id"] in newer)
+    full(tmp_path, older)
+    assert run("check", tmp_path, "--blueprint", "0.3", "--mode", "enforce").returncode == 0
+    assert run("check", tmp_path, "--blueprint", "0.4.0", "--mode", "enforce").returncode == 1
+    assert report(tmp_path)["missing"] == newer
+    assert run("check", tmp_path, "--blueprint", "new").returncode == 2
+
+
 @pytest.mark.parametrize("command", ["check", "matrix"])
 def test_a_missing_directory_exits_2(tmp_path, command):
     assert run(command, tmp_path / "gone").returncode == 2
@@ -184,7 +195,7 @@ def test_the_id_prefix_follows_the_reference(ref, prefix):
 
 @pytest.mark.parametrize("change", [
     {"id": "R3-1.Bad_Case"}, {"id": "R3-2.other-row"}, {"id": CATALOG["tests"][1]["id"]}, {"level": "slow"},
-    {"stores": []}, {"ref": "somewhere"}, {"note": "x"}, {"tier": "slow"}, {"proposal": "R3-1"},
+    {"stores": []}, {"ref": "somewhere"}, {"note": "x"}, {"tier": "slow"}, {"proposal": "R3-1"}, {"since": "0.4"},
 ])
 def test_a_broken_catalog_is_refused(tmp_path, change):
     broken = json.loads(bt.CATALOG_PATH.read_text(encoding="utf-8"))

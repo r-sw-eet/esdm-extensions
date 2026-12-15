@@ -1,0 +1,65 @@
+# C4 scenario: actors - proposal 0004. The runner signs test tokens with a fixed key and passes the
+# public key as AUTH_PUBLIC_KEY; `as:` names the claims of the token (sub, tenant, roles, act, aud).
+# No identity provider runs. Companies are tenants: c-a and c-b.
+app: directory
+model: esdm-extensions/examples/0004-actors/model
+wiring: esdm-extensions/examples/0004-actors/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  support:   { sub: u-sup, roles: [support-agent] }
+  admin-a:   { sub: u-ann, tenant: c-a, roles: [company-admin] }
+  admin-b:   { sub: u-bob, tenant: c-b, roles: [company-admin] }
+  editor-a:  { sub: u-eve, tenant: c-a, roles: [] }
+  wrong-aud: { sub: u-ann, tenant: c-a, roles: [company-admin], aud: another-app }
+  acting:    { sub: u-ann, tenant: c-a, roles: [company-admin], act: { sub: u-sup } }
+
+steps:
+  - { name: list-a, post: companies/list-company, body: { id: c-a, name: "Alpha" }, as: support }
+  - { name: list-b, post: companies/list-company, body: { id: c-b, name: "Beta" }, as: support }
+  - { name: ask-a, post: inquiries/send-inquiry, body: { id: i-1, companyId: c-a, message: "Hello A" } }
+  - { name: ask-b, post: inquiries/send-inquiry, body: { id: i-2, companyId: c-b, message: "Hello B" } }
+
+checkpoints:
+  # 1-3: the token and the actor list.
+  - { name: no-token,      post: companies/change-company-profile, body: { id: c-a, name: "X" }, expect: 401 }
+  - { name: wrong-aud,     post: companies/change-company-profile, body: { id: c-a, name: "X" }, as: wrong-aud, expect: 401 }
+  - { name: wrong-actor,   post: companies/list-company, body: { id: c-c, name: "C" }, as: admin-a, expect: 403 }
+  - { name: public-door,   get: companies/list-companies, expect: 200 }
+  # 4: the access rule.
+  - { name: own-company,   post: companies/change-company-profile, body: { id: c-a, name: "Alpha 2" }, as: admin-a, expect: 200 }
+  - { name: other-company, post: companies/change-company-profile, body: { id: c-b, name: "Stolen" }, as: admin-a, expect: 403 }
+  # 5: the row rule; a client parameter cannot widen it.
+  - name: own-inquiries
+    get: inquiries/list-my-inquiries
+    as: admin-a
+    expect: { status: 200, total: 1, ids: [i-1] }
+  # 6: custom roles.
+  - name: define-editor
+    post: access/define-role
+    body: { id: r-ed, name: editor, doors: [companies/change-company-profile] }
+    as: admin-a
+    expect: 200
+  - { name: grant-editor, post: access/grant-role, body: { roleId: r-ed, subject: u-eve }, as: admin-a, expect: 200 }
+  - { name: editor-passes, post: companies/change-company-profile, body: { id: c-a, name: "Alpha 3" }, as: editor-a, expect: 200 }
+  - name: role-above-grantor
+    post: access/define-role
+    body: { id: r-x, name: lister, doors: [companies/list-company] }
+    as: admin-a
+    expect: 403
+  - { name: revoke-editor, post: access/revoke-role, body: { roleId: r-ed, subject: u-eve }, as: admin-a, expect: 200 }
+  - { name: editor-refused, post: companies/change-company-profile, body: { id: c-a, name: "Alpha 4" }, as: editor-a, expect: 403 }
+  # 7: acting as another user.
+  - { name: acting-without-session, post: companies/change-company-profile, body: { id: c-a, name: "Help" }, as: acting, expect: 401 }
+  - { name: start-acting, post: access/start-acting, body: { subject: u-ann, tenant: c-a, reason: "ticket 42" }, as: support, expect: 200 }
+  - { name: acting-change, post: companies/change-company-profile, body: { id: c-a, name: "Helped" }, as: acting, expect: 200 }
+  - { name: acting-refused, post: companies/delist-company, body: { id: c-a }, as: acting, expect: 403 }
+  - { name: end-acting, post: access/end-acting, body: { subject: u-ann }, as: support, expect: 200 }
+  - { name: acting-after-end, post: companies/change-company-profile, body: { id: c-a, name: "Late" }, as: acting, expect: 401 }
+  # 8: who did it.
+  - name: metadata
+    get: _dev/events
+    expect:
+      profile-changed:
+        - { caller: { subject: u-ann, tenant: c-a } }
+        - { caller: { subject: u-eve, tenant: c-a } }
+        - { caller: { subject: u-ann, tenant: c-a, realSubject: u-sup } }

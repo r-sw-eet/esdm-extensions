@@ -1,0 +1,2446 @@
+{
+  "steps": [
+    {
+      "step": "base",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "\u00abbase\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "case-model-1-title",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-1"
+      }
+    },
+    {
+      "checkpoint": "case-model-2-zip",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-2"
+      }
+    },
+    {
+      "checkpoint": "case-model-3-zip",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "zip"
+              ],
+              "rule": "pattern",
+              "limit": "^[0-9]{5}$",
+              "type": "postal-code-de",
+              "message": "Five digits, e.g. 12345"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-4-title",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "title"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-5-title",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "title"
+              ],
+              "rule": "maxLength",
+              "limit": 80
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-6-about",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-6"
+      }
+    },
+    {
+      "checkpoint": "case-model-7-contact",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-7"
+      }
+    },
+    {
+      "checkpoint": "case-model-8-contact",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "contact"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-9-web",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-9"
+      }
+    },
+    {
+      "checkpoint": "case-model-10-web",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "web"
+              ],
+              "rule": "type",
+              "limit": [
+                "https",
+                "http"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-11-phone",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-11"
+      }
+    },
+    {
+      "checkpoint": "case-model-12-phone",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "phone"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-13-seats",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-13"
+      }
+    },
+    {
+      "checkpoint": "case-model-14-seats",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "seats"
+              ],
+              "rule": "minimum",
+              "limit": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-15-seats",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "seats"
+              ],
+              "rule": "check"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-16-price",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-16"
+      }
+    },
+    {
+      "checkpoint": "case-model-17-price",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "price"
+              ],
+              "rule": "decimals",
+              "limit": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-18-stars",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-18"
+      }
+    },
+    {
+      "checkpoint": "case-model-19-stars",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "stars"
+              ],
+              "rule": "max",
+              "limit": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-20-open",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-20"
+      }
+    },
+    {
+      "checkpoint": "case-model-21-open",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "open"
+              ],
+              "rule": "type",
+              "limit": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-22-founded",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-22"
+      }
+    },
+    {
+      "checkpoint": "case-model-23-founded",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "founded"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-24-founded",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "founded"
+              ],
+              "rule": "maximum",
+              "limit": "today"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-25-audited",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-25"
+      }
+    },
+    {
+      "checkpoint": "case-model-26-audited",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "audited"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-27-slot",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-27"
+      }
+    },
+    {
+      "checkpoint": "case-model-28-slot",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "slot"
+              ],
+              "rule": "precision",
+              "limit": "minute"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-29-tier",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-29"
+      }
+    },
+    {
+      "checkpoint": "case-model-30-tier",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "tier"
+              ],
+              "rule": "options"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-31-tags",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-31"
+      }
+    },
+    {
+      "checkpoint": "case-model-32-tags",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "tags"
+              ],
+              "rule": "uniqueItems"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-33-partner",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-33"
+      }
+    },
+    {
+      "checkpoint": "case-model-34-partner",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "partner"
+              ],
+              "rule": "to",
+              "limit": "site"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-35-owner",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-35"
+      }
+    },
+    {
+      "checkpoint": "case-model-36-logo",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-36"
+      }
+    },
+    {
+      "checkpoint": "case-model-37-logo",
+      "endpoint": "POST registry/register-site",
+      "status": 413,
+      "body": {
+        "error": "BODY_TOO_LARGE",
+        "message": "The file in logo has more than 2000000 bytes",
+        "details": {
+          "errorCode": "FILE_TOO_LARGE",
+          "field": "logo",
+          "limit": 2000000
+        }
+      }
+    },
+    {
+      "checkpoint": "case-model-38-where",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-model-38"
+      }
+    },
+    {
+      "checkpoint": "case-model-39-where",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "where"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "define-type-plz",
+      "endpoint": "POST custom-fields/define-type",
+      "status": 200,
+      "body": {
+        "name": "plz"
+      }
+    },
+    {
+      "checkpoint": "define-field-zip",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "zip"
+      }
+    },
+    {
+      "checkpoint": "define-field-title",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "title"
+      }
+    },
+    {
+      "checkpoint": "define-field-about",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "about"
+      }
+    },
+    {
+      "checkpoint": "define-field-contact",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "contact"
+      }
+    },
+    {
+      "checkpoint": "define-field-web",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "web"
+      }
+    },
+    {
+      "checkpoint": "define-field-phone",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "phone"
+      }
+    },
+    {
+      "checkpoint": "define-field-seats",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "seats"
+      }
+    },
+    {
+      "checkpoint": "define-field-price",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "price"
+      }
+    },
+    {
+      "checkpoint": "define-field-stars",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "stars"
+      }
+    },
+    {
+      "checkpoint": "define-field-open",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "open"
+      }
+    },
+    {
+      "checkpoint": "define-field-founded",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "founded"
+      }
+    },
+    {
+      "checkpoint": "define-field-audited",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "audited"
+      }
+    },
+    {
+      "checkpoint": "define-field-slot",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "slot"
+      }
+    },
+    {
+      "checkpoint": "define-field-tier",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "tier"
+      }
+    },
+    {
+      "checkpoint": "define-field-tags",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "tags"
+      }
+    },
+    {
+      "checkpoint": "define-field-partner",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "partner"
+      }
+    },
+    {
+      "checkpoint": "define-field-owner",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "owner"
+      }
+    },
+    {
+      "checkpoint": "define-field-logo",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "logo"
+      }
+    },
+    {
+      "checkpoint": "define-field-where",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "site",
+        "name": "where"
+      }
+    },
+    {
+      "checkpoint": "case-custom-1-title",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-1"
+      }
+    },
+    {
+      "checkpoint": "case-custom-2-zip",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-2"
+      }
+    },
+    {
+      "checkpoint": "case-custom-3-zip",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "zip"
+              ],
+              "rule": "pattern",
+              "limit": "^[0-9]{5}$",
+              "type": "plz",
+              "message": "Five digits, e.g. 12345"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-4-title",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "title"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-5-title",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "title"
+              ],
+              "rule": "maxLength",
+              "limit": 80
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-6-about",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-6"
+      }
+    },
+    {
+      "checkpoint": "case-custom-7-contact",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-7"
+      }
+    },
+    {
+      "checkpoint": "case-custom-8-contact",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "contact"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-9-web",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-9"
+      }
+    },
+    {
+      "checkpoint": "case-custom-10-web",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "web"
+              ],
+              "rule": "type",
+              "limit": [
+                "https",
+                "http"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-11-phone",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-11"
+      }
+    },
+    {
+      "checkpoint": "case-custom-12-phone",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "phone"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-13-seats",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-13"
+      }
+    },
+    {
+      "checkpoint": "case-custom-14-seats",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "seats"
+              ],
+              "rule": "minimum",
+              "limit": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-15-seats",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "seats"
+              ],
+              "rule": "check"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-16-price",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-16"
+      }
+    },
+    {
+      "checkpoint": "case-custom-17-price",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "price"
+              ],
+              "rule": "decimals",
+              "limit": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-18-stars",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-18"
+      }
+    },
+    {
+      "checkpoint": "case-custom-19-stars",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "stars"
+              ],
+              "rule": "max",
+              "limit": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-20-open",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-20"
+      }
+    },
+    {
+      "checkpoint": "case-custom-21-open",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "open"
+              ],
+              "rule": "type",
+              "limit": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-22-founded",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-22"
+      }
+    },
+    {
+      "checkpoint": "case-custom-23-founded",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "founded"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-24-founded",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "founded"
+              ],
+              "rule": "maximum",
+              "limit": "today"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-25-audited",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-25"
+      }
+    },
+    {
+      "checkpoint": "case-custom-26-audited",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "audited"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-27-slot",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-27"
+      }
+    },
+    {
+      "checkpoint": "case-custom-28-slot",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "slot"
+              ],
+              "rule": "precision",
+              "limit": "minute"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-29-tier",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-29"
+      }
+    },
+    {
+      "checkpoint": "case-custom-30-tier",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "tier"
+              ],
+              "rule": "options"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-31-tags",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-31"
+      }
+    },
+    {
+      "checkpoint": "case-custom-32-tags",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "tags"
+              ],
+              "rule": "uniqueItems"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-33-partner",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-33"
+      }
+    },
+    {
+      "checkpoint": "case-custom-34-partner",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "partner"
+              ],
+              "rule": "to",
+              "limit": "site"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-35-owner",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-35"
+      }
+    },
+    {
+      "checkpoint": "case-custom-36-logo",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-36"
+      }
+    },
+    {
+      "checkpoint": "case-custom-37-logo",
+      "endpoint": "POST registry/register-site",
+      "status": 413,
+      "body": {
+        "error": "BODY_TOO_LARGE",
+        "message": "The file in customFields.logo has more than 2000000 bytes",
+        "details": {
+          "errorCode": "FILE_TOO_LARGE",
+          "field": "customFields.logo",
+          "limit": 2000000
+        }
+      }
+    },
+    {
+      "checkpoint": "case-custom-38-where",
+      "endpoint": "POST registry/register-site",
+      "status": 200,
+      "body": {
+        "id": "c4-custom-38"
+      }
+    },
+    {
+      "checkpoint": "case-custom-39-where",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "where"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "type-shadows-model",
+      "endpoint": "POST custom-fields/define-type",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "The name postal-code-de is taken",
+        "details": {
+          "errorCode": "NAME_TAKEN"
+        }
+      }
+    },
+    {
+      "checkpoint": "type-shadows-builtin",
+      "endpoint": "POST custom-fields/define-type",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "name"
+              ],
+              "rule": "name"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "type-on-named-base",
+      "endpoint": "POST custom-fields/define-type",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "base"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "type-in-use",
+      "endpoint": "POST custom-fields/remove-type",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "The type plz is still in use",
+        "details": {
+          "errorCode": "TYPE_IN_USE",
+          "type": "plz"
+        }
+      }
+    },
+    {
+      "checkpoint": "other-tenant-cannot-use",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "type"
+              ],
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "all-errors-listed",
+      "endpoint": "POST registry/register-site",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "stars"
+              ],
+              "rule": "max",
+              "limit": 5
+            },
+            {
+              "path": [
+                "data",
+                "tier"
+              ],
+              "rule": "options"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "select-order",
+      "endpoint": "GET registry/list-sites?sort=tier",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "c4-model-29",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "gold",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-custom-1",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "title": "Hall 3"
+            }
+          },
+          {
+            "id": "c4-custom-11",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "phone": "+49555012345"
+            }
+          },
+          {
+            "id": "c4-custom-13",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "seats": 12
+            }
+          },
+          {
+            "id": "c4-custom-16",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "price": 9.99
+            }
+          },
+          {
+            "id": "c4-custom-18",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "stars": 5
+            }
+          },
+          {
+            "id": "c4-custom-2",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "zip": "12345"
+            }
+          },
+          {
+            "id": "c4-custom-20",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "open": true
+            }
+          },
+          {
+            "id": "c4-custom-22",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "founded": "2001-02-28"
+            }
+          },
+          {
+            "id": "c4-custom-25",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "audited": "2026-12-13T13:00:00Z"
+            }
+          },
+          {
+            "id": "c4-custom-27",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "slot": 1800
+            }
+          },
+          {
+            "id": "c4-custom-29",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "tier": "gold"
+            }
+          },
+          {
+            "id": "c4-custom-31",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "tags": [
+                "cnc",
+                "laser"
+              ]
+            }
+          },
+          {
+            "id": "c4-custom-33",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "partner": "\u00abbase\u00bb"
+            }
+          },
+          {
+            "id": "c4-custom-35",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "owner": "u-ann"
+            }
+          },
+          {
+            "id": "c4-custom-36",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "logo": "file_01M9VFEQQZE3DTHVZVG4N4TCMP"
+            }
+          },
+          {
+            "id": "c4-custom-38",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "where": {
+                "lat": 51.2,
+                "lng": 7.6
+              }
+            }
+          },
+          {
+            "id": "c4-custom-6",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "about": "**Line one**\nLine two"
+            }
+          },
+          {
+            "id": "c4-custom-7",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "contact": "Ann@example.test"
+            }
+          },
+          {
+            "id": "c4-custom-9",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {
+              "web": "https://example.test/a"
+            }
+          },
+          {
+            "id": "c4-model-1",
+            "title": "Hall 3",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-11",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": "+49555012345",
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-13",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": 12,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-16",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": 9.99,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-18",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": 5,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-2",
+            "title": "Base",
+            "zip": "12345",
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-20",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": true,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-22",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": "2001-02-28",
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-25",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": "2026-12-13T13:00:00Z",
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-27",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": 1800,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-31",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": [
+              "cnc",
+              "laser"
+            ],
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-33",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": "\u00abbase\u00bb",
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-35",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": "u-ann",
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-36",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": "file_01M9VFEM4VG05MYXN027XX99FW",
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-38",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": {
+              "lat": 51.2,
+              "lng": 7.6
+            },
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-6",
+            "title": "Base",
+            "zip": null,
+            "about": "**Line one**\nLine two",
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-7",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": "Ann@example.test",
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "c4-model-9",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": "https://example.test/a",
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          },
+          {
+            "id": "\u00abbase\u00bb",
+            "title": "Base",
+            "zip": null,
+            "about": null,
+            "contact": null,
+            "web": null,
+            "phone": null,
+            "seats": null,
+            "price": null,
+            "stars": null,
+            "open": null,
+            "founded": null,
+            "audited": null,
+            "slot": null,
+            "tier": "",
+            "tags": null,
+            "partner": null,
+            "owner": null,
+            "logo": null,
+            "where": null,
+            "customFields": {}
+          }
+        ],
+        "total": 39
+      }
+    }
+  ]
+}

@@ -20,3 +20,70 @@ divergences:
       stores and null on EventSourcingDB-backed ones (ESDB exposes no per-subject
       playhead). Inherent store difference; the 1003 contract declares the field
       nullable for exactly this reason.
+  - endpoint: "GET _dev/personal/*"
+    field: "*eventId"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The store event a personal value belongs to is a position on PostgreSQL
+      and the outbox id (a UUID) on EventSourcingDB (blueprint R15-30, R15-84).
+      Inherent store difference, like the playhead.
+  - endpoint: "DEV verify-hashes#*"
+    field: "body.brokenAt"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The report of `ops verify` (blueprint R15-37) has the PostgreSQL event
+      store part (`brokenAt`, `checked`, `unchecked`) only where that store
+      holds the events; EventSourcingDB checks its own chain. The personal
+      chains are reported on both.
+  - endpoint: "DEV verify-hashes#*"
+    field: "body.*checked"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      As above: `checked` and `unchecked` count the rows of the PostgreSQL
+      event store.
+
+  # ---- values a run makes: never equal between two runs, on any target ------
+  - endpoint: "GET _dev/events#*"
+    field: "*.payload.logo"
+    reason: >-
+      An upload field holds the id of the stored file (0012), minted when the
+      request arrives. The scenario checks its form with `field-is-id`.
+  - endpoint: "GET registry/list-sites*"
+    field: "*logo"
+    reason: >-
+      The file id of an upload field, model or custom (0012, blueprint R15-90),
+      minted when the request arrives.
+  - endpoint: "DEV advance-clock#*"
+    field: "body.now"
+    reason: >-
+      The test clock answers the time of the run plus the advance (blueprint
+      R15-84); `erased` is the checked part.
+  - endpoint: "GET _dev/personal/*"
+    field: "*time"
+    reason: >-
+      The time a personal value was written (blueprint R15-84).
+  - endpoint: "GET _dev/personal/*"
+    field: "*hash"
+    reason: >-
+      The hash and predecessor hash of a personal chain cover the write time
+      (blueprint R15-36); the scenario checks the chain with `verify-hashes`.
+  - endpoint: "GET .well-known/jwks.json#*"
+    field: "body.keys[*].x"
+    reason: >-
+      The runner makes a fresh key pair per run and hands its private half to
+      an app that issues its own tokens (0004 section 10), so the public key
+      differs between runs.
+  - endpoint: "GET .well-known/jwks.json#*"
+    field: "body.keys[*].kid"
+    reason: >-
+      The key id is the thumbprint of that fresh public key.
+  - endpoint: "POST auth/*"
+    field: "body.accessToken"
+    reason: >-
+      An access token the app issues carries the run's key id, iat, exp and
+      jti (blueprint R15-24); a scenario reads it through a capture.
+  - endpoint: "DEV logs#*"
+    field: "body"
+    reason: >-
+      The log text of a run holds its request ids and times; the scenario
+      checks it with `absent:` only.

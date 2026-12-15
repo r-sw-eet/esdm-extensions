@@ -62,14 +62,14 @@ prose it replaces.
 A `rule` / `condition` string MAY be a FEEL expression. Identifiers are field names. A predicate gives a
 boolean, a mapping gives a value. These places are compiled:
 
-| Place | Names in scope | Meaning |
-|---|---|---|
-| `admits[].when` (0001), always FEEL | the aggregate's `state` and `status`, not the data of the command | checked before the command, see 0001 |
-| `aggregate.invariants[].rule` | the aggregate's `state` and `status` | [below](#aggregate-invariants) |
-| `policy.constraints[].rule`, `event-handler.constraints[].rule` | the data of the handled event | [below](#constraints-of-a-policy-and-an-event-handler) |
-| the mapping annotation (0005), always FEEL | the data of the handled event | 0005 |
-| a process manager (0006) | process state, event data | 0006 |
-| a consistency boundary (0007) | keys, events | 0007 |
+| Place                                                           | Names in scope                                                    | Meaning                                                |
+|-----------------------------------------------------------------|-------------------------------------------------------------------|--------------------------------------------------------|
+| `admits[].when` (0001), always FEEL                             | the aggregate's `state` and `status`, not the data of the command | checked before the command, see 0001                   |
+| `aggregate.invariants[].rule`                                   | the aggregate's `state` and `status`                              | [below](#aggregate-invariants)                         |
+| `policy.constraints[].rule`, `event-handler.constraints[].rule` | the data of the handled event                                     | [below](#constraints-of-a-policy-and-an-event-handler) |
+| the mapping annotation (0005), always FEEL                      | the data of the handled event                                     | 0005                                                   |
+| a process manager (0006)                                        | process state, event data                                         | 0006                                                   |
+| a consistency boundary (0007)                                   | keys, events                                                      | 0007                                                   |
 
 `status` is in scope when the aggregate has a state machine, and its values are the names of the states.
 
@@ -391,12 +391,12 @@ What an expression gives where the sections above left it open (the instants, th
 
 ### Where this differs from DMN on purpose
 
-| Here                                                          | DMN                                                            |
-|---------------------------------------------------------------|----------------------------------------------------------------|
-| `sum([])` is 0, the total of nothing                          | null                                                           |
-| Durations may be in weeks (`P2W`), and not in months or years | days and times, or years and months; no weeks                  |
+| Here                                                                                        | DMN                                                            |
+|---------------------------------------------------------------------------------------------|----------------------------------------------------------------|
+| `sum([])` is 0, the total of nothing                                                        | null                                                           |
+| Durations may be in weeks (`P2W`), and not in months or years                               | days and times, or years and months; no weeks                  |
 | A date is a text (`2026-01-01`), so it compares with a text; date-times compare as instants | dates are types of their own; a date and a text do not compare |
-| Numbers are 64-bit floating point                             | decimal numbers                                                |
+| Numbers are 64-bit floating point                                                           | decimal numbers                                                |
 
 Beyond this table the subset is smaller than FEEL: what it does not know is refused before generation.
 
@@ -451,20 +451,20 @@ failure of a reaction (1002). It is never filled with a zero or an empty text.
 
 ### Codes
 
-| Code | Condition |
-|------|-----------|
+| Code | Condition                                                                                                                                                                                       |
+|------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | E1   | The string does not parse, uses FEEL outside the subset, calls a function with the wrong number of arguments, divides by a literal zero, or has a literal date or duration that does not exist. |
-| E2   | A name does not exist in the scope of this place. |
-| E3   | The types do not fit, see above. |
-| E4   | A predicate gives something other than a boolean. |
-| E5   | `options.rules.lang` or the annotation `esdm-extensions.io/lang` has a value other than `feel`. |
-| E6   | A process manager or a boundary has the prefix `feel: ` on some of its strings only. |
-| E7   | A guard or an invariant of an aggregate reads a state field that no event carries and that has no `default`. |
-| E8   | `allowed-while-broken` is empty, or names something that is no FEEL invariant that can be broken before this command. |
-| W1   | A rule of an aggregate, a policy or an event handler is prose, so it is not compiled. One warning per rule. An invariant that a rejection names does not warn. |
-| W2   | A rule is FEEL at a place that is not compiled, or a document has a kind no generator knows. |
-| W3   | An annotation `esdm-extensions.io/...` is unknown or stands on a kind of document where it means nothing. |
-| W4   | An invariant of an aggregate reads `today()` or `now()`. |
+| E2   | A name does not exist in the scope of this place.                                                                                                                                               |
+| E3   | The types do not fit, see above.                                                                                                                                                                |
+| E4   | A predicate gives something other than a boolean.                                                                                                                                               |
+| E5   | `options.rules.lang` or the annotation `esdm-extensions.io/lang` has a value other than `feel`.                                                                                                 |
+| E6   | A process manager or a boundary has the prefix `feel: ` on some of its strings only.                                                                                                            |
+| E7   | A guard or an invariant of an aggregate reads a state field that no event carries and that has no `default`.                                                                                    |
+| E8   | `allowed-while-broken` is empty, or names something that is no FEEL invariant that can be broken before this command.                                                                           |
+| W1   | A rule of an aggregate, a policy or an event handler is prose, so it is not compiled. One warning per rule. An invariant that a rejection names does not warn.                                  |
+| W2   | A rule is FEEL at a place that is not compiled, or a document has a kind no generator knows.                                                                                                    |
+| W3   | An annotation `esdm-extensions.io/...` is unknown or stands on a kind of document where it means nothing.                                                                                       |
+| W4   | An invariant of an aggregate reads `today()` or `now()`.                                                                                                                                        |
 
 E1 to E4 are used for the places of this document and for `admits[].when`. The other proposals give the
 same errors their own codes where they say so. Every message has one form in all generators, one line
@@ -480,6 +480,169 @@ the part of the document. The wording of the text is free, the names in it are n
 all its checks before it stops, so one run shows every finding. `--strict` (in the config `lint.strict`)
 turns every warning into an error. References that belong to core ESDM, such as a command that
 publishes an event of another aggregate, have the code `core`.
+
+## Amendment (2026-12-13): flags
+
+One new value source `flags` for 0002 expressions, and one annotation `esdm-extensions.io/when`
+that gates a reaction or a door. No schema change. The example is
+[`examples/0002-flags/model/`](../examples/0002-flags/model/).
+
+The core already names the seat: an `event-handler`'s `constraints` are "Rules under which the
+handler runs (e.g., time windows, feature flags, environment conditions)", in prose. No generator
+reads them, so a flagged reaction either always runs or never.
+
+This amendment needs no new grammar. A flag is one more name a 0002 expression can read, beside
+`event`, `command`, `state` and `data`:
+
+1. **Flags are declared** on the domain document: `esdm-extensions.io/flags: newPricing, betaCohort`.
+2. **`esdm-extensions.io/when`** holds one boolean 0002 expression. It may sit on a reaction
+   (`event-handler`, `policy`, `process-manager`) or on a door (`command`, `query`).
+3. **Values come from the runtime**, never from the model: env vars read at start, or a polled
+   `FLAGS_URL` whose values may flip while the app runs. A missing value is `false`.
+4. **A false reaction gate skips the reaction** with one log line. The skip is final.
+5. **A false door gate answers `501`** before validation, guards or actors run.
+6. **No percentages, cohorts or per-user flags.** A flag is on or off for the whole app.
+
+```yaml
+kind: domain
+name: shop
+metadata:
+  annotations:
+    esdm-extensions.io/flags: newPricing
+---
+kind: policy
+name: charge-with-new-pricing
+metadata:
+  annotations:
+    esdm-extensions.io/when: flags.newPricing = true and event.total > 0
+```
+
+With the flag on, the policy charges. With it off, the order is stored, no charge command is
+sent, and one log line records the skip.
+
+### 1. Declaring flags
+
+On the domain document, a comma list of names:
+
+```yaml
+metadata:
+  annotations:
+    esdm-extensions.io/flags: newPricing, betaCohort
+```
+
+A flag name is a FEEL name: a lower-case letter, then letters and digits (`newPricing`). A hyphen
+is not allowed, because FEEL reads `-` as minus. Flags are global to the domain.
+
+### 2. The value source `flags`
+
+`flags.<name>` is a boolean in every expression of a `when`. It reads the value the app holds at
+the moment the gate is checked.
+
+| Shape           | Generator config | Rule                                                                                                                                                                     |
+|-----------------|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `env` (default) | `flags: env`     | one variable per flag: `FLAGS_` plus the name in upper snake case (`newPricing` is `FLAGS_NEW_PRICING`), `true` or `false`; read once at start, a change needs a restart |
+| `url`           | `flags: url`     | `FLAGS_URL` answers `{ "newPricing": true }`; the app fetches it at most every 10 seconds and the values may flip while it runs; a failed fetch keeps the last values    |
+
+A missing value is `false`. The model never holds values (E3). With `url`, until the first fetch
+succeeds a gated door answers `503` with the error code `STARTING`: the values are not known yet, so
+the gate neither passes nor refuses.
+
+### 3. Reaction gates
+
+On an `event-handler`, a `policy` or a `process-manager`, the expression reads `flags` and, where
+the document gives it, `event` (handlers, policies) or `state` (process managers). A process
+manager's `when` and its own 0006 `condition` must both hold.
+
+A false gate skips the reaction for that event: no command, no side effect, one log line
+(`flag-skip`, the document, the event id, the flag values seen). The event is stored already and
+does not change. **The skip is final.** The runtime contract (1002) does not replay events into
+reactions, so a later flip of the flag does not run the skipped reaction.
+
+### 4. Door gates
+
+On a `command` or a `query`, the same annotation gates the door:
+
+- A command's expression may read `flags` and `data` (the request body, before validation). A
+  query's expression reads `flags` only.
+- A false gate answers `501 Not Implemented` with the 1003 error shape, naming the door and the
+  expression. Not `403`: the caller is not forbidden, the feature is not there yet.
+- The gate runs first, before validation, guards and actors. Nothing is read or written. On an
+  upload door (0012) the multipart body is read after the gate and the token check; only a `when`
+  that reads `data` makes the body be read before the gate.
+
+**A command sent by a policy** meets the same gate where the command enters its handler, not only
+at the HTTP door. A false gate there is a skip, like a reaction gate (section 3): one
+`flag-skip` log line, no event, no failure and no halt. A flag that is off is not an error of
+the policy.
+
+### 5. Conformance
+
+The C4 scenario [`feature-flags.yaml`](../conformance/scenarios/feature-flags.yaml) runs the app
+with `flags: url` and changes the values through the runner's flag endpoint between steps:
+
+- flag on: a placed order is charged; flag off: the next order is stored and not charged,
+- a gated command with the flag off answers `501` and writes nothing,
+- the flag flips on while the app runs, and the same command now lands,
+- an order skipped while the flag was off stays uncharged after the flip.
+
+### Validation of flags
+
+Errors (codes `0002-flags-E<n>`):
+
+| Code | Rule                                                                                     |
+|------|------------------------------------------------------------------------------------------|
+| E1   | `when` names an undeclared flag, or a name other than `flags`, `event`, `state`, `data`. |
+| E2   | `when` is not one boolean 0002 expression.                                               |
+| E3   | The flags annotation holds a value (`=`), not a name list.                               |
+| E4   | `when` on a document that has no door and no reaction (an event, a read model).          |
+| E5   | `when` on a query reads `data`: a query has no body.                                     |
+| E6   | A flag name is not a FEEL name (a hyphen, a leading digit, an upper-case first letter).  |
+
+Warnings (codes `0002-flags-W<n>`):
+
+| Code | Rule                                                                                         |
+|------|----------------------------------------------------------------------------------------------|
+| W1   | A declared flag that no `when` reads: a dead switch.                                         |
+| W2   | A command gate reads `data`: a door that depends on the request's shape, a choice by intent. |
+
+### Compiled form of flags
+
+```
+// before a reaction runs, and where a command enters its handler from a policy
+if (when and not feel(when, { flags: currentFlags(), event, state })):
+    log("flag-skip", document, event.id, currentFlags())
+    return
+
+// at a gated HTTP door, before anything else
+if (when and not feel(when, { flags: currentFlags(), data: request.body })):
+    return 501 { error: "NOT_IMPLEMENTED", door: name, needs: when }
+```
+
+### How flags compose
+
+- **0005.** A mapping runs when its reaction runs; the flag gates the whole reaction.
+- **0006.** A process manager's `when` and its `condition` must both hold.
+- **0010.** An outbound call is gated with its reaction.
+- **0004.** A door gate runs before the actor check: a dark feature stays dark to the right actor.
+- **1003.** The `501` answer uses the 1003 error shape; the catalog lists the gate beside the actors.
+- **1004.** A gated operation stays in the OpenAPI document, with its `501` answer listed.
+
+### Backwards compatibility of flags
+
+A model without the annotations reacts as today. The change to 0002 is additive: one new name in
+the binder.
+
+### Out of scope for flags
+
+- **Percentage rollouts, cohorts, per-user flags.** A flags service can stand behind `FLAGS_URL`.
+- **Flag history.** The log line is the record; the event store stays clean.
+
+### Prior art for flags
+
+- **Unleash, Flipt, LaunchDarkly:** flags services with cohorts and percentages; this amendment is
+  the model-side condition they can feed through `FLAGS_URL`.
+- **Martin Fowler, FeatureToggle:** switches that hide a feature and switches that change
+  behaviour; here both are one `when`.
 
 ## Validation — two layers, both before codegen
 
@@ -586,6 +749,11 @@ Implemented in all seven generators (see the repository [README](../README.md)),
 There is one parser, one checker and one compiler for all places, and the expressions become code of the
 target language, not a rule engine. The shared vectors `feel`, `feel-product` and `model-gates` hold the
 cases; the scenario `courses` runs invariants and constraints against a real app.
+
+The flags amendment of 2026-12-13 is implemented in esdm-2-nimbus 0.4.0 (blueprint 0.4, rule R15-51 and
+the `FLAG_OFF` and `STARTING` answers), on both event stores, with all codes; the other generators stay at
+blueprint 0.3 for now. The scenario [`feature-flags.yaml`](../conformance/scenarios/feature-flags.yaml)
+runs it against a real app.
 
 ## Prior art
 

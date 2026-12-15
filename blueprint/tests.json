@@ -1,6 +1,6 @@
 {
   "format": "esdm-extensions.io/blueprint-tests/v1",
-  "blueprint": "0.3.1",
+  "blueprint": "0.4.0",
   "fixtures": {
     "BASE": "the loan-watch instance (`pm_loan_watch`, model `examples/library`) `{_id: \"l1\", state: {id: \"l1\"}, position: 1, retired: false, retiredAt: null, timers: {}, nextDue: null, outbox: [], halted: null}`; \"BASE with x\" replaces or adds the named fields",
     "HALT": "`{error: \"x\", command: null, event: {id: \"1\", type: \"library.loan.loan-renewed\"}, attempts: 3, since: \"2026-01-01T00:00:00.000Z\"}`",
@@ -5026,6 +5026,21 @@
       "oldFails": "each generator hashed other fields, so none could verify the store of another"
     },
     {
+      "id": "V.hash-chain-v2",
+      "ref": "R15-36",
+      "proposal": "0003",
+      "level": "vector",
+      "tier": "core",
+      "stores": [
+        "postgresql"
+      ],
+      "given": "`vectors/hash-chain-v2.json`, read from this folder or a byte-equal copy",
+      "when": "the events of all cases are stored in the order of the file into an empty eventstore of a real PostgreSQL that writes formula version 2, with their ids and times, through the SQL of the store that computes the hash; then `ops verify` runs",
+      "then": "`predecessor_hash`, the hashed envelope and `hash` of every row equal `expect`; `ops verify` prints `{intact: true, brokenAt: null, checked: 12, unchecked: 0}`; a file, case or field the test does not know fails it",
+      "oldFails": "the hash of version 1 left out the caller and the metadata, and the two targets stored different envelopes",
+      "since": "0.4.0"
+    },
+    {
       "id": "R7-1.event-has-the-lifecycle-of-its-command",
       "ref": "R7-1",
       "proposal": "1001",
@@ -8058,6 +8073,2018 @@
       "when": "an event is appended",
       "then": "it ends as transient after STALL_MS, at most 3 seconds later",
       "oldFails": "each heartbeat began the time anew, and the request stayed open for ever"
+    },
+    {
+      "id": "R15-1.order-of-refusals",
+      "ref": "R15-1",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml` with a flag-gated, actor-gated command that has an access rule",
+      "when": "one request that is too large in a second run, then one that breaks the flag, the token, the actor list, the field check and the access rule at once, then the same without each failing check in turn",
+      "then": "a request that breaks every check answers only the first one of R15-1, and nothing is stored",
+      "oldFails": "the checks ran in the order of the framework, and a field check answered before the token check, so a caller without a token learned the field rules",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-2.token-only-from-header",
+      "ref": "R15-2",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`",
+      "when": "a gated command with a valid token in `?access_token=`, in a cookie, and in `Authorization: Basic`",
+      "then": "a token in `?access_token=` or a cookie is a missing token",
+      "oldFails": "a token was read from the query string, which ends up in logs and proxies",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-3.same-401-body",
+      "ref": "R15-3",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`",
+      "when": "a gated command with an expired token, a token with a wrong signature, one with a wrong `aud` and one with a wrong `alg`",
+      "then": "expired, wrong signature, wrong `aud` and wrong `alg` give byte-equal bodies",
+      "oldFails": "the body named the reason, which helps an attacker tune a forged token",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-4.private-cache",
+      "ref": "R15-4",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) with a gated query",
+      "when": "the gated query and `POST /auth/sign-in` are called",
+      "then": "a gated query and `/auth/sign-in` carry `Cache-Control: private, no-store`",
+      "oldFails": "a shared cache could keep one caller's rows or tokens for the next caller",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-5.auth-config-exits-78",
+      "ref": "R15-5",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app generated with `auth.yaml`",
+      "when": "the app starts with `key` and `issuer` both set, with no `audience`, and with a key file that cannot be read",
+      "then": "two of `key`/`issuer`/`issue`, or no `audience`, exit 78",
+      "oldFails": "a half-configured check started and let callers through",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-6.algorithm-rules",
+      "ref": "R15-6",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the token check of `key` and `issuer` mode",
+      "when": "tokens with `alg` `none`, `HS256` against an issuer, and `RS256` against an Ed25519 key",
+      "then": "`none`, `HS256` with an issuer, `RS256` with an Ed25519 key are refused",
+      "oldFails": "`alg: none` or a key confusion let a forged token pass",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-7.clock-skew",
+      "ref": "R15-7",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the token check with a fixed clock",
+      "when": "tokens whose `exp` lies 59 s and 61 s in the past, and one without `exp`",
+      "then": "`exp` 59 s ago passes, 61 s ago fails; no `exp` fails",
+      "oldFails": "a token without `exp` was valid for ever",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-8.claim-mapping",
+      "ref": "R15-8",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the claim mapping of `auth.yaml` with dotted paths (`realm_access.roles`); the cases of the input table",
+      "when": "the mapping reads a roles claim that is a string, a list, a number and an object, with one role that names no actor",
+      "then": "dotted paths, string vs list roles, unknown roles ignored",
+      "oldFails": "a nested claim was not found and every caller had no actor",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-9.reaction-carries-caller",
+      "ref": "R15-9",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml` with a policy",
+      "when": "a caller with a token runs the command whose event triggers the policy",
+      "then": "a policy's event carries `caller.system` and the trigger's subject",
+      "oldFails": "the reaction's events did not say who caused them",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-10.key-rotation",
+      "ref": "R15-10",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the app in `issuer` mode against an issuer container",
+      "when": "the issuer starts signing with a new `kid` and a token with it is sent",
+      "then": "a new `kid` from the issuer container passes without a restart",
+      "oldFails": "a new key needed a restart, and every token failed until then",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-11.not-ready-without-keys",
+      "ref": "R15-11",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the app in `issuer` mode, the issuer down",
+      "when": "the app starts",
+      "then": "issuer down at boot: `/health/ready` 503 STARTING",
+      "oldFails": "the app reported ready and refused every token",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-12.caller-metadata",
+      "ref": "R15-12",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`",
+      "when": "a gated command runs with a normal token, then with an acting token",
+      "then": "the event of a gated door holds subject and tenant; acting adds realSubject",
+      "oldFails": "nobody could tell from an event who wrote it",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-13.caller-in-feel",
+      "ref": "R15-13",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the FEEL compiler; the cases of the input table",
+      "when": "rules read `caller.tenant`, `caller.subject` and `\"x\" in caller.actors`",
+      "then": "`caller.tenant` and `\"x\" in caller.actors` evaluate in rules",
+      "oldFails": "`caller` was an unknown name",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-14.access-rule",
+      "ref": "R15-14",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml` with an access rule `state.companyId = caller.tenant`",
+      "when": "a command on an own record, on a record of another tenant, and with a rule that raises a FEEL error",
+      "then": "own tenant 200, other tenant 403 ACCESS_DENIED, a FEEL error 500",
+      "oldFails": "any caller with the actor could change any tenant's record",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-15.row-rule-counts",
+      "ref": "R15-15",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`, rows of two tenants",
+      "when": "a row-ruled list with paging and facets as tenant A",
+      "then": "total and facet counts of a row-ruled query count only the caller's rows",
+      "oldFails": "totals and facets counted all rows and leaked the size of other tenants",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-15.anonymous-caller-fails-closed",
+      "ref": "R15-15",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`, a public row-ruled query, rows with and without an owner",
+      "when": "the query is called without a token",
+      "then": "an anonymous caller of a row-ruled public query gets no row, also none with a null owner",
+      "oldFails": "`row.owner = caller.tenant` was true for null = null and showed ownerless rows",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-16.role-needs-tenant",
+      "ref": "R15-16",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`, a custom role granted in tenant A",
+      "when": "callers of tenant B and without a tenant hold the role's name",
+      "then": "a grant of tenant A does not open the door for tenant B or for no tenant",
+      "oldFails": "a role name opened the door in every tenant",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-17.role-above-grantor",
+      "ref": "R15-17",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`",
+      "when": "an admin defines a role with a door the admin cannot pass, and one with a door marked `grantable: false`",
+      "then": "a role with a door the grantor cannot pass, or a `grantable: false` door, is 403",
+      "oldFails": "a grantor could hand out more than they hold",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-18.role-change-visible",
+      "ref": "R15-18",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`, a caller with a custom role",
+      "when": "`revoke-role` answers and the caller calls the door at once",
+      "then": "after `revoke-role` answers, the next request is 403",
+      "oldFails": "the revoke was visible only after the read model caught up",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-19.acting-session",
+      "ref": "R15-19",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml` with a test clock",
+      "when": "an acting token without a session, with an open one, after `end-acting`, and 8 hours after the start",
+      "then": "without a session 401, with one 200, after `end-acting` 401, after 8 h 401",
+      "oldFails": "an acting token passed without an open session",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-20.acting-refused",
+      "ref": "R15-20",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`",
+      "when": "an acting token on a door marked `acting-as: refuse` and on a command of the `access` context",
+      "then": "`acting-as: refuse` and the access commands answer 403 ACTING_AS_REFUSED",
+      "oldFails": "a person acting for another could change roles in that user's name",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-21.password-length",
+      "ref": "R15-21",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the password check of own sign-in",
+      "when": "passwords of 9, 10, 128 and 129 code points, and one that is longer than 128 only before NFC",
+      "then": "9 and 129 code points refused, 10 and 128 accepted, NFC applied first",
+      "oldFails": "length was counted in UTF-16 units or bytes",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-22.unknown-name-same",
+      "ref": "R15-22",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "a sign-in with an unknown name and one with a wrong password",
+      "then": "unknown name and wrong password: same body, both verify a hash",
+      "oldFails": "an unknown name answered faster, so names could be found by timing",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-23.slow-down",
+      "ref": "R15-23",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "six wrong passwords for one name in the window, then the right one after the wait",
+      "then": "the 6th failure is 429 with `Retry-After`; a success clears the name",
+      "oldFails": "passwords could be guessed without a limit",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-24.access-token-claims",
+      "ref": "R15-24",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the issuer of own tokens with a fixed clock",
+      "when": "a token is issued for an account",
+      "then": "the issued token holds exactly the claims of R15-24 and verifies with the served key",
+      "oldFails": "a token missed `iss` or `jti`, so another app's token could pass",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-25.refresh-reuse",
+      "ref": "R15-25",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "a refresh token is used, then the old one is used again",
+      "then": "a reused refresh token ends its family",
+      "oldFails": "a stolen refresh token stayed usable beside the owner's",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-26.single-use-tokens",
+      "ref": "R15-26",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) with a test clock",
+      "when": "a reset token is used twice, and another one 31 minutes after it was made",
+      "then": "a reset token works once and not after 30 min",
+      "oldFails": "a reset link worked again and again",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-27.password-change-ends-sessions",
+      "ref": "R15-27",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in), one account signed in on two sessions",
+      "when": "`change-password` runs on one of them",
+      "then": "other sessions end, the calling one stays",
+      "oldFails": "a changed password left a thief's session alive",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-28.no-secrets-anywhere",
+      "ref": "R15-28",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "a register, sign-in, refresh, reset and password change run; then events, logs, read models, error bodies and `/_dev/*` are searched",
+      "then": "no password, token or hash in events, logs, rows, errors or `/_dev`",
+      "oldFails": "a password sat in an event payload or a debug log",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-29.split-by-class",
+      "ref": "R15-29",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app",
+      "when": "a command with a personal and a secret field runs",
+      "then": "the event store holds references; the chain and the secrets hold the values",
+      "oldFails": "personal data sat in the event store, which cannot erase it",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-30.write-order",
+      "ref": "R15-30",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app",
+      "when": "on PostgreSQL a failure is forced in the insert of one table; on EventSourcingDB the precondition is lost",
+      "then": "PG: a failure in any table stores nothing; ESDB: a lost precondition leaves no rows",
+      "oldFails": "a failed write left personal rows without an event",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-31.relay-after-crash",
+      "ref": "R15-31",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb"
+      ],
+      "given": "the `0003-data-classes` example app on EventSourcingDB",
+      "when": "the process is killed between the PostgreSQL write and the EventSourcingDB write, and starts again",
+      "then": "a crash between the PG write and the ESDB write ends with the event stored once",
+      "oldFails": "the event was lost or written twice",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-32.join-newest",
+      "ref": "R15-32",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app",
+      "when": "a customer's e-mail is changed, and another customer is forgotten",
+      "then": "a changed e-mail answers the new value; an erased chain answers null",
+      "oldFails": "the first value of the chain was joined, or an erased value came back",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-33.forget-and-restore",
+      "ref": "R15-33",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app",
+      "when": "`forget` runs, then a backup from before the forget is restored and the app starts",
+      "then": "forget erases; a restored backup is erased again at boot before ready",
+      "oldFails": "a restored backup brought erased data back",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-34.secret-kinds",
+      "ref": "R15-34",
+      "proposal": "0003",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the secrets seam",
+      "when": "a `hash` secret is stored and verified; an `encrypt` secret is stored twice and read back; the app starts without `SECRETS_KEY`",
+      "then": "hash verifies, encrypt round-trips with a fresh nonce; no `SECRETS_KEY` exits 78",
+      "oldFails": "an encrypted secret reused a nonce, or a missing key was found only at the first write",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-35.no-delete-on-eventstore",
+      "ref": "R15-35",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "postgresql"
+      ],
+      "given": "the PostgreSQL store with its owner and app roles",
+      "when": "the app role runs DELETE, UPDATE and TRUNCATE on `eventstore` and GRANT to itself",
+      "then": "the app role cannot DELETE from `eventstore`",
+      "oldFails": "the app ran as a superuser and could rewrite history",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-36.v2-rows",
+      "ref": "R15-36",
+      "proposal": "0003",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rows of the shared vector `hash-chain-v2.json` (formula version 2)",
+      "when": "each row is hashed with the v2 formula, the v1 rows with v1, and one row with a changed caller, correlation and causation",
+      "then": "rows of the vector file `hash-chain-v2.json` hash to the v2 values; v1 rows still verify; a changed caller, correlation or causation breaks the hash",
+      "oldFails": "the caller and the metadata were not covered by the hash",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-37.verify-both-tables",
+      "ref": "R15-37",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with two data subjects",
+      "when": "one row of one subject's chain in `personal_events` is changed and `ops verify` runs",
+      "then": "`ops verify` names a broken personal chain without failing the others",
+      "oldFails": "`ops verify` did not look at personal chains",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-38.official-client-accepts",
+      "ref": "R15-38",
+      "proposal": "0003",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the v2 vector rows",
+      "when": "the hash check of the official EventSourcingDB client reads each row",
+      "then": "the official client's check accepts every v2 vector row",
+      "oldFails": "the v2 rows were not in the shape the store's own client checks",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-39.issue-order",
+      "ref": "R15-39",
+      "proposal": "0017",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the input check; the cases of the input table",
+      "when": "a command whose model fields and custom fields both fail",
+      "then": "the issues of 0017 §2 come in schema order with rule and limit",
+      "oldFails": "only the first issue was answered, so a form needed one round trip per field",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-40.index-fed-from-chains",
+      "ref": "R15-40",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with custom fields",
+      "when": "custom field values are set and changed",
+      "then": "the index rows equal the newest chain values",
+      "oldFails": "the index was fed from the event store and kept old values",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-41.erase-everywhere",
+      "ref": "R15-41",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with custom fields",
+      "when": "a custom field value is erased",
+      "then": "after an erasure no filter, sort, search or answer finds the value",
+      "oldFails": "the search words or the index row kept the erased value",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-42.rebuild-keeps-erasure",
+      "ref": "R15-42",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with custom fields",
+      "when": "a value is erased, then `ops rebuild-index` runs; then it runs with a name that is no read model",
+      "then": "a rebuild after an erasure does not bring the value back",
+      "oldFails": "a rebuild from the event store brought the erased value back",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-43.retention",
+      "ref": "R15-43",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with custom field definitions with `days` and `until`, a test clock",
+      "when": "a value is erased by hand, one ages past its days, and an end event arrives",
+      "then": "by hand, by time (test clock) and by end event each erase and record the reason",
+      "oldFails": "retention was not enforced",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-44.select-order",
+      "ref": "R15-44",
+      "proposal": "0017",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0017-field-types` example app",
+      "when": "rows sort by a select field ascending and descending, some without a value",
+      "then": "sort by a select follows option order; missing values last both ways",
+      "oldFails": "a select sorted by its text",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-45.pattern-guard",
+      "ref": "R15-45",
+      "proposal": "0017",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the pattern check",
+      "when": "the pattern `(a+)+$` and a linear pattern are defined",
+      "then": "`(a+)+$` is refused; a linear pattern runs under the limit",
+      "oldFails": "a pattern with catastrophic backtracking hung the process",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-46.normalised-values",
+      "ref": "R15-46",
+      "proposal": "0017",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the field types `phone`, `email` and `datetime`; the cases of the input table",
+      "when": "each value is checked and stored",
+      "then": "phone, e-mail and datetime normalisation of 0017",
+      "oldFails": "the same value was stored in several spellings and did not match itself",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-47.upload-size",
+      "ref": "R15-47",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0012-uploads` example app with a local file store",
+      "when": "an upload one byte above its limit",
+      "then": "413 at the limit with no file stored",
+      "oldFails": "the whole file was read into memory before the limit was checked",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-48.upload-kind",
+      "ref": "R15-48",
+      "proposal": "0012",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the kind detection; the signatures of 0012 section 2",
+      "when": "each signature, and an `.exe` renamed to `.png`",
+      "then": "the signatures of 0012 §2 detect each kind; a renamed `.exe` is 415",
+      "oldFails": "the file name decided the kind",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-49.pending-files",
+      "ref": "R15-49",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0012-uploads` example app with a local file store",
+      "when": "a command with a file is refused, and a pending file is left by a crash; the app starts",
+      "then": "a refused command leaves no file; a pending file from a crash is swept at boot",
+      "oldFails": "refused uploads filled the disk",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-50.file-read-access",
+      "ref": "R15-50",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0012-uploads` example app with a local file store, files of two tenants and one public file",
+      "when": "tenant B reads A's file, and anyone reads the public file without a token",
+      "then": "another tenant's file is 403; a public file answers without a token",
+      "oldFails": "a file id was enough to read any file",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-51.flag-poll",
+      "ref": "R15-51",
+      "proposal": "0002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0002-flags` example app with `flags: url`",
+      "when": "the flag flips at the source, then the source fails",
+      "then": "a flipped flag takes effect within one poll; a failed poll keeps values and marks degraded",
+      "oldFails": "a flag needed a restart, or a failed fetch turned every flag off",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-52.openapi-same-bytes",
+      "ref": "R15-52",
+      "proposal": "1004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app generated from the `0008-query-parameters` example",
+      "when": "`GET /openapi.json` is read",
+      "then": "the served document equals the generated file",
+      "oldFails": "no client could be generated from the app",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-53.openapi-answers",
+      "ref": "R15-53",
+      "proposal": "1004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the client contract of an app with `auth.yaml`, uploads and flags",
+      "when": "the answers of each operation are listed",
+      "then": "each operation lists exactly its answers of section A",
+      "oldFails": "the contract listed answers that never come and missed ones that do",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-54.lint-codes",
+      "ref": "R15-54",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the generator's lints",
+      "when": "a model breaks each lint error of 0003, 0004, 0011, 0012 and 0017",
+      "then": "each lint error of the five proposals is raised with its prefixed code",
+      "oldFails": "a broken model was generated",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-55.modules-json",
+      "ref": "R15-55",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app generated by a 0.4 generator",
+      "when": "`modules.json` is read",
+      "then": "`modules.json` names 0.4.0 and the new modules",
+      "oldFails": "the new modules were not listed",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-56.named-types",
+      "ref": "R15-56",
+      "proposal": "0017",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0017-field-types` example app",
+      "when": "a model type and a tenant type of the same name refuse the same values; the tenant type is used by another tenant and by a model field",
+      "then": "a model type and the same tenant type refuse the same values with the same issue, `type` and `message`; a tenant type is unusable for another tenant and for model fields",
+      "oldFails": "a tenant type leaked into other tenants",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-56.custom-field-definitions",
+      "ref": "R15-56",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0017-field-types` example app",
+      "when": "a tenant defines 51 custom fields, a name twice, and sets values",
+      "then": "the 51st is 409 LIMIT_REACHED, the second name is refused, and values are checked like a model field",
+      "oldFails": "custom fields had no limit and no check",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-56.tenant-named-types",
+      "ref": "R15-56",
+      "proposal": "0017",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0017-field-types` example app",
+      "when": "a tenant defines a type with a model type's name, 51 types, removes a type in use, and uses a field of one",
+      "then": "the name is 409 NAME_TAKEN, the 51st type is refused, removal is 409 TYPE_IN_USE, the field checks the type's rules",
+      "oldFails": "tenant types had no limit and could shadow model types",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-57.inbound-route-caller",
+      "ref": "R15-57",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0010-external-systems` stack with an actor on the inbound route",
+      "when": "a signed webhook is posted",
+      "then": "an inbound route's command passes its actor list as the wiring's actor, and its event carries `caller.system` with the route name",
+      "oldFails": "an inbound route could not reach a gated command",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-58.custom-param-messages",
+      "ref": "R15-58",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with custom fields",
+      "when": "a query is called with each refused `cf.*` parameter of the table of R15-58",
+      "then": "each refused custom field parameter answers its fixed message",
+      "oldFails": "the messages differed by target",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-59.boundary-over-personal-field",
+      "ref": "R15-59",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with a boundary of one customer per e-mail over a personal field",
+      "when": "a second register with the same e-mail",
+      "then": "a second register with the same e-mail is refused (INVARIANT_VIOLATION); `personal_lookup` holds hashes, never the value",
+      "oldFails": "the boundary read the reference and never matched, so the e-mail was taken twice",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-59.boundary-over-personal-field-race",
+      "ref": "R15-59",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with the same boundary",
+      "when": "six registers with the same e-mail at once",
+      "then": "six registers with the same e-mail at once store one customer",
+      "oldFails": "two parallel registers both won",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-59.lookup-needs-key",
+      "ref": "R15-59",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app whose model has a boundary over a personal field",
+      "when": "it starts without `SECRETS_KEY`",
+      "then": "a model with a boundary over a personal field exits 78 without `SECRETS_KEY`",
+      "oldFails": "the lookup hash had no key and could be reversed by a dictionary",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-60.forget-frees-the-value",
+      "ref": "R15-60",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with the boundary over the e-mail",
+      "when": "the customer is forgotten, then the same e-mail registers again",
+      "then": "after forget no lookup row is left and the same e-mail registers again",
+      "oldFails": "a forgotten e-mail stayed taken",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-61.policy-gets-references",
+      "ref": "R15-61",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with a policy that maps a personal field",
+      "when": "the triggering command runs",
+      "then": "a policy's command carries `{\"$personal\": id}` for a personal field; the value is read by the reference, a secret through the seam",
+      "oldFails": "a policy copied the personal value into another event",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-62.password-in-secrets-only",
+      "ref": "R15-62",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "`sign_in_accounts` is read; sign-in, a password change, and a sign-in after the `secrets` row is removed",
+      "then": "`sign_in_accounts` has no hash column; sign-in, a password change and a removed row follow the `secrets` row only",
+      "oldFails": "a second copy of the hash survived a forget",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-63.insecure-issuer-tests-only",
+      "ref": "R15-63",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app in `issuer` mode with a plain HTTP issuer",
+      "when": "it starts with `AUTH_ISSUER_INSECURE=true` without and with `DEV_CONSOLE=true`",
+      "then": "`AUTH_ISSUER_INSECURE=true` without `DEV_CONSOLE=true` exits 78; with it the app is ready",
+      "oldFails": "a test switch could turn off TLS in production",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-64.dataschema-parity",
+      "ref": "R15-64",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "both targets",
+      "when": "an event with a CloudEvents `dataschema` is stored and read back",
+      "then": "an event with a `dataschema` is stored and read back without it on both targets",
+      "oldFails": "the targets stored different envelopes, so the hashes differed",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-65.file-column-mark",
+      "ref": "R15-65",
+      "proposal": "0012",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the file read check and the lint",
+      "when": "a marked column that was renamed is asked; an unmarked column fed from an upload field is linted",
+      "then": "the file check reads the marked columns, a renamed marked column included; an unmarked column fed from an upload field is 0012-E7",
+      "oldFails": "the check guessed file columns by name",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-66.create-file-subject",
+      "ref": "R15-66",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0012-uploads` example app with a local file store with a personal upload on a create",
+      "when": "the create is sent without an id, then the record is forgotten",
+      "then": "a personal file of a create without an id lies under the minted record id, and forget of the record deletes it",
+      "oldFails": "the file lay under no record and survived the forget",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-67.retention-per-tenant",
+      "ref": "R15-67",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with a test clock; tenant A keeps a field 7 days, tenant B 365",
+      "when": "8 days pass and the sweep runs",
+      "then": "tenant A with 7 days and tenant B with 365 days on the same field: the sweep after 8 days erases A's value only",
+      "oldFails": "the shortest retention of any tenant applied to all",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.crafted-field-name-refused-at-load",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a model with the field name of a proven code injection",
+      "when": "generate runs",
+      "then": "the field name of the proven injection is refused at load, with file and path",
+      "oldFails": "the name was written into generated code",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.crafted-names-refused",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "models with crafted kind, state, field and named type names, `__proto__` and a 65-character name",
+      "when": "generate runs",
+      "then": "crafted kind, state, field and named type names are refused in every position, `__proto__` and 65 characters included",
+      "oldFails": "a crafted name reached generated code or `Object.prototype`",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.gate-runs-with-skip-lint",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a model with a crafted name",
+      "when": "generate runs with `--skip-lint`",
+      "then": "with `--skip-lint` the generator still refuses a crafted name and writes nothing",
+      "oldFails": "`--skip-lint` skipped the name gate",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.write-stays-in-the-output-folder",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the file writer of the generator",
+      "when": "it is asked to write an absolute path, a path with `..`, one with `\\\\` and one with NUL",
+      "then": "the file writer refuses an absolute path, `..`, `\\` and NUL, and writes nothing",
+      "oldFails": "a generated path could leave the output folder",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.quote-escapes-line-ends",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the quote helper of generated string literals",
+      "when": "strings with newline, CR, control characters, U+2028 and U+2029 are quoted",
+      "then": "the string quote escapes line ends, control characters, U+2028 and U+2029",
+      "oldFails": "a line end in a name broke out of the literal",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.examples-pass-the-gate",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "every example model of the generator and of this repository",
+      "when": "each is loaded",
+      "then": "every example model passes the name gate",
+      "oldFails": "the gate refused a real model",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.wiring-names-refused",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "0010 wiring files with crafted names, methods, paths, headers and env names",
+      "when": "generate runs",
+      "then": "crafted names, methods, paths, headers and env names of a wiring file are refused at load",
+      "oldFails": "a crafted wiring value reached generated code",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.capability-names-refused",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a model with a crafted capability of an external system",
+      "when": "generate runs",
+      "then": "a crafted capability of an external system in the model is refused at load",
+      "oldFails": "the capability name reached generated code",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.auth-names-refused",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an `auth.yaml` with crafted `${NAME}` references and claim paths",
+      "when": "generate runs",
+      "then": "crafted env references and claim paths of `auth.yaml` are refused at load",
+      "oldFails": "a crafted claim path reached generated code",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.wiring-comment-break-out",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a wiring call path that holds `*/`",
+      "when": "generate runs",
+      "then": "a call path holding `*/` no longer breaks out of the emitted doc comment",
+      "oldFails": "the path ended the comment and the rest became code",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.wiring-refused-with-skip-lint",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a crafted wiring",
+      "when": "generate runs with `--skip-lint`",
+      "then": "a crafted wiring stops generate also with `--skip-lint`, and nothing is written",
+      "oldFails": "`--skip-lint` skipped the wiring gate",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.example-wiring-loads",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "every wiring folder and `auth.yaml` of the examples",
+      "when": "each is loaded",
+      "then": "every wiring folder and `auth.yaml` of the examples still loads",
+      "oldFails": "the gate refused a real wiring",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-68.runtime-claim-paths",
+      "ref": "R15-68",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app whose `auth.yaml` is edited after generation to a claim path `__proto__.x`",
+      "when": "a token is checked",
+      "then": "a claim path edited into `auth.yaml` after generation cannot reach `Object.prototype`",
+      "oldFails": "an edited path read inherited properties",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-69.register-race",
+      "ref": "R15-69",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "parallel registers of one name",
+      "then": "parallel registers of one id leave one account, and the winner can sign in",
+      "oldFails": "a lost race left an event without a sign-in row",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-69.prepared-at-boot",
+      "ref": "R15-69",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) served by several HTTP isolates",
+      "when": "the first register after a start",
+      "then": "the first register after a start with HTTP isolates answers 200, not 500",
+      "oldFails": "the sign-in tables were made on first use, and a parallel first use failed",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-70.atomic-count",
+      "ref": "R15-70",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "a burst of wrong passwords for one name at once",
+      "then": "a burst of wrong passwords runs at most SIGN_IN_MAX_FAILURES hashes, then 429",
+      "oldFails": "a burst passed the check before the count rose",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-70.address-locks-name-does-not",
+      "ref": "R15-70",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) with a test clock",
+      "when": "a stranger sends many wrong passwords for a name from one address",
+      "then": "the name wait ends for the real user within SIGN_IN_MAX_WAIT_MS; another address counts on its own",
+      "oldFails": "a stranger could lock a user out for an hour",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-71.client-address",
+      "ref": "R15-71",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the client address function; the cases of the input table",
+      "when": "peers inside and outside `TRUSTED_PROXIES`, `X-Forwarded-For` chains, IPv6 and IPv4-mapped addresses",
+      "then": "the client address is the peer, or the rightmost untrusted `X-Forwarded-For` hop; IPv6 by /64",
+      "oldFails": "a forged `X-Forwarded-For` header chose the counted address",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-71.proxy-keys",
+      "ref": "R15-71",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) behind a trusted proxy",
+      "when": "two clients fail sign-ins, then one sends a forged header without the proxy",
+      "then": "behind a trusted proxy two clients count apart; a forged header without one changes nothing",
+      "oldFails": "every client behind a proxy shared one counter",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-72.reset-mail-limit",
+      "ref": "R15-72",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "six reset requests after a register",
+      "then": "six reset requests after a register send two mails, each answered the same",
+      "oldFails": "a stranger could flood a person's inbox",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-72.register-mail-limit",
+      "ref": "R15-72",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "twelve registers from one address",
+      "then": "twelve registers from one address send ten confirmation mails; every register answers 200",
+      "oldFails": "one address could send any number of mails",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-72.reset-confirms",
+      "ref": "R15-72",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in), an account never confirmed",
+      "when": "a successful reset",
+      "then": "an account never confirmed is confirmed by a successful reset",
+      "oldFails": "an account whose confirmation mail was held back could never be confirmed",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-73.argon-cap",
+      "ref": "R15-73",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "a flood of requests that each hash on an open door",
+      "then": "a flood of open-door hashes answers 503 BUSY with `Retry-After` above the cap, never 500",
+      "oldFails": "the hashes used all memory and the process died",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-74.newest-row",
+      "ref": "R15-74",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app, an owner with several notes",
+      "when": "each note is read",
+      "then": "every note of an owner shows its own text, read from the newest row, not the chain",
+      "oldFails": "a read walked the whole chain, and two records of one person showed the same value",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-74.write-limit",
+      "ref": "R15-74",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app",
+      "when": "personal writes above PERSONAL_WRITES_PER_MIN for one data subject",
+      "then": "personal writes above PERSONAL_WRITES_PER_MIN per data subject answer 429 with `Retry-After`",
+      "oldFails": "one person's chain could grow without a limit",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-74.forget-newest",
+      "ref": "R15-74",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app",
+      "when": "`forget` runs",
+      "then": "forget deletes the newest rows of the subject with its chain",
+      "oldFails": "the newest rows kept the forgotten values",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-74.abandon-restores",
+      "ref": "R15-74",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb"
+      ],
+      "given": "the `0003-data-classes` example app on EventSourcingDB",
+      "when": "a write the event store refuses",
+      "then": "a write the event store refuses leaves the newest rows as they were (EventSourcingDB target)",
+      "oldFails": "a refused write left its value as the newest",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-75.image-from-lock-and-digest",
+      "ref": "R15-75",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the generated Dockerfile",
+      "when": "it is read",
+      "then": "the image is built from `deno.lock` with `--frozen` on a base pinned by digest",
+      "oldFails": "a rebuild could pull other dependencies than were tested",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-76.container-rights",
+      "ref": "R15-76",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the generated Dockerfile and compose file",
+      "when": "they are read",
+      "then": "the container runs as `deno` with net, env, `--allow-sys=osRelease`, read of `/app` and named writes only",
+      "oldFails": "the app ran as root with every right",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-76.app-runs-with-the-image-rights",
+      "ref": "R15-76",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the app built from the generated image",
+      "when": "it boots, takes a command and answers a query",
+      "then": "the app boots, takes a command and answers a query with exactly the rights of the image",
+      "oldFails": "the rights were only checked on paper",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-77.read-store-login-and-local-port",
+      "ref": "R15-77",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the generated compose file",
+      "when": "it is read",
+      "then": "the read store has a login from the environment and the api a port on 127.0.0.1",
+      "oldFails": "the read store was open to anyone on the network",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-77.app-signs-in-to-the-read-store",
+      "ref": "R15-77",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the app with a read store that needs a login",
+      "when": "it starts with MONGO_USER and MONGO_PASSWORD",
+      "then": "the app signs in to a read store with a login by MONGO_USER and MONGO_PASSWORD",
+      "oldFails": "the app could only talk to a store without a login",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-78.csp-slow-body-and-client-abort",
+      "ref": "R15-78",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the api of an app",
+      "when": "an answer is read, a body is sent slower than BODY_IDLE_TIMEOUT_MS allows, and a client leaves while its answer is written",
+      "then": "answers carry API_CSP, a slow body ends with 408, a client that left is logged at info",
+      "oldFails": "a slow client held a worker for ever, and a left client was logged as a critical error",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-78.file-answer-sandbox",
+      "ref": "R15-78",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0012-uploads` example app with a local file store",
+      "when": "a stored file is read",
+      "then": "a file answer carries API_CSP plus `sandbox`",
+      "oldFails": "an uploaded HTML file ran script in the app's origin",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-79.issuer-and-old-key",
+      "ref": "R15-79",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the token check of own tokens with a test clock",
+      "when": "a token with a wrong `iss`, and a token signed with the key in `AUTH_ISSUE_KEY_OLD`, read now and one access lifetime later",
+      "then": "a wrong `iss` is refused; the previous key verifies one access lifetime only",
+      "oldFails": "a key change ended every session, or another app's token passed",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-80.lock-actors-session-max",
+      "ref": "R15-80",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) with a test clock",
+      "when": "an account is locked, an account's actors change, and a family reaches SESSION_MAX_MS",
+      "then": "a lock, a changed actor list and SESSION_MAX_MS end a live token at its next request",
+      "oldFails": "a live token kept its old rights until it expired",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-80.ops-lock-account",
+      "ref": "R15-80",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "`ops lock-account <name>`, then `ops unlock-account <name>` and a new sign-in; also an unknown name and an app without own sign-in",
+      "then": "`ops lock-account` ends the tokens of an account at once; `unlock-account` lets a new sign-in pass",
+      "oldFails": "an operator could not stop a stolen account",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-81.list-counts",
+      "ref": "R15-81",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with custom fields, rows of two tenants",
+      "when": "a plain list with `facets=cf.level,cf.vip&facets=cf.tags`, with and without a `cf.level` filter, as each tenant, and without `facets`",
+      "then": "`facets=cf.level,cf.vip&facets=cf.tags` on a plain list counts all pages under the row rule; a facet ignores its own filter; another tenant counts only its own rows; without `facets` there is no facets field",
+      "oldFails": "custom fields had no facet counts",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-81.search-counts",
+      "ref": "R15-81",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with a search index over custom fields",
+      "when": "a search with `q` and facets",
+      "then": "on a search index the `cf.*` counts sit beside the model facets and follow `q`",
+      "oldFails": "the counts ignored the search words",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-81.refused",
+      "ref": "R15-81",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with custom fields",
+      "when": "`facets` with an unknown field, a field with `facet: false`, a model field and another tenant's field",
+      "then": "an unknown field, `facet: false`, an unset flag, a model field and another tenant's field each answer their fixed message",
+      "oldFails": "an unknown facet was ignored silently",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-81.openapi-facets",
+      "ref": "R15-81",
+      "proposal": "1004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the client contract of an app with custom fields",
+      "when": "the list operation of a plain list over custom fields is read",
+      "then": "the client contract lists `facets` on a plain list over custom fields",
+      "oldFails": "the contract missed the parameter",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-82.role-door-paths",
+      "ref": "R15-82",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with a test key in `auth.yaml`",
+      "when": "an admin defines a role with its own id and route doors, then with a bare door name and with a taken id, and grants and revokes it",
+      "then": "`define-role` takes the id and route doors, a bare door name is 400 `door`, a taken id 409; `grant-role` and `revoke-role` take `roleId`",
+      "oldFails": "a grant of one door also opened a door of the same name in another context",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-83.dev-event-metadata",
+      "ref": "R15-83",
+      "proposal": "1003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-actors` example app with `DEV_CONSOLE=true` and a test key in `auth.yaml`",
+      "when": "a signed-in caller sends a command, then GET /_dev/events",
+      "then": "a `_dev/events` row of a door's event holds `metadata.caller` and `metadata.correlationid`",
+      "oldFails": "the console could not show who caused an event",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-84.dev-actions",
+      "ref": "R15-84",
+      "proposal": "1003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0003-data-classes` example app with personal data, once with `DEV_CONSOLE=true` and once without",
+      "when": "each dev action of R15-84 is called with a good and a bad body",
+      "then": "personal chain, verify-secret, verify-hashes, replay, rebuild and advance-clock answer with the console on, 404 without it, 400 on a bad body",
+      "oldFails": "the personal data could be checked only with database access",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-85.type-rule",
+      "ref": "R15-85",
+      "proposal": "0017",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the input check; a value of each type that its own check refuses",
+      "when": "each value is checked",
+      "then": "each type's own check refuses with rule `type`",
+      "oldFails": "a refused value carried a rule a client could not map to the field",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-86.datetime-form",
+      "ref": "R15-86",
+      "proposal": "0017",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a `datetime` field with `second` and one with `minute` precision",
+      "when": "a value with an offset and one with a fraction are stored and read back",
+      "then": "a datetime with an offset or a fraction is stored as `...:SSZ` in UTC; `minute` precision ends in `:00Z`",
+      "oldFails": "the same instant was stored in several spellings",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-87.link-names-a-record",
+      "ref": "R15-87",
+      "proposal": "0017",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0017-field-types` example app with a model `link` field and a custom `link` field",
+      "when": "a command names an id without a record in each link, beside another failing field",
+      "then": "a link to an id without a record is 400 rule `to` for a model and a custom field, beside the other issues of the body",
+      "oldFails": "a link could point at a record that does not exist",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-88.no-definitions-no-values",
+      "ref": "R15-88",
+      "proposal": "0017",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an example app with custom fields in the model but no `custom-fields` context",
+      "when": "a command carries a custom value, a custom fields value that is no object, and an empty object",
+      "then": "an app without a `custom-fields` context refuses a custom value as `unknown`, a non-object as `type`, and takes `{}`",
+      "oldFails": "an undefined custom value was stored unchecked",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-89.custom-check",
+      "ref": "R15-89",
+      "proposal": "0017",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a custom field definition and a tenant type, each with a `check`",
+      "when": "a value breaks a keyword and the check; a definition has a check that reads another name, and one that does not parse",
+      "then": "a custom field's and a tenant type's check refuse with rule `check` after the keywords; a check that reads another name or does not parse is refused at definition",
+      "oldFails": "a check was not applied, or a broken check was stored",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-90.custom-upload",
+      "ref": "R15-90",
+      "proposal": "0017",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0017-field-types` example app with a custom `image` field",
+      "when": "a multipart command with the file part `customFields.<name>`, one above its `upload-max`, and a JSON body with a text value for the field",
+      "then": "a custom image field takes a file part `customFields.<name>` (200, a file id stored), 413 above its upload-max, 400 rule `upload` for a text value",
+      "oldFails": "a custom upload field took any text as a file id",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-91.auth-bodies",
+      "ref": "R15-91",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) with a reset token",
+      "when": "`reset` is called with `{token, newPassword}`, and with `{token, password}` where the password is too short",
+      "then": "`reset` takes `{token, password}`: a body with `newPassword` instead is 400 `required` at `password`, a short password `minLength` at `password`",
+      "oldFails": "each door named its fields its own way, so a client could not tell which body a door takes",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-92.auth-ok",
+      "ref": "R15-92",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in)",
+      "when": "confirm, reset, change-password and sign-out succeed, and `/openapi.json` is read",
+      "then": "confirm, reset, change-password and sign-out answer 200 `{ok: true}`; the client contract lists 200 for them",
+      "oldFails": "the doors answered 204 while the client contract named 200",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-93.delivery-url",
+      "ref": "R15-93",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) with `SIGN_IN_DELIVERY_URL` set to a test address",
+      "when": "an account registers and asks for a reset",
+      "then": "the default stub posts the confirmation and reset tokens to `SIGN_IN_DELIVERY_URL`; no `/_dev` answer and no log line holds them",
+      "oldFails": "a test could read the tokens only from a `/_dev` route, which handed out a secret",
+      "since": "0.4.0"
+    },
+    {
+      "id": "R15-94.clock-ages-sign-in",
+      "ref": "R15-94",
+      "proposal": "1003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the `0004-sign-in` example app (own sign-in) with `DEV_CONSOLE=true`",
+      "when": "the mail limit holds a reset mail back, the clock moves 61 minutes, and a reset token is used after 31 more minutes",
+      "then": "after the mail limit holds a reset mail back, advance-clock by 61 minutes lets the next one go; a reset token is refused after 31 more minutes",
+      "oldFails": "the test clock moved the retention sweep only, so sign-in waits and token lifetimes could not be tested without waiting",
+      "since": "0.4.0"
     }
   ]
 }

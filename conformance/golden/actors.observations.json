@@ -1,0 +1,394 @@
+{
+  "steps": [
+    {
+      "step": "list-a",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "step": "list-b",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "step": "ask-a",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abask-a\u00bb"
+      }
+    },
+    {
+      "step": "ask-b",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abask-b\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "no-token",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "This door needs a token",
+        "details": {
+          "errorCode": "TOKEN_MISSING"
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-aud",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-actor",
+      "endpoint": "POST companies/list-company",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "list-company is not open to this caller",
+        "details": {
+          "errorCode": "FORBIDDEN",
+          "door": "list-company",
+          "actors": [
+            "support-agent"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "public-door",
+      "endpoint": "GET companies/list-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha",
+            "status": ""
+          },
+          {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta",
+            "status": ""
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "own-company",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "checkpoint": "other-company",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of change-company-profile does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "change-company-profile"
+        }
+      }
+    },
+    {
+      "checkpoint": "own-inquiries",
+      "endpoint": "GET inquiries/list-my-inquiries",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abask-a\u00bb",
+            "companyId": "\u00ablist-a\u00bb",
+            "message": "Hello A"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "define-editor",
+      "endpoint": "POST access/define-role",
+      "status": 200,
+      "body": {
+        "id": "\u00abdefine-editor\u00bb"
+      }
+    },
+    {
+      "checkpoint": "grant-editor",
+      "endpoint": "POST access/grant-role",
+      "status": 200,
+      "body": {
+        "id": "\u00abdefine-editor\u00bb"
+      }
+    },
+    {
+      "checkpoint": "editor-passes",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "checkpoint": "role-above-grantor",
+      "endpoint": "POST access/define-role",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The role opens doors its grantor may not open",
+        "details": {
+          "errorCode": "ROLE_ABOVE_GRANTOR",
+          "doors": [
+            "companies/list-company"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "revoke-editor",
+      "endpoint": "POST access/revoke-role",
+      "status": 200,
+      "body": {
+        "id": "\u00abdefine-editor\u00bb"
+      }
+    },
+    {
+      "checkpoint": "editor-refused",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "change-company-profile is not open to this caller",
+        "details": {
+          "errorCode": "FORBIDDEN",
+          "door": "change-company-profile",
+          "actors": [
+            "company-admin",
+            "support-agent"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "acting-without-session",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The acting session is closed",
+        "details": {
+          "errorCode": "ACTING_SESSION_CLOSED"
+        }
+      }
+    },
+    {
+      "checkpoint": "start-acting",
+      "endpoint": "POST access/start-acting",
+      "status": 200,
+      "body": {
+        "subject": "u-ann"
+      }
+    },
+    {
+      "checkpoint": "acting-change",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "checkpoint": "acting-refused",
+      "endpoint": "POST companies/delist-company",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "delist-company refuses an acting token",
+        "details": {
+          "errorCode": "ACTING_AS_REFUSED",
+          "door": "delist-company"
+        }
+      }
+    },
+    {
+      "checkpoint": "end-acting",
+      "endpoint": "POST access/end-acting",
+      "status": 200,
+      "body": {}
+    },
+    {
+      "checkpoint": "acting-after-end",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The acting session is closed",
+        "details": {
+          "errorCode": "ACTING_SESSION_CLOSED"
+        }
+      }
+    },
+    {
+      "checkpoint": "metadata",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "acting",
+          "aggregateId": "dS1zdXA",
+          "event": "acting-ended",
+          "playhead": 2,
+          "payload": {
+            "subject": "u-ann",
+            "realSubject": "u-sup"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-a\u00bb",
+          "event": "profile-changed",
+          "playhead": 4,
+          "payload": {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Helped"
+          }
+        },
+        {
+          "aggregate": "acting",
+          "aggregateId": "dS1zdXA",
+          "event": "acting-started",
+          "playhead": 1,
+          "payload": {
+            "reason": "ticket 42",
+            "tenant": "\u00ablist-a\u00bb",
+            "subject": "u-ann",
+            "realSubject": "u-sup"
+          }
+        },
+        {
+          "aggregate": "access",
+          "aggregateId": "Yy1h",
+          "event": "role-revoked",
+          "playhead": 3,
+          "payload": {
+            "roleId": "\u00abdefine-editor\u00bb",
+            "tenant": "\u00ablist-a\u00bb",
+            "subject": "u-eve"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-a\u00bb",
+          "event": "profile-changed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha 3"
+          }
+        },
+        {
+          "aggregate": "access",
+          "aggregateId": "Yy1h",
+          "event": "role-granted",
+          "playhead": 2,
+          "payload": {
+            "roleId": "\u00abdefine-editor\u00bb",
+            "tenant": "\u00ablist-a\u00bb",
+            "subject": "u-eve"
+          }
+        },
+        {
+          "aggregate": "access",
+          "aggregateId": "Yy1h",
+          "event": "role-defined",
+          "playhead": 1,
+          "payload": {
+            "name": "editor",
+            "doors": [
+              "companies/change-company-profile"
+            ],
+            "roleId": "\u00abdefine-editor\u00bb",
+            "tenant": "\u00ablist-a\u00bb"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-a\u00bb",
+          "event": "profile-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha 2"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-b\u00bb",
+          "event": "sent",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abask-b\u00bb",
+            "message": "Hello B",
+            "companyId": "\u00ablist-b\u00bb"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-a\u00bb",
+          "event": "sent",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abask-a\u00bb",
+            "message": "Hello A",
+            "companyId": "\u00ablist-a\u00bb"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-b\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-a\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha"
+          }
+        }
+      ]
+    }
+  ]
+}

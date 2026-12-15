@@ -1,0 +1,1233 @@
+{
+  "steps": [],
+  "checkpoints": [
+    {
+      "checkpoint": "openapi-served",
+      "endpoint": "GET openapi.json",
+      "status": 200,
+      "body": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "directory",
+          "version": "0.4.0+67bb3f8a23d1"
+        },
+        "paths": {
+          "/listing/list-company": {
+            "post": {
+              "operationId": "list-company",
+              "tags": [
+                "listing"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/ListCompanyCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/rename-company": {
+            "post": {
+              "operationId": "rename-company",
+              "tags": [
+                "listing"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/RenameCompanyCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/find-companies": {
+            "get": {
+              "operationId": "find-companies",
+              "tags": [
+                "listing"
+              ],
+              "parameters": [
+                {
+                  "name": "districts",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "name": "branch",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "name": "branches",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "name": "sort",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "string",
+                    "default": "name",
+                    "enum": [
+                      "name",
+                      "-listedOn"
+                    ]
+                  }
+                },
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 15,
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/FindCompaniesResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/map-companies": {
+            "get": {
+              "operationId": "map-companies",
+              "tags": [
+                "listing"
+              ],
+              "parameters": [
+                {
+                  "name": "districts",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 5000,
+                    "minimum": 1,
+                    "maximum": 5000
+                  }
+                },
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/MapCompaniesResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/get-company-by-slug": {
+            "get": {
+              "operationId": "get-company-by-slug",
+              "tags": [
+                "listing"
+              ],
+              "parameters": [
+                {
+                  "name": "slug",
+                  "in": "query",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/GetCompanyBySlugResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/openapi.json": {
+            "get": {
+              "operationId": "openapi",
+              "tags": [
+                "contract"
+              ],
+              "responses": {
+                "200": {
+                  "description": "this document"
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "schemas": {
+            "Error": {
+              "type": "object",
+              "required": [
+                "error",
+                "message",
+                "details"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "errorCode": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "ListCompanyCommand": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "district": {
+                  "type": "string"
+                },
+                "branchCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "listedOn": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "slug",
+                "name",
+                "district",
+                "branchCodes",
+                "listedOn"
+              ]
+            },
+            "RenameCompanyCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "FindCompaniesResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "district": {
+                        "type": "string"
+                      },
+                      "branchCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "listedOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "slug",
+                      "name",
+                      "district",
+                      "branchCodes",
+                      "listedOn"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "MapCompaniesResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "district": {
+                        "type": "string"
+                      },
+                      "branchCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "listedOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "slug",
+                      "name",
+                      "district",
+                      "branchCodes",
+                      "listedOn"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "GetCompanyBySlugResponse": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "district": {
+                  "type": "string"
+                },
+                "branchCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "listedOn": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "district",
+                "branchCodes",
+                "listedOn"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "openapi-golden",
+      "endpoint": "GET openapi.json",
+      "status": 200,
+      "body": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "directory",
+          "version": "0.4.0+67bb3f8a23d1"
+        },
+        "paths": {
+          "/listing/list-company": {
+            "post": {
+              "operationId": "list-company",
+              "tags": [
+                "listing"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/ListCompanyCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/rename-company": {
+            "post": {
+              "operationId": "rename-company",
+              "tags": [
+                "listing"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/RenameCompanyCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/find-companies": {
+            "get": {
+              "operationId": "find-companies",
+              "tags": [
+                "listing"
+              ],
+              "parameters": [
+                {
+                  "name": "districts",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "name": "branch",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "name": "branches",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "name": "sort",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "string",
+                    "default": "name",
+                    "enum": [
+                      "name",
+                      "-listedOn"
+                    ]
+                  }
+                },
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 15,
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/FindCompaniesResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/map-companies": {
+            "get": {
+              "operationId": "map-companies",
+              "tags": [
+                "listing"
+              ],
+              "parameters": [
+                {
+                  "name": "districts",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 5000,
+                    "minimum": 1,
+                    "maximum": 5000
+                  }
+                },
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/MapCompaniesResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/listing/get-company-by-slug": {
+            "get": {
+              "operationId": "get-company-by-slug",
+              "tags": [
+                "listing"
+              ],
+              "parameters": [
+                {
+                  "name": "slug",
+                  "in": "query",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/GetCompanyBySlugResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/openapi.json": {
+            "get": {
+              "operationId": "openapi",
+              "tags": [
+                "contract"
+              ],
+              "responses": {
+                "200": {
+                  "description": "this document"
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "schemas": {
+            "Error": {
+              "type": "object",
+              "required": [
+                "error",
+                "message",
+                "details"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "errorCode": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "ListCompanyCommand": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "district": {
+                  "type": "string"
+                },
+                "branchCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "listedOn": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "slug",
+                "name",
+                "district",
+                "branchCodes",
+                "listedOn"
+              ]
+            },
+            "RenameCompanyCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "FindCompaniesResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "district": {
+                        "type": "string"
+                      },
+                      "branchCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "listedOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "slug",
+                      "name",
+                      "district",
+                      "branchCodes",
+                      "listedOn"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "MapCompaniesResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "district": {
+                        "type": "string"
+                      },
+                      "branchCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "listedOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "slug",
+                      "name",
+                      "district",
+                      "branchCodes",
+                      "listedOn"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "GetCompanyBySlugResponse": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "district": {
+                  "type": "string"
+                },
+                "branchCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "listedOn": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "district",
+                "branchCodes",
+                "listedOn"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": []
+    }
+  ]
+}

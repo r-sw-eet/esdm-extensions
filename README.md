@@ -53,27 +53,33 @@ framework. One console works with all of them.
 
 Proposals from 0001 upwards extend the model. A missing number belongs to a draft that is not built yet.
 
-| Proposal                                                                                                | What it adds                                                            | Status      |
-|---------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|-------------|
-| [0001 Aggregate State Machine](proposals/0001-aggregate-state-machine.md)                               | Which commands are allowed in which state                               | Implemented |
-| [0002 FEEL Rule Expressions](proposals/0002-feel-rule-expressions.md)                                   | Conditions on data and time, in a subset of the DMN expression language | Implemented |
-| [0005 Reaction Payload Mapping](proposals/0005-reaction-payload-mapping.md)                             | Which data a policy passes on to the command it triggers                | Implemented |
-| [0006 Process Manager Semantics](proposals/0006-process-manager-semantics.md)                           | Long-running processes with state and timers                            | Implemented |
-| [0007 Dynamic Consistency Boundary Semantics](proposals/0007-dynamic-consistency-boundary-semantics.md) | Rules across many records, such as one account per email address        | Implemented |
-| [0008 Query Parameters](proposals/0008-query-parameters.md)                                             | Filters, sorting and paging for queries                                 | Implemented |
-| [0009 Search Index](proposals/0009-search-index.md)                                                     | Full-text search, facet counts and distance search                      | Implemented |
-| [0010 External Systems](proposals/0010-external-systems.md)                                             | Incoming webhooks and outgoing calls to other systems                   | Implemented |
+| Proposal                                                                                                | What it adds                                                                                                    | Status                       |
+|---------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|------------------------------|
+| [0001 Aggregate State Machine](proposals/0001-aggregate-state-machine.md)                               | Which commands are allowed in which state                                                                       | Implemented                  |
+| [0002 FEEL Rule Expressions](proposals/0002-feel-rule-expressions.md)                                   | Conditions on data and time, in a subset of the DMN expression language; flags that switch a reaction or a door | Implemented; flags in nimbus |
+| [0003 Data Classes](proposals/0003-data-classes.md)                                                     | Personal and secret data apart from the event store, so a person can be forgotten; custom fields                | Implemented in nimbus        |
+| [0004 Actors and Access](proposals/0004-actors-and-access.md)                                           | Who may run a command or read a query, rows per tenant, custom roles, the app's own sign-in                     | Implemented in nimbus        |
+| [0005 Reaction Payload Mapping](proposals/0005-reaction-payload-mapping.md)                             | Which data a policy passes on to the command it triggers                                                        | Implemented                  |
+| [0006 Process Manager Semantics](proposals/0006-process-manager-semantics.md)                           | Long-running processes with state and timers                                                                    | Implemented                  |
+| [0007 Dynamic Consistency Boundary Semantics](proposals/0007-dynamic-consistency-boundary-semantics.md) | Rules across many records, such as one account per email address                                                | Implemented                  |
+| [0008 Query Parameters](proposals/0008-query-parameters.md)                                             | Filters, sorting and paging for queries                                                                         | Implemented                  |
+| [0009 Search Index](proposals/0009-search-index.md)                                                     | Full-text search, facet counts and distance search                                                              | Implemented                  |
+| [0010 External Systems](proposals/0010-external-systems.md)                                             | Incoming webhooks and outgoing calls to other systems                                                           | Implemented                  |
+| [0011 OIDC Verification](proposals/0011-oidc-verification.md)                                           | Token keys from an OpenID Connect issuer                                                                        | Implemented in nimbus        |
+| [0012 Uploads](proposals/0012-uploads.md)                                                               | File and image fields, stored beside the event                                                                  | Implemented in nimbus        |
+| [0017 Field Types](proposals/0017-field-types.md)                                                       | Business types for fields, such as select, rating, phone or link                                                | Implemented in nimbus        |
 
 ### Generated applications
 
 Proposals from 1001 upwards do not change the model. They define how generators and their
 applications behave.
 
-| Proposal                                                                  | What it defines                                                               | Status      |
-|---------------------------------------------------------------------------|-------------------------------------------------------------------------------|-------------|
-| [1001 Runtime Module Map](proposals/1001-runtime-module-map.md)           | A common internal structure for all generated applications                    | Implemented |
-| [1002 Runtime Contract](proposals/1002-runtime-contract.md)               | Behaviour under concurrent writes, failures and restarts                      | Implemented |
-| [1003 Domain Console Contract](proposals/1003-domain-console-contract.md) | A development API that lets one console work with every generated application | Implemented |
+| Proposal                                                                  | What it defines                                                               | Status                |
+|---------------------------------------------------------------------------|-------------------------------------------------------------------------------|-----------------------|
+| [1001 Runtime Module Map](proposals/1001-runtime-module-map.md)           | A common internal structure for all generated applications                    | Implemented           |
+| [1002 Runtime Contract](proposals/1002-runtime-contract.md)               | Behaviour under concurrent writes, failures and restarts                      | Implemented           |
+| [1003 Domain Console Contract](proposals/1003-domain-console-contract.md) | A development API that lets one console work with every generated application | Implemented           |
+| [1004 Client Contract](proposals/1004-client-contract.md)                 | An OpenAPI document that every generated application serves                   | Implemented in nimbus |
 
 ### Other notations
 
@@ -109,27 +115,35 @@ The first release of each generator that builds a proposal completely. A dash me
 does not build it yet. Release notes per version are in the
 [blueprint changelog](blueprint/CHANGELOG.md).
 
-| Proposal | nimbus | symfony | python | opencqrs | rust  | golang | csharp |
-|----------|--------|---------|--------|----------|-------|--------|--------|
-| 0001     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 0002     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 0005     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 0006     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 0007     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 0008     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 0009     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 0010     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 1001     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 1002     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
-| 1003     | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| Proposal   | nimbus | symfony | python | opencqrs | rust  | golang | csharp |
+|------------|--------|---------|--------|----------|-------|--------|--------|
+| 0001       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0002       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0002 flags | 0.4.0  | -       | -      | -        | -     | -      | -      |
+| 0003       | 0.4.0  | -       | -      | -        | -     | -      | -      |
+| 0004       | 0.4.0  | -       | -      | -        | -     | -      | -      |
+| 0005       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0006       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0007       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0008       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0009       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0010       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 0011       | 0.4.0  | -       | -      | -        | -     | -      | -      |
+| 0012       | 0.4.0  | -       | -      | -        | -     | -      | -      |
+| 0017       | 0.4.0  | -       | -      | -        | -     | -      | -      |
+| 1001       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 1002       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 1003       | 0.3.0  | 0.3.0   | 0.3.0  | 0.3.0    | 0.3.0 | 0.3.0  | 0.3.0  |
+| 1004       | 0.4.0  | -       | -      | -        | -     | -      | -      |
 
 Versions before 0.3.0 built parts of 0001 to 0010 and are not tracked here. A new proposal gets its row
-when the first generator release builds it.
+when the first generator release builds it. Blueprint 0.4 is built by nimbus only: the other six generators stay at
+0.3 for now, so their 0.4 cells are dashes.
 
 ## Getting started
 
 - **See what a model looks like:** start with the [examples](examples/README.md). The
-  [library](examples/library/) model is the largest one.
+  [library](examples/library/) model is the largest one. The examples of the 0.4 proposals need a generator at blueprint 0.4.
 - **Generate an application:** choose a generator above and follow its README.
 - **Build your own generator:** read the proposals, then the
   [blueprint](blueprint/README.md), which is the detailed contract the generators share. The

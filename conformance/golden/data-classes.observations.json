@@ -1,0 +1,1419 @@
+{
+  "steps": [
+    {
+      "step": "def-plate",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "customer",
+        "name": "plate"
+      }
+    },
+    {
+      "step": "def-note",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "customer",
+        "name": "note"
+      }
+    },
+    {
+      "step": "def-seats",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "customer",
+        "name": "seats"
+      }
+    },
+    {
+      "step": "def-vip",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "customer",
+        "name": "vip"
+      }
+    },
+    {
+      "step": "register",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    },
+    {
+      "step": "register-2",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-2\u00bb"
+      }
+    },
+    {
+      "step": "change-email",
+      "endpoint": "POST customers/change-email",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    },
+    {
+      "step": "register-3",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-3\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "joined",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": "Bo Example",
+            "email": "bo@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-77",
+              "note": "call first",
+              "vip": true
+            }
+          },
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          },
+          {
+            "id": "\u00abregister\u00bb",
+            "name": "Ann Example",
+            "email": "ann@new.example.test",
+            "status": "active",
+            "customFields": {}
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "events-hold-references",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-3\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-3\u00bb",
+            "name": {
+              "$personal": "\u00abregister-3\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-3\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-3/password"
+            },
+            "customFields": {
+              "$custom": "\u00abregister-3\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "email-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-2\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-2\u00bb",
+            "name": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-2/password"
+            },
+            "customFields": {
+              "$custom": "\u00abregister-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "name": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-1/password"
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 4,
+          "payload": {
+            "name": "vip",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "vip",
+              "sort": true,
+              "type": "boolean",
+              "facet": true,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": true,
+              "required": false,
+              "settings": {},
+              "retention": {
+                "until": "forgotten"
+              }
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 3,
+          "payload": {
+            "name": "seats",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "seats",
+              "sort": true,
+              "type": "integer",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {
+                "check": "value >= 1"
+              },
+              "retention": "keep"
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 2,
+          "payload": {
+            "name": "note",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "note",
+              "sort": true,
+              "type": "long-text",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": 1,
+              "personal": false,
+              "required": false,
+              "settings": {},
+              "retention": {
+                "days": 30
+              }
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 1,
+          "payload": {
+            "name": "plate",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "plate",
+              "sort": true,
+              "type": "text",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {},
+              "retention": "keep"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "chain-length",
+      "endpoint": "GET _dev/personal/cu-1",
+      "status": 200,
+      "body": [
+        {
+          "id": "2",
+          "subject": "\u00abregister\u00bb",
+          "type": "crm.customer.registered",
+          "time": "2026-12-14T23:50:06.253Z",
+          "data": {
+            "name": "Ann Example",
+            "email": "ann@example.test"
+          },
+          "predecessorhash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "hash": "esdb:hash:v2:5f3a3c8a268692e4ad145f60cc602a67a1fe37f679e09b18bae175c8e4b8718f",
+          "eventId": "5"
+        },
+        {
+          "id": "12",
+          "subject": "\u00abregister\u00bb",
+          "type": "crm.customer.email-changed",
+          "time": "2026-12-14T23:50:06.314Z",
+          "data": {
+            "email": "ann@new.example.test"
+          },
+          "predecessorhash": "esdb:hash:v2:5f3a3c8a268692e4ad145f60cc602a67a1fe37f679e09b18bae175c8e4b8718f",
+          "hash": "esdb:hash:v2:45c7b5443d4d0beb0aff3050f84680e3a9243bae5678c1069706ecd2372a2e04",
+          "eventId": "7"
+        }
+      ]
+    },
+    {
+      "checkpoint": "secret-right",
+      "endpoint": "DEV verify-secret",
+      "status": 200,
+      "body": {
+        "value": true
+      }
+    },
+    {
+      "checkpoint": "secret-wrong",
+      "endpoint": "DEV verify-secret",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "custom-joined",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": "Bo Example",
+            "email": "bo@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-77",
+              "note": "call first",
+              "vip": true
+            }
+          },
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          },
+          {
+            "id": "\u00abregister\u00bb",
+            "name": "Ann Example",
+            "email": "ann@new.example.test",
+            "status": "active",
+            "customFields": {}
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "custom-not-in-events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-3\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-3\u00bb",
+            "name": {
+              "$personal": "\u00abregister-3\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-3\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-3/password"
+            },
+            "customFields": {
+              "$custom": "\u00abregister-3\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "email-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-2\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-2\u00bb",
+            "name": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-2/password"
+            },
+            "customFields": {
+              "$custom": "\u00abregister-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "name": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-1/password"
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 4,
+          "payload": {
+            "name": "vip",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "vip",
+              "sort": true,
+              "type": "boolean",
+              "facet": true,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": true,
+              "required": false,
+              "settings": {},
+              "retention": {
+                "until": "forgotten"
+              }
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 3,
+          "payload": {
+            "name": "seats",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "seats",
+              "sort": true,
+              "type": "integer",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {
+                "check": "value >= 1"
+              },
+              "retention": "keep"
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 2,
+          "payload": {
+            "name": "note",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "note",
+              "sort": true,
+              "type": "long-text",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": 1,
+              "personal": false,
+              "required": false,
+              "settings": {},
+              "retention": {
+                "days": 30
+              }
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 1,
+          "payload": {
+            "name": "plate",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "plate",
+              "sort": true,
+              "type": "text",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {},
+              "retention": "keep"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "wrong-type",
+      "endpoint": "POST customers/register-customer",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "seats"
+              ],
+              "rule": "type",
+              "limit": "integer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "check-false",
+      "endpoint": "POST customers/register-customer",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "seats"
+              ],
+              "rule": "check"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "def-tier",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "customer",
+        "name": "tier"
+      }
+    },
+    {
+      "checkpoint": "def-bad-pattern",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "pattern"
+              ],
+              "rule": "linear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "def-wrong-keyword",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "maxLength"
+              ],
+              "rule": "option"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "enum-miss",
+      "endpoint": "POST customers/register-customer",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "tier"
+              ],
+              "rule": "options"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "two-errors",
+      "endpoint": "POST customers/register-customer",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "seats"
+              ],
+              "rule": "check"
+            },
+            {
+              "path": [
+                "data",
+                "customFields",
+                "tier"
+              ],
+              "rule": "options"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "too-long",
+      "endpoint": "POST customers/register-customer",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "note"
+              ],
+              "rule": "type",
+              "limit": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-field",
+      "endpoint": "POST customers/register-customer",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "customFields",
+                "color"
+              ],
+              "rule": "unknown"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "filter-eq",
+      "endpoint": "GET customers/list-customers?cf.plate=SN-12",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "filter-range",
+      "endpoint": "GET customers/list-customers?cf.seats.from=2",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "sort",
+      "endpoint": "GET customers/list-customers?sort=-cf.plate",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": "Bo Example",
+            "email": "bo@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-77",
+              "note": "call first",
+              "vip": true
+            }
+          },
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          },
+          {
+            "id": "\u00abregister\u00bb",
+            "name": "Ann Example",
+            "email": "ann@new.example.test",
+            "status": "active",
+            "customFields": {}
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "filter-text",
+      "endpoint": "GET customers/list-customers?cf.note=call%20first",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": "Bo Example",
+            "email": "bo@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-77",
+              "note": "call first",
+              "vip": true
+            }
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "facet",
+      "endpoint": "GET customers/list-customers?facets=cf.vip",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": "Bo Example",
+            "email": "bo@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-77",
+              "note": "call first",
+              "vip": true
+            }
+          },
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          },
+          {
+            "id": "\u00abregister\u00bb",
+            "name": "Ann Example",
+            "email": "ann@new.example.test",
+            "status": "active",
+            "customFields": {}
+          }
+        ],
+        "total": 3,
+        "facets": {
+          "cf.vip": [
+            {
+              "value": "false",
+              "count": 1
+            },
+            {
+              "value": "true",
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "no-sort-on-unknown",
+      "endpoint": "GET customers/list-customers?sort=cf.color",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "sort: cf.color is not a custom field of list-customers",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "list-customers",
+          "parameter": "sort"
+        }
+      }
+    },
+    {
+      "checkpoint": "erase-plate",
+      "endpoint": "POST custom-fields/erase-custom-field",
+      "status": 200,
+      "body": {
+        "record": "customer",
+        "id": "\u00abregister-2\u00bb",
+        "name": "plate"
+      }
+    },
+    {
+      "checkpoint": "clock",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2027-01-14T23:50:17.706Z",
+        "erased": 1
+      }
+    },
+    {
+      "checkpoint": "after-hand-and-time",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          },
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": "Bo Example",
+            "email": "bo@example.test",
+            "status": "active",
+            "customFields": {
+              "vip": true
+            }
+          },
+          {
+            "id": "\u00abregister\u00bb",
+            "name": "Ann Example",
+            "email": "ann@new.example.test",
+            "status": "active",
+            "customFields": {}
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "forget-2",
+      "endpoint": "POST customers/forget-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "after-end-event",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          },
+          {
+            "id": "\u00abregister\u00bb",
+            "name": "Ann Example",
+            "email": "ann@new.example.test",
+            "status": "active",
+            "customFields": {}
+          },
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": null,
+            "email": null,
+            "status": "erased",
+            "customFields": {}
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "gone-from-filters",
+      "endpoint": "GET customers/list-customers?cf.plate=SN-77",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "gone-from-text-filter",
+      "endpoint": "GET customers/list-customers?cf.note=call%20first",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "rebuild",
+      "endpoint": "DEV rebuild-read-models",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "rebuilt": {
+          "customers": 3
+        }
+      }
+    },
+    {
+      "checkpoint": "still-gone-after-rebuild",
+      "endpoint": "GET customers/list-customers?cf.plate=SN-77",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "erasures-recorded",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "custom-field-erasures",
+          "aggregateId": "Y3VzdG9tZXIvY3UtMg",
+          "event": "custom-field-erased",
+          "playhead": 3,
+          "payload": {
+            "field": "vip",
+            "reason": "event",
+            "record": "\u00abregister-2\u00bb",
+            "aggregate": "customer"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-2\u00bb",
+          "event": "forgotten",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abregister-2\u00bb",
+            "status": "erased"
+          }
+        },
+        {
+          "aggregate": "custom-field-erasures",
+          "aggregateId": "Y3VzdG9tZXIvY3UtMg",
+          "event": "custom-field-erased",
+          "playhead": 2,
+          "payload": {
+            "field": "note",
+            "reason": "time",
+            "record": "\u00abregister-2\u00bb",
+            "aggregate": "customer"
+          }
+        },
+        {
+          "aggregate": "custom-field-erasures",
+          "aggregateId": "Y3VzdG9tZXIvY3UtMg",
+          "event": "custom-field-erased",
+          "playhead": 1,
+          "payload": {
+            "field": "plate",
+            "reason": "hand",
+            "record": "\u00abregister-2\u00bb",
+            "aggregate": "customer"
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 5,
+          "payload": {
+            "name": "tier",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "tier",
+              "sort": true,
+              "type": "select",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {
+                "options": [
+                  {
+                    "color": "amber",
+                    "label": "Gold",
+                    "value": "gold"
+                  },
+                  {
+                    "color": "gray",
+                    "label": "Silver",
+                    "value": "silver"
+                  }
+                ]
+              },
+              "retention": "keep"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-3\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-3\u00bb",
+            "name": {
+              "$personal": "\u00abregister-3\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-3\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-3/password"
+            },
+            "customFields": {
+              "$custom": "\u00abregister-3\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "email-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-2\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-2\u00bb",
+            "name": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-2/password"
+            },
+            "customFields": {
+              "$custom": "\u00abregister-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "name": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-1/password"
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 4,
+          "payload": {
+            "name": "vip",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "vip",
+              "sort": true,
+              "type": "boolean",
+              "facet": true,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": true,
+              "required": false,
+              "settings": {},
+              "retention": {
+                "until": "forgotten"
+              }
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 3,
+          "payload": {
+            "name": "seats",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "seats",
+              "sort": true,
+              "type": "integer",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {
+                "check": "value >= 1"
+              },
+              "retention": "keep"
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 2,
+          "payload": {
+            "name": "note",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "note",
+              "sort": true,
+              "type": "long-text",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": 1,
+              "personal": false,
+              "required": false,
+              "settings": {},
+              "retention": {
+                "days": 30
+              }
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 1,
+          "payload": {
+            "name": "plate",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "plate",
+              "sort": true,
+              "type": "text",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {},
+              "retention": "keep"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "forget",
+      "endpoint": "POST customers/forget-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    },
+    {
+      "checkpoint": "erased",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-3\u00bb",
+            "name": "Cy Example",
+            "email": "cy@example.test",
+            "status": "active",
+            "customFields": {
+              "plate": "SN-12",
+              "seats": 5,
+              "vip": false
+            }
+          },
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": null,
+            "email": null,
+            "status": "erased",
+            "customFields": {}
+          },
+          {
+            "id": "\u00abregister\u00bb",
+            "name": null,
+            "email": null,
+            "status": "erased",
+            "customFields": {}
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "chain-gone",
+      "endpoint": "GET _dev/personal/cu-1",
+      "status": 200,
+      "body": []
+    },
+    {
+      "checkpoint": "replay",
+      "endpoint": "DEV replay",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "events": 15,
+        "stored": 15
+      }
+    },
+    {
+      "checkpoint": "hash-check",
+      "endpoint": "DEV verify-hashes",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "intact": true,
+        "brokenAt": null,
+        "checked": 15,
+        "unchecked": 0,
+        "personalChains": 4,
+        "personalBroken": []
+      }
+    }
+  ]
+}

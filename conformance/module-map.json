@@ -6,7 +6,14 @@
     "process": "the model has at least one process-manager",
     "boundary": "the model has at least one dynamic-consistency-boundary",
     "external": "the model has at least one external-system",
-    "search": "the model has at least one read-model with paradigm search-index"
+    "search": "the model has at least one read-model with paradigm search-index",
+    "auth": "an actors annotation or an auth.yaml (0004, 0011); not read from the model section",
+    "sign-in": "an auth.yaml that issues tokens (0004 section 10); not read from the model section",
+    "personal": "a personal field (0003); not read from the model section",
+    "secrets": "a secret field, or own sign-in (0003); not read from the model section",
+    "uploads": "an upload field, model or custom (0012); not read from the model section",
+    "custom": "custom fields (0003 section 8); not read from the model section",
+    "flags": "a when over flags (0002); not read from the model section"
   },
   "modules": [
     {
@@ -110,8 +117,53 @@
         "dev_events": "always", "ops_status": "always", "ops_retry": "always", "ops_skip": "always",
         "ops_retry_instance": "always", "ops_skip_instance": "always", "send": "external",
         "run_effects": "external", "signature_ok": "external", "fingerprint": "external",
-        "seen": "external", "remember": "external"
+        "seen": "external", "remember": "external", "start_flags": "flags", "is_on": "flags",
+        "flags_ready": "flags", "flag_gate": "flags"
       }
+    },
+    {
+      "id": "auth", "number": 17, "scope": "shared", "since": "0.4.0",
+      "functions": {
+        "bearer": "auth", "verify_jwt": "auth", "map_claims": "auth", "gate": "auth",
+        "caller_of_token": "auth", "caller_of": "auth", "caller_meta": "auth", "prepare_auth": "auth",
+        "auth_ready": "auth", "private_answer": "auth", "sign_in_router": "sign-in",
+        "prepare_sign_in": "sign-in", "argon_hash": "sign-in", "argon_verify": "sign-in"
+      }
+    },
+    {
+      "id": "access", "number": 18, "scope": "shared", "since": "0.4.0",
+      "functions": { "permit": "auth", "stamped": "auth", "row_constraint": "auth", "rows_when": "auth" }
+    },
+    {
+      "id": "personal", "number": 19, "scope": "per-store", "since": "0.4.0",
+      "functions": {
+        "split": "personal", "join_personal": "personal", "read_chains": "personal", "chain_of": "personal",
+        "prepare_personal": "personal", "erase_forgotten": "personal"
+      }
+    },
+    {
+      "id": "secrets", "number": 20, "scope": "per-store", "since": "0.4.0",
+      "functions": { "seal": "secrets", "open": "secrets", "matches": "secrets", "check_secrets_key": "secrets" }
+    },
+    {
+      "id": "files", "number": 21, "scope": "shared", "since": "0.4.0",
+      "functions": {
+        "multipart_body": "uploads", "with_files": "uploads", "sniff": "uploads", "sniffed": "uploads",
+        "store_pending": "uploads", "keep_pending": "uploads", "drop_pending": "uploads",
+        "sweep_pending": "uploads", "start_file_sweep": "uploads", "file_answer": "uploads",
+        "forget_files": "uploads"
+      }
+    },
+    {
+      "id": "customFields", "number": 22, "scope": "shared", "since": "0.4.0",
+      "functions": {
+        "use_custom_field_definitions": "custom", "custom_request": "custom", "feed_index": "custom",
+        "rebuild_index": "custom"
+      }
+    },
+    {
+      "id": "openapi", "number": 23, "scope": "shared", "since": "0.4.0",
+      "functions": {}
     }
   ],
   "names": {

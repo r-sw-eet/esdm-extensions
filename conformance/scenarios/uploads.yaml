@@ -1,0 +1,45 @@
+# C4 scenario: uploads - proposal 0012: a multipart route stores the file and the event carries
+# the id. The scenario mounts a temp dir as the local upload store.
+app: portal
+model: esdm-extensions/examples/0012-uploads/model
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - { name: list, post: listing/list-company, body: { id: com-1, name: "Alpha" } }
+
+checkpoints:
+  # A real PNG under 5 MB: stored, the event carries an id, not the bytes.
+  - name: png-logo
+    post: listing/set-company-logo
+    multipart:
+      id: com-1
+      logo: { file: tiny.png, kind: png, size: 2KB }
+    expect: 200
+  - name: event-carries-id
+    get: _dev/events
+    contains: logo-set
+    field-is-id: logo
+  # Above the limit: refused at the door.
+  - name: too-large
+    post: listing/set-company-logo
+    multipart:
+      id: com-2
+      logo: { file: big.png, kind: png, size: 6MB }
+    expect: 413
+  - name: too-large-left-no-file
+    files: pending
+    expect: 0
+  # Wrong kind: an executable named .png.
+  - name: wrong-kind
+    post: listing/set-company-logo
+    multipart:
+      id: com-3
+      logo: { file: logo.png, kind: exe, size: 1KB }
+    expect: 415
+  # A text part with a file id in an upload field.
+  - name: id-as-text
+    post: listing/set-company-logo
+    multipart:
+      id: com-4
+      logo: "file_01JFAKE"
+    expect: 400

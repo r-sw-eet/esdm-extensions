@@ -43,20 +43,20 @@ fixes one module map:
 
 ### MEASURED: the same rule, five shapes
 
-| Concern                      | nimbus                                | symfony                                   | python                                  | opencqrs                                | rust                                  |
-|------------------------------|---------------------------------------|-------------------------------------------|-----------------------------------------|-----------------------------------------|---------------------------------------|
-| Decide on PostgreSQL         | pure decide + own store               | Patchlevel aggregate roots                | `eventsourcing` library aggregates      | OpenCQRS `@CommandHandling`             | pure decide + own store               |
-| Decide on EventSourcingDB    | pure decide                           | static decider + service                  | pure decide + `App` class               | OpenCQRS `@CommandHandling`             | pure decide                           |
-| Re-decide loop lives in      | `decideAndWrite` (shared)             | service loop / `OptimisticWrite` (per store) | `_append_decided` / `_decided` (per store) | `Decide.send` (shared)               | `store_domain::mutate` (shared)       |
-| Keyed lanes (1002 §9)        | yes, two engines (ESDB stream, PG batch) | **no**, one event at a time            | yes, `keyed.py` (stream and batch)      | yes, `Subscriptions.handleKeyed`        | yes, `Lanes` + `Window`               |
-| Decode and lane key under halt rule | no                             | no                                        | yes (`value_or_halt`)                   | yes (`FeedEvents`)                      | yes                                   |
-| Registry                     | in memory, broadcast to isolates      | Mongo / DBAL status store                 | Mongo / ORM status store, heartbeat     | static in memory                        | in memory                             |
-| Reaction idempotency         | causation on the event                | causation (ESDB), `policy_mark` table (PG) | causation (ESDB), `subscription_handled` (PG) | causation on the event          | causation on the event **and** `handled_events` markers |
-| Boundary check (0007)        | EventQL precondition / in-append guard | EventQL precondition / lock + re-read    | EventQL precondition / advisory locks   | **in-JVM lock only**                    | EventQL precondition / in-append guard |
-| PM command dispatch          | in process                            | HTTP sub-request (`KernelCommandBus`)     | in process                              | in process                              | in process                            |
-| Read models on PostgreSQL    | MongoDB                               | PostgreSQL tables                         | PostgreSQL tables                       | MongoDB                                 | MongoDB                               |
-| Process topology             | one process, HTTP isolates            | api + process + one worker per subscription | api + worker (parts)                  | one process                             | one process                           |
-| Policy subscription id       | `<policy>_1`                          | `<policy>` (no `_1`)                      | `<policy>_1`                            | `<policy-name>`                         | `policy.<name>`                       |
+| Concern                             | nimbus                                   | symfony                                      | python                                        | opencqrs                         | rust                                                    |
+|-------------------------------------|------------------------------------------|----------------------------------------------|-----------------------------------------------|----------------------------------|---------------------------------------------------------|
+| Decide on PostgreSQL                | pure decide + own store                  | Patchlevel aggregate roots                   | `eventsourcing` library aggregates            | OpenCQRS `@CommandHandling`      | pure decide + own store                                 |
+| Decide on EventSourcingDB           | pure decide                              | static decider + service                     | pure decide + `App` class                     | OpenCQRS `@CommandHandling`      | pure decide                                             |
+| Re-decide loop lives in             | `decideAndWrite` (shared)                | service loop / `OptimisticWrite` (per store) | `_append_decided` / `_decided` (per store)    | `Decide.send` (shared)           | `store_domain::mutate` (shared)                         |
+| Keyed lanes (1002 §9)               | yes, two engines (ESDB stream, PG batch) | **no**, one event at a time                  | yes, `keyed.py` (stream and batch)            | yes, `Subscriptions.handleKeyed` | yes, `Lanes` + `Window`                                 |
+| Decode and lane key under halt rule | no                                       | no                                           | yes (`value_or_halt`)                         | yes (`FeedEvents`)               | yes                                                     |
+| Registry                            | in memory, broadcast to isolates         | Mongo / DBAL status store                    | Mongo / ORM status store, heartbeat           | static in memory                 | in memory                                               |
+| Reaction idempotency                | causation on the event                   | causation (ESDB), `policy_mark` table (PG)   | causation (ESDB), `subscription_handled` (PG) | causation on the event           | causation on the event **and** `handled_events` markers |
+| Boundary check (0007)               | EventQL precondition / in-append guard   | EventQL precondition / lock + re-read        | EventQL precondition / advisory locks         | **in-JVM lock only**             | EventQL precondition / in-append guard                  |
+| PM command dispatch                 | in process                               | HTTP sub-request (`KernelCommandBus`)        | in process                                    | in process                       | in process                                              |
+| Read models on PostgreSQL           | MongoDB                                  | PostgreSQL tables                            | PostgreSQL tables                             | MongoDB                          | MongoDB                                                 |
+| Process topology                    | one process, HTTP isolates               | api + process + one worker per subscription  | api + worker (parts)                          | one process                      | one process                                             |
+| Policy subscription id              | `<policy>_1`                             | `<policy>` (no `_1`)                         | `<policy>_1`                                  | `<policy-name>`                  | `policy.<name>`                                         |
 
 Each column passes the same checks. But a halted policy on symfony is found under a different id
 than on rust, a fix to boundary races on rust does not apply to opencqrs (which has no store-side
@@ -110,24 +110,24 @@ several files; it **must not** be merged into another module.
 
 ### 2. The module map
 
-Sixteen modules. The column **1002** names the rule a function serves; **from** names the
-generator whose design the entry is taken from.
+Sixteen modules, and seven more from blueprint 0.4 (M17 to M23). The column **1002** names the rule
+a function serves; **from** names the generator whose design the entry is taken from.
 
 #### M1 `store` (event store port; per store)
 
 The only module that talks to the event store. Taken from **rust** (`store.rs`, one per target, with
 an identical API) and **nimbus** PostgreSQL (`eventstore_append` names the failed precondition).
 
-| Function | Input | Output | Errors | 1002 |
-|---|---|---|---|---|
-| `load` | subject | `Loaded { events, version: Version?, causations }` | `Unreachable` | 5, 8 |
-| `append` | subject, events, preconditions, `{ correlation, causation? }` | nothing | `PreconditionFailed { which? }`, `MalformedSubject`, `Unreachable` | 4, 5 |
-| `observe` | after: Position? | stream of `Event` with Position | `Unreachable` | 7 |
-| `head` | none | Position? | `Unreachable` | 7 (start at end) |
-| `query` | boundary selector | list of `(Position, Event)` | `Unreachable` | 0007 |
-| `probe` | none | nothing | `Misconfigured`, `Unreachable` | 3, 11 |
-| `recent` | count | list of Event | `Unreachable` | 1003 `/_dev/events` |
-| `classify` | a raw store error, `booted` | `Transient`, `Refusal`, `Misconfigured` or `Fatal` | none | 1, 11, 14 |
+| Function   | Input                                                         | Output                                             | Errors                                                             | 1002                |
+|------------|---------------------------------------------------------------|----------------------------------------------------|--------------------------------------------------------------------|---------------------|
+| `load`     | subject                                                       | `Loaded { events, version: Version?, causations }` | `Unreachable`                                                      | 5, 8                |
+| `append`   | subject, events, preconditions, `{ correlation, causation? }` | nothing                                            | `PreconditionFailed { which? }`, `MalformedSubject`, `Unreachable` | 4, 5                |
+| `observe`  | after: Position?                                              | stream of `Event` with Position                    | `Unreachable`                                                      | 7                   |
+| `head`     | none                                                          | Position?                                          | `Unreachable`                                                      | 7 (start at end)    |
+| `query`    | boundary selector                                             | list of `(Position, Event)`                        | `Unreachable`                                                      | 0007                |
+| `probe`    | none                                                          | nothing                                            | `Misconfigured`, `Unreachable`                                     | 3, 11               |
+| `recent`   | count                                                         | list of Event                                      | `Unreachable`                                                      | 1003 `/_dev/events` |
+| `classify` | a raw store error, `booted`                                   | `Transient`, `Refusal`, `Misconfigured` or `Fatal` | none                                                               | 1, 11, 14           |
 
 `Precondition` has four forms: `pristine(subject)`, `on_version(subject, version)`,
 `populated(subject)`, `boundary(instance, position)`. `PreconditionFailed.which` is filled where
@@ -153,15 +153,15 @@ caller explains it by reading again, 1002 §5). `causation` is stored on every e
 Taken from **nimbus** `write/decide.ts` (shared verbatim, store only in the header) and **rust**
 `store_domain.rs`.
 
-| Function | Input | Output | Errors | 1002 |
-|---|---|---|---|---|
-| `create` | command name, subject, events, causation? | result | `SubjectNotPristine` | 4 |
-| `mutate` | command name, subject, causation?, `decide: (state) -> events` | result | domain errors, `ConcurrencyConflict` after `ATTEMPTS` | 5, 8 |
-| `mutate_checked` | as `mutate`, plus boundaries | result | domain errors, `InvariantViolation`, `ConcurrentWrite` | 5 (0007 §6) |
-| `backoff` | attempt | duration (`attempt * 5 ms` + 0..9 ms) | none | 5 |
-| `assert_safe_id` | id | nothing | `InvalidId` | 8 |
-| `minted_id` | causation? | id (UUIDv5 of the causation in the URL namespace, else UUIDv7) | none | 9 (replay) |
-| `replayed` | `Loaded`, causation | bool | none | 9 (replay) |
+| Function         | Input                                                          | Output                                                         | Errors                                                 | 1002        |
+|------------------|----------------------------------------------------------------|----------------------------------------------------------------|--------------------------------------------------------|-------------|
+| `create`         | command name, subject, events, causation?                      | result                                                         | `SubjectNotPristine`                                   | 4           |
+| `mutate`         | command name, subject, causation?, `decide: (state) -> events` | result                                                         | domain errors, `ConcurrencyConflict` after `ATTEMPTS`  | 5, 8        |
+| `mutate_checked` | as `mutate`, plus boundaries                                   | result                                                         | domain errors, `InvariantViolation`, `ConcurrentWrite` | 5 (0007 §6) |
+| `backoff`        | attempt                                                        | duration (`attempt * 5 ms` + 0..9 ms)                          | none                                                   | 5           |
+| `assert_safe_id` | id                                                             | nothing                                                        | `InvalidId`                                            | 8           |
+| `minted_id`      | causation?                                                     | id (UUIDv5 of the causation in the URL namespace, else UUIDv7) | none                                                   | 9 (replay)  |
+| `replayed`       | `Loaded`, causation                                            | bool                                                           | none                                                   | 9 (replay)  |
 
 `mutate` on a subject whose `version` is empty raises `IllegalTransition(command, "undefined")`
 before deciding (1002 §8). A replayed create (same causation already on the subject) returns the
@@ -171,14 +171,14 @@ first result instead of `SubjectNotPristine`.
 
 Pure functions, no store. Taken from **rust** and **nimbus** (`core/commands`, `core/domain`).
 
-| Function | Input | Output | Errors | 1002 |
-|---|---|---|---|---|
-| `evolve` | state, event | state | none | |
-| `fold` | id, events | state (status `undefined` when empty) | none | 8 |
-| `admit` | command, state, allowed `from` states | nothing | `IllegalTransition` | 8 |
-| `decide_<command>` | state, command | events | `IllegalTransition`, `GuardViolation`, `InvariantViolation` | |
-| `subject` | id | `/<aggregate>/<id>` | none | |
-| `run_<command>` | command, correlation, causation? | result | everything from M2 | 4, 5, 8 |
+| Function           | Input                                 | Output                                | Errors                                                      | 1002    |
+|--------------------|---------------------------------------|---------------------------------------|-------------------------------------------------------------|---------|
+| `evolve`           | state, event                          | state                                 | none                                                        |         |
+| `fold`             | id, events                            | state (status `undefined` when empty) | none                                                        | 8       |
+| `admit`            | command, state, allowed `from` states | nothing                               | `IllegalTransition`                                         | 8       |
+| `decide_<command>` | state, command                        | events                                | `IllegalTransition`, `GuardViolation`, `InvariantViolation` |         |
+| `subject`          | id                                    | `/<aggregate>/<id>`                   | none                                                        |         |
+| `run_<command>`    | command, correlation, causation?      | result                                | everything from M2                                          | 4, 5, 8 |
 
 `run_<command>` is the only caller of M2; HTTP handlers and reactions both call it.
 
@@ -194,26 +194,26 @@ this kind, named like the context: `aggregate.<context>`. Its commands all creat
 The 1003 envelope `{ error, message, details: { errorCode, ... } }`. Taken from **rust**
 `error.rs`, which already carries the two predicates every other module needs.
 
-| Function | Input | Output | 1002 |
-|---|---|---|---|
-| one constructor per code: `subject_not_pristine`, `concurrency_conflict`, `concurrent_write`, `illegal_transition`, `guard_violation`, `invariant_violation`, `invalid_id`, `invalid_input` | the code's fields | error | 4, 5, 8 |
-| `is_transient` | error | bool (`CONCURRENCY_CONFLICT`, `CONCURRENT_WRITE`, unreachable) | 1, 6 |
-| `is_refusal` | error | bool (`ILLEGAL_TRANSITION`, `GUARD_VIOLATION` or `INVARIANT_VIOLATION`) | 6 |
-| `is_misconfigured` | error | bool (the configuration errors of 1002 §11) | 11 |
-| `to_http` | error | status, body | 4, 5, 8 |
+| Function                                                                                                                                                                                    | Input             | Output                                                                  | 1002    |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|-------------------------------------------------------------------------|---------|
+| one constructor per code: `subject_not_pristine`, `concurrency_conflict`, `concurrent_write`, `illegal_transition`, `guard_violation`, `invariant_violation`, `invalid_id`, `invalid_input` | the code's fields | error                                                                   | 4, 5, 8 |
+| `is_transient`                                                                                                                                                                              | error             | bool (`CONCURRENCY_CONFLICT`, `CONCURRENT_WRITE`, unreachable)          | 1, 6    |
+| `is_refusal`                                                                                                                                                                                | error             | bool (`ILLEGAL_TRANSITION`, `GUARD_VIOLATION` or `INVARIANT_VIOLATION`) | 6       |
+| `is_misconfigured`                                                                                                                                                                          | error             | bool (the configuration errors of 1002 §11)                             | 11      |
+| `to_http`                                                                                                                                                                                   | error             | status, body                                                            | 4, 5, 8 |
 
 #### M5 `failure` (failure rule; shared)
 
 Taken from **python** `subscriptions.py` (`handle_or_halt`, `value_or_halt`) with **rust**'s
 `Pace`. `handle_or_halt` is already the name in nimbus, python and opencqrs.
 
-| Function | Input | Output | 1002 |
-|---|---|---|---|
-| `classify` | any error | `Transient`, `Refusal`, `Misconfigured` or `Fatal` (walks the cause chain, then M1 `classify`, then M4) | 1, 2, 6, 11, 14 |
-| `delay` | attempt | `min(30 s, 500 ms * 2^(attempt-1))` | 1 |
-| `handle_or_halt` | subscription id, event ref, step | `Done` or `Halted` | 1, 2, 12 |
-| `value_or_halt` | subscription id, event ref, step returning a value | `(Done, value)` or `Halted` | 1, 2, 15 |
-| `read_or_halt` | subscription id, cursor, read step | `(Done, events)` or `Halted` | 10 |
+| Function         | Input                                              | Output                                                                                                  | 1002            |
+|------------------|----------------------------------------------------|---------------------------------------------------------------------------------------------------------|-----------------|
+| `classify`       | any error                                          | `Transient`, `Refusal`, `Misconfigured` or `Fatal` (walks the cause chain, then M1 `classify`, then M4) | 1, 2, 6, 11, 14 |
+| `delay`          | attempt                                            | `min(30 s, 500 ms * 2^(attempt-1))`                                                                     | 1               |
+| `handle_or_halt` | subscription id, event ref, step                   | `Done` or `Halted`                                                                                      | 1, 2, 12        |
+| `value_or_halt`  | subscription id, event ref, step returning a value | `(Done, value)` or `Halted`                                                                             | 1, 2, 15        |
+| `read_or_halt`   | subscription id, cursor, read step                 | `(Done, events)` or `Halted`                                                                            | 10              |
 
 Constants: `DETERMINISTIC_ATTEMPTS = 3`, `INITIAL_DELAY = 500 ms`, `MAX_DELAY = 30 s`,
 `DEGRADED_AFTER = 5 min`. A transient failure neither counts nor resets the count, and writes no
@@ -230,20 +230,20 @@ a counted failure at the cursor.
 
 Taken from **rust** `Registry` for the API and **python** for the pluggable store.
 
-| Function | Input | Output | 1002 |
-|---|---|---|---|
-| `register` | subscription id | nothing | 3 |
-| `retrying` | id, event ref, error, attempts | nothing | 3 |
-| `passed` | id | nothing | 3 |
-| `halt` | id, event ref, error, attempts (the first halt stays; logs at critical level) | nothing | 2, 3 |
-| `failed` | id, event ref, error | the stored attempt count after this failure | 12 |
-| `halt_process` | process, instance, command or event ref, error, attempts | nothing | 0006 §8, 12 |
-| `retry` | id | the event ref it was halted on | 13 |
-| `skip` | id, event id (must be the halted event) | nothing; adds the id to `skipped`, the worker passes over that event only | 13 |
-| `statuses` | none | list of the 1002 §3 entry | 3 |
-| `halted` | none | the halted entries | 3 |
-| `halted_processes` | none | the `haltedProcesses` entries of 1002 §3 | 3 |
-| `degraded` | now | `[{ id, since, error }]`: entries `retrying` for longer than `DEGRADED_AFTER` | 3, 10 |
+| Function           | Input                                                                         | Output                                                                        | 1002        |
+|--------------------|-------------------------------------------------------------------------------|-------------------------------------------------------------------------------|-------------|
+| `register`         | subscription id                                                               | nothing                                                                       | 3           |
+| `retrying`         | id, event ref, error, attempts                                                | nothing                                                                       | 3           |
+| `passed`           | id                                                                            | nothing                                                                       | 3           |
+| `halt`             | id, event ref, error, attempts (the first halt stays; logs at critical level) | nothing                                                                       | 2, 3        |
+| `failed`           | id, event ref, error                                                          | the stored attempt count after this failure                                   | 12          |
+| `halt_process`     | process, instance, command or event ref, error, attempts                      | nothing                                                                       | 0006 §8, 12 |
+| `retry`            | id                                                                            | the event ref it was halted on                                                | 13          |
+| `skip`             | id, event id (must be the halted event)                                       | nothing; adds the id to `skipped`, the worker passes over that event only     | 13          |
+| `statuses`         | none                                                                          | list of the 1002 §3 entry                                                     | 3           |
+| `halted`           | none                                                                          | the halted entries                                                            | 3           |
+| `halted_processes` | none                                                                          | the `haltedProcesses` entries of 1002 §3                                      | 3           |
+| `degraded`         | now                                                                           | `[{ id, since, error }]`: entries `retrying` for longer than `DEGRADED_AFTER` | 3, 10       |
 
 The **status store** is the `subscriptions` collection of section 4 in MongoDB on every target
 (see *Decided*): one document per subscription, `{ _id: <id>, position, state, event_id,
@@ -261,13 +261,13 @@ Taken from **python** (cursor and status in one `subscriptions` row) and **rust*
 the `position` field of the subscription's document in the `subscriptions` collection (M6), in
 MongoDB on every target (see *Decided*). PostgreSQL targets keep no cursor in PostgreSQL.
 
-| Function | Input | Output | 1002 |
-|---|---|---|---|
-| `load` | subscription id | Position? | 7 |
-| `resume` | subscription id | Position?, the id and hash of its event (`last`), the skipped event ids | 7, 11 |
-| `save` | id, Position (monotonic: never moves back), `last`, the skipped ids it has passed | nothing | 7 |
-| `ensure` | all ids, with their start (`beginning` or `end`) | nothing | 7 |
-| `carry_over` | old id, new id | nothing | 7 (renames, section 7) |
+| Function     | Input                                                                             | Output                                                                  | 1002                   |
+|--------------|-----------------------------------------------------------------------------------|-------------------------------------------------------------------------|------------------------|
+| `load`       | subscription id                                                                   | Position?                                                               | 7                      |
+| `resume`     | subscription id                                                                   | Position?, the id and hash of its event (`last`), the skipped event ids | 7, 11                  |
+| `save`       | id, Position (monotonic: never moves back), `last`, the skipped ids it has passed | nothing                                                                 | 7                      |
+| `ensure`     | all ids, with their start (`beginning` or `end`)                                  | nothing                                                                 | 7                      |
+| `carry_over` | old id, new id                                                                    | nothing                                                                 | 7 (renames, section 7) |
 
 A subscription that starts at the end stores `store.head()` before the app serves its first
 request (**rust** `process::prepare`, **nimbus** `getReactionLowerBound`). With roles split, the
@@ -281,12 +281,12 @@ Taken from **rust** `subscription.rs` (`Subscription`, `Keyed`, `Lanes`, `Window
 A subscription is a value with: `id`, `types` (event types it reads), `start` (`beginning` or
 `end`), `key(event) -> LaneKey?` and `handle(event) -> nothing`. One runner:
 
-| Function | Input | Output | 1002 |
-|---|---|---|---|
-| `run` | subscription, store, cursor, registry, pace | runs until stopped | 2, 7, 9 |
-| `window.admit` | position, hash of the event, size of its payload | ticket | 9 |
-| `window.done` | ticket | the new savable Position, if the gap-free prefix grew | 9 |
-| `lanes.queue` | key, task | nothing (same key: FIFO; up to `IN_FLIGHT = 16` keys in parallel) | 9 |
+| Function       | Input                                            | Output                                                            | 1002    |
+|----------------|--------------------------------------------------|-------------------------------------------------------------------|---------|
+| `run`          | subscription, store, cursor, registry, pace      | runs until stopped                                                | 2, 7, 9 |
+| `window.admit` | position, hash of the event, size of its payload | ticket                                                            | 9       |
+| `window.done`  | ticket                                           | the new savable Position, if the gap-free prefix grew             | 9       |
+| `lanes.queue`  | key, task                                        | nothing (same key: FIFO; up to `IN_FLIGHT = 16` keys in parallel) | 9       |
 
 - A `null` key means "no lane": the event is done at once (it touches nothing).
 - The cursor is saved over the gap-free prefix only, at most every 100 ms and once on stop.
@@ -307,10 +307,10 @@ A subscription is a value with: `id`, `types` (event types it reads), `start` (`
 
 Taken from **nimbus** `runtime/reaction.ts`.
 
-| Function | Input | Output | 1002 |
-|---|---|---|---|
-| `causation_id` | reactor (the subscription id), trigger id (event id or timer arming id), index | `<reactor>:<trigger>:<index>` | 9 (replay) |
-| `minted_id` | causation | UUIDv5 (URL namespace) of the causation | 9 (replay) |
+| Function       | Input                                                                          | Output                                  | 1002       |
+|----------------|--------------------------------------------------------------------------------|-----------------------------------------|------------|
+| `causation_id` | reactor (the subscription id), trigger id (event id or timer arming id), index | `<reactor>:<trigger>:<index>`           | 9 (replay) |
+| `minted_id`    | causation                                                                      | UUIDv5 (URL namespace) of the causation | 9 (replay) |
 
 Idempotency of a reaction comes from the causation stored on the event (M1) and checked by M2
 `replayed`. That works on both stores, so marker tables (`policy_mark`, `subscription_handled`,
@@ -321,10 +321,10 @@ as the only guard.
 
 Taken from **rust** / **nimbus** / **opencqrs**, which agree.
 
-| Function | Input | Output | Errors | 1002 |
-|---|---|---|---|---|
-| `key_<policy>` | event | the target subject; the source subject when the command mints its target; one constant when the command has no id | none | 9 |
-| `on_<policy>` | event | nothing; calls M3 `run_<command>` with `causation_id(<policy id>, event.id, 0)` | transient: rethrown; refusal: logged, done | 6 |
+| Function       | Input | Output                                                                                                            | Errors                                     | 1002 |
+|----------------|-------|-------------------------------------------------------------------------------------------------------------------|--------------------------------------------|------|
+| `key_<policy>` | event | the target subject; the source subject when the command mints its target; one constant when the command has no id | none                                       | 9    |
+| `on_<policy>`  | event | nothing; calls M3 `run_<command>` with `causation_id(<policy id>, event.id, 0)`                                   | transient: rethrown; refusal: logged, done | 6    |
 
 A policy is an M8 subscription with `start: end`.
 
@@ -335,25 +335,25 @@ Pure core taken from **nimbus** `runtime/processManager.ts`; engine and `Dispatc
 
 Core (pure, no I/O):
 
-| Function | Input | Output |
-|---|---|---|
-| `key` | definition, event | instance key? |
-| `on_event` | definition, instance, event, new arming id | `Step?` (new state, timers to arm and cancel, outbox entries, retired) |
-| `on_timer` | definition, instance, timer, now | `Step?` |
-| `outbox_id` | process, key, trigger, index | `<process>:<key>:<trigger>:<index>` |
+| Function    | Input                                      | Output                                                                 |
+|-------------|--------------------------------------------|------------------------------------------------------------------------|
+| `key`       | definition, event                          | instance key?                                                          |
+| `on_event`  | definition, instance, event, new arming id | `Step?` (new state, timers to arm and cancel, outbox entries, retired) |
+| `on_timer`  | definition, instance, timer, now           | `Step?`                                                                |
+| `outbox_id` | process, key, trigger, index               | `<process>:<key>:<trigger>:<index>`                                    |
 
 Engine:
 
-| Function | Input | Output | 1002 / 0006 |
-|---|---|---|---|
-| `handle` | event (the M8 `handle` of subscription `pm_<name>_1`, key `instance:<key>`) | nothing | 9, 0006 §4 |
-| `commit` | instance, step (state, timers, position, outbox in one write) | nothing | 0006 §5 |
-| `dispatch` | instance | sends the outbox in order through the command bus | 6 |
-| `tick` | now, how far the feed is | fires due timers once every event stored by then is applied | 0006 §7 |
-| `park` | instance, event | stores the event in the instance's inbox | 12 |
-| `retry_instance` | process, instance | clears the halt; the next `dispatch` sends the head entry again, then the inbox drains | 13 |
-| `skip_instance` | process, instance, command id or event id | drops that outbox entry (or passes over that event), clears the halt, drains the inbox | 13 |
-| `halted_instances` | none | list | 3 |
+| Function           | Input                                                                       | Output                                                                                 | 1002 / 0006 |
+|--------------------|-----------------------------------------------------------------------------|----------------------------------------------------------------------------------------|-------------|
+| `handle`           | event (the M8 `handle` of subscription `pm_<name>_1`, key `instance:<key>`) | nothing                                                                                | 9, 0006 §4  |
+| `commit`           | instance, step (state, timers, position, outbox in one write)               | nothing                                                                                | 0006 §5     |
+| `dispatch`         | instance                                                                    | sends the outbox in order through the command bus                                      | 6           |
+| `tick`             | now, how far the feed is                                                    | fires due timers once every event stored by then is applied                            | 0006 §7     |
+| `park`             | instance, event                                                             | stores the event in the instance's inbox                                               | 12          |
+| `retry_instance`   | process, instance                                                           | clears the halt; the next `dispatch` sends the head entry again, then the inbox drains | 13          |
+| `skip_instance`    | process, instance, command id or event id                                   | drops that outbox entry (or passes over that event), clears the halt, drains the inbox | 13          |
+| `halted_instances` | none                                                                        | list                                                                                   | 3           |
 
 Command bus: `send(command, payload, causation) -> Done | Rejected(reason) | Failed { transient }`
 (rust `Dispatch`). It calls M3 `run_<command>` in process. A transient failure keeps the entry in
@@ -386,9 +386,9 @@ outbox [{ id, command, type, data }], halted, failures, stepFailures, failingSte
 
 #### M12 `projection.<read_model>` (per read model; shared)
 
-| Function | Input | Output | 1002 |
-|---|---|---|---|
-| `key_<read_model>` | event | row key | 9 |
+| Function               | Input | Output                                            | 1002 |
+|------------------------|-------|---------------------------------------------------|------|
+| `key_<read_model>`     | event | row key                                           | 9    |
 | `project_<read_model>` | event | nothing (idempotent upsert or delete through M13) | 7, 9 |
 
 Every read model is an M8 subscription with `start: beginning`. Taken from all five (they agree).
@@ -403,15 +403,15 @@ when the row's `_position` is not older than the event.
 Taken from **opencqrs** `QueryEngine.Store` and **symfony** `RowSource` / `PageSource`. One
 implementation, over MongoDB, serves every target (see *Decided*).
 
-| Function | Input | Output |
-|---|---|---|
-| `upsert` | collection, key, row (sort copies and search words written by M14 `reindex`), position | nothing; applied only when the stored `_position` is absent or older |
-| `delete` | collection, key, position | nothing; applied only when the stored `_position` is absent or older |
-| `find` | collection, key | row? |
-| `page` | collection, filters, sort, limit, offset | `{ items, total }` |
-| `distinct` | collection, field, filters | values (facets) |
-| `candidates` | collection, words, filters | rows (search pre-filter) |
-| `ensure_indexes` | collection, fields | nothing |
+| Function         | Input                                                                                  | Output                                                               |
+|------------------|----------------------------------------------------------------------------------------|----------------------------------------------------------------------|
+| `upsert`         | collection, key, row (sort copies and search words written by M14 `reindex`), position | nothing; applied only when the stored `_position` is absent or older |
+| `delete`         | collection, key, position                                                              | nothing; applied only when the stored `_position` is absent or older |
+| `find`           | collection, key                                                                        | row?                                                                 |
+| `page`           | collection, filters, sort, limit, offset                                               | `{ items, total }`                                                   |
+| `distinct`       | collection, field, filters                                                             | values (facets)                                                      |
+| `candidates`     | collection, words, filters                                                             | rows (search pre-filter)                                             |
+| `ensure_indexes` | collection, fields                                                                     | nothing                                                              |
 
 Rows carry `_position` (a 64-bit integer: the event id on EventSourcingDB, the global sequence on
 PostgreSQL) beside `_sort`, `_words` and `_second`. M14 strips every field that starts with `_`
@@ -422,12 +422,12 @@ from its answers, so the HTTP answers do not change.
 Taken from **rust** `listing.rs` + `search.rs` + `text.rs` (the split by concern) with the
 function set every generator already has.
 
-| Function | Input | Output | Errors |
-|---|---|---|---|
-| `parse_params` | raw query string, parameter spec | params | `InvalidInput` (`INVALID_PARAMETER`, `UNKNOWN_PARAMETER`) |
-| `run` | query spec, params, rows (M13) | `{ items, total, facets?, hits? }` | `InvalidInput` |
-| `reindex` | row, spec | row with `_sort`, `_words`, `_second` | none |
-| text: `words`, `sort_copy`, `stem`, `osa_distance`, `distance_m` | | | |
+| Function                                                         | Input                            | Output                                | Errors                                                    |
+|------------------------------------------------------------------|----------------------------------|---------------------------------------|-----------------------------------------------------------|
+| `parse_params`                                                   | raw query string, parameter spec | params                                | `InvalidInput` (`INVALID_PARAMETER`, `UNKNOWN_PARAMETER`) |
+| `run`                                                            | query spec, params, rows (M13)   | `{ items, total, facets?, hits? }`    | `InvalidInput`                                            |
+| `reindex`                                                        | row, spec                        | row with `_sort`, `_words`, `_second` | none                                                      |
+| text: `words`, `sort_copy`, `stem`, `osa_distance`, `distance_m` |                                  |                                       |                                                           |
 
 Scoring runs in the app on both stores, so both targets answer the same page (rust, opencqrs,
 nimbus).
@@ -437,12 +437,12 @@ nimbus).
 Planner taken from **python** `boundaries.py` / **nimbus** `boundaries.ts`; guard split taken
 from **rust** (`dcb.rs` per store).
 
-| Function | Input | Output | Errors | 1002 |
-|---|---|---|---|---|
-| `plan` | new events | touched instances | none | |
-| `check` | instance, history, new events, the invariants the command may pass while they are broken | invariant? | none | |
-| `guard` (per store) | all touched instances, judge | one `boundary` precondition over all of them for M1 `append` | `Unreachable` | 5 |
-| `refuse` | command, boundary, invariant?, attempts | `InvariantViolation`, or `ConcurrentWrite` when invariant is empty | | 5 |
+| Function            | Input                                                                                    | Output                                                             | Errors        | 1002 |
+|---------------------|------------------------------------------------------------------------------------------|--------------------------------------------------------------------|---------------|------|
+| `plan`              | new events                                                                               | touched instances                                                  | none          |      |
+| `check`             | instance, history, new events, the invariants the command may pass while they are broken | invariant?                                                         | none          |      |
+| `guard` (per store) | all touched instances, judge                                                             | one `boundary` precondition over all of them for M1 `append`       | `Unreachable` | 5    |
+| `refuse`            | command, boundary, invariant?, attempts                                                  | `InvariantViolation`, or `ConcurrentWrite` when invariant is empty |               | 5    |
 
 On EventSourcingDB `guard` reads all instances with one EventQL query at one read position and returns an
 EventQL precondition (`e.id AS INT > position`, 0007 §5). On PostgreSQL it returns a guard the
@@ -451,25 +451,26 @@ not a boundary: it does not hold across two app instances.
 
 #### M16 `app` (bootstrap, roles, health, repair CLI, dev, external; shared, compose per store)
 
-| Function / route | Input | Output | 1002 |
-|---|---|---|---|
-| `main` | role from `APP_ROLE` (`api`, `worker`, `all`) | runs | 7 |
-| `probe_stores` | the role's stores | nothing; exits 78 on a configuration error | 11 |
-| `health` (`GET /health`) | status store, M1 `probe`, read store probe | the 1002 §3 body | 3 |
-| `health_subscriptions` (`GET /health/subscriptions`) | status store | `{ subscriptions }` | 3 |
-| `health_ready` (`GET /health/ready`) | the marks of the worker's boot | `{ ready: true }` or `503 STARTING` | 3 |
-| `dev_catalog`, `dev_bpmn`, `dev_events` (`/_dev/catalog`, `/_dev/bpmn`, `/_dev/events`) | | 1003 | |
-| `ops_status`, `ops_retry`, `ops_skip`, `ops_retry_instance`, `ops_skip_instance` | CLI arguments | JSON on stdout, exit code | 12, 13 |
-| external: `send`, `run_effects` (2 rounds), `signature_ok`, `fingerprint`, `seen` / `remember` | | 0010 | 16 |
-| compose | target | services | |
+| Function / route                                                                               | Input                                         | Output                                               | 1002         |
+|------------------------------------------------------------------------------------------------|-----------------------------------------------|------------------------------------------------------|--------------|
+| `main`                                                                                         | role from `APP_ROLE` (`api`, `worker`, `all`) | runs                                                 | 7            |
+| `probe_stores`                                                                                 | the role's stores                             | nothing; exits 78 on a configuration error           | 11           |
+| `health` (`GET /health`)                                                                       | status store, M1 `probe`, read store probe    | the 1002 §3 body                                     | 3            |
+| `health_subscriptions` (`GET /health/subscriptions`)                                           | status store                                  | `{ subscriptions }`                                  | 3            |
+| `health_ready` (`GET /health/ready`)                                                           | the marks of the worker's boot                | `{ ready: true }` or `503 STARTING`                  | 3            |
+| `dev_catalog`, `dev_bpmn`, `dev_events` (`/_dev/catalog`, `/_dev/bpmn`, `/_dev/events`)        |                                               | 1003                                                 |              |
+| `ops_status`, `ops_retry`, `ops_skip`, `ops_retry_instance`, `ops_skip_instance`               | CLI arguments                                 | JSON on stdout, exit code                            | 12, 13       |
+| external: `send`, `run_effects` (2 rounds), `signature_ok`, `fingerprint`, `seen` / `remember` |                                               | 0010                                                 | 16           |
+| flags (from 0.4): `start_flags`, `is_on`, `flags_ready`, `flag_gate`                           | the flag source                               | whether a flag is on; 501 `FLAG_OFF` at a gated door | 0002, R15-51 |
+| compose                                                                                        | target                                        | services                                             |              |
 
 **Roles (see *Decided*).** One image, one entry point; `APP_ROLE` picks what the process runs:
 
-| Role | Runs | Serves HTTP |
-|---|---|---|
-| `api` | commands, queries, `/health`, `/health/subscriptions`, `/health/ready`, `/_dev/*` when `DEV_CONSOLE` is `true` | yes |
-| `worker` | every M8 subscription (projections, policies, process manager feeds, outbound handlers), the M11 engine and its timers | no |
-| `all` | both, in one process | yes |
+| Role     | Runs                                                                                                                   | Serves HTTP |
+|----------|------------------------------------------------------------------------------------------------------------------------|-------------|
+| `api`    | commands, queries, `/health`, `/health/subscriptions`, `/health/ready`, `/_dev/*` when `DEV_CONSOLE` is `true`         | yes         |
+| `worker` | every M8 subscription (projections, policies, process manager feeds, outbound handlers), the M11 engine and its timers | no          |
+| `all`    | both, in one process                                                                                                   | yes         |
 
 - Every generated compose runs one `api` service and one `worker` service from the same image,
   plus the stores; both `restart: unless-stopped`. `all` is for local debugging only; tests,
@@ -504,15 +505,15 @@ in every generator. It runs in the worker image (`docker compose exec worker ops
 reads its configuration from the same environment as the worker, and talks to the stores only:
 never to a running process.
 
-| Command | Does | Exit codes |
-|---|---|---|
-| `ops status` | prints the status of every subscription and process manager | 0 nothing halted or degraded; 1 something halted or degraded; 3 store error |
-| `ops status --alive` | prints the worker heartbeat; touches no store | 0 the heartbeat is younger than 30 s; 1 otherwise |
-| `ops retry <subscription>` | clears the halt: `state` back to `running`, `attempts` 0; the worker tries the halted event again | 0 done; 1 not halted; 2 unknown id; 3 store error |
-| `ops skip <subscription> <eventId>` | clears the halt and names `<eventId>` (it must be the halted event) as the one event the worker passes over, logs at critical level | 0 done; 1 not halted, or halted on another event; 2 unknown id; 3 store error |
-| `ops retry-instance <pm> <instance>` | clears the instance's halt; the head outbox entry (or the event) is tried again, then the inbox drains | 0 done; 1 not halted; 2 unknown process or instance; 3 store error |
+| Command                                         | Does                                                                                                                                                                 | Exit codes                                                                                                |
+|-------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `ops status`                                    | prints the status of every subscription and process manager                                                                                                          | 0 nothing halted or degraded; 1 something halted or degraded; 3 store error                               |
+| `ops status --alive`                            | prints the worker heartbeat; touches no store                                                                                                                        | 0 the heartbeat is younger than 30 s; 1 otherwise                                                         |
+| `ops retry <subscription>`                      | clears the halt: `state` back to `running`, `attempts` 0; the worker tries the halted event again                                                                    | 0 done; 1 not halted; 2 unknown id; 3 store error                                                         |
+| `ops skip <subscription> <eventId>`             | clears the halt and names `<eventId>` (it must be the halted event) as the one event the worker passes over, logs at critical level                                  | 0 done; 1 not halted, or halted on another event; 2 unknown id; 3 store error                             |
+| `ops retry-instance <pm> <instance>`            | clears the instance's halt; the head outbox entry (or the event) is tried again, then the inbox drains                                                               | 0 done; 1 not halted; 2 unknown process or instance; 3 store error                                        |
 | `ops skip-instance <pm> <instance> <commandId>` | drops the outbox entry `<commandId>` (or passes over the halted event when `<commandId>` is its event id), clears the halt, the inbox drains; logs at critical level | 0 done; 1 not halted, or halted on another command or event; 2 unknown process or instance; 3 store error |
-| `ops verify` (PostgreSQL only) | checks the hash chain of the event table | 0 intact; 1 broken; 3 store error; 64 on EventSourcingDB, which keeps its own chain |
+| `ops verify` (PostgreSQL only)                  | checks the hash chain of the event table                                                                                                                             | 0 intact; 1 broken; 3 store error; 64 on EventSourcingDB, which keeps its own chain                       |
 
 - `<subscription>` and `<pm>` are the ids of section 4 (`policy_block_on_fee_1`,
   `pm_loan_watch_1`), exactly as `ops status` and `/health` show them. `<instance>` is the
@@ -542,14 +543,78 @@ never to a running process.
   worker as `DEGRADED` when the newest one is older than 60 s (1002 §3). A worker whose loop does nothing for 30 s ends itself:
   compose marks an unhealthy container and restarts only one that ended.
 
+#### From blueprint 0.4: M17 to M23
+
+Seven modules of the 0.4 proposals. Every app of a generator at blueprint 0.4 lists all seven, also
+one whose model uses none of them (then with no functions); an app at 0.3 lists none. The column
+**concern** says when a function is in use (section 5.2).
+
+#### M17 `auth` (0004, 0011; shared)
+
+| Function                                      | Does                                                                     | Concern   | Rule             |
+|-----------------------------------------------|--------------------------------------------------------------------------|-----------|------------------|
+| `bearer`                                      | the token of a request, from `Authorization: Bearer` only                | `auth`    | R15-2            |
+| `verify_jwt`, `map_claims`                    | the checked claims of a token; the subject, tenant and actors they name  | `auth`    | R15-5 to R15-8   |
+| `gate`                                        | the order of refusals from the token up to the field checks              | `auth`    | R15-1            |
+| `caller_of_token`, `caller_of`, `caller_meta` | the caller of a request, of a command, and the metadata its events carry | `auth`    | R15-9, R15-12    |
+| `prepare_auth`, `auth_ready`                  | the keys at boot, and whether the first key set is loaded                | `auth`    | R15-10, R15-11   |
+| `private_answer`                              | marks an answer for this caller only                                     | `auth`    | R15-4            |
+| `sign_in_router`, `prepare_sign_in`           | the doors of 0004 section 10 and their store                             | `sign-in` | R15-21 to R15-28 |
+| `argon_hash`, `argon_verify`                  | the password hash                                                        | `sign-in` | R15-21, R15-73   |
+
+#### M18 `access` (0004; shared)
+
+| Function                      | Does                                                              | Concern | Rule   |
+|-------------------------------|-------------------------------------------------------------------|---------|--------|
+| `permit`                      | whether a caller may run a command or a query                     | `auth`  | R15-14 |
+| `stamped`                     | every event of a command carries its caller                       | `auth`  | R15-12 |
+| `row_constraint`, `rows_when` | the row rule of a query as a constraint no parameter switches off | `auth`  | R15-15 |
+
+#### M19 `personal` (0003; per store)
+
+| Function                                   | Does                                                                          | Concern    | Rule           |
+|--------------------------------------------|-------------------------------------------------------------------------------|------------|----------------|
+| `split`                                    | takes the personal, secret and custom values out of an event                  | `personal` | R15-29         |
+| `join_personal`, `read_chains`, `chain_of` | the newest personal values of the rows, the chains of the subjects, one chain | `personal` | R15-32, R15-84 |
+| `prepare_personal`, `erase_forgotten`      | the tables at boot; forget again after a restore                              | `personal` | R15-33         |
+
+#### M20 `secrets` (0003; per store)
+
+| Function                  | Does                                                             | Concern   | Rule   |
+|---------------------------|------------------------------------------------------------------|-----------|--------|
+| `seal`, `open`, `matches` | stores a secret, reads an `encrypt` one back, checks a candidate | `secrets` | R15-34 |
+| `check_secrets_key`       | an app with an `encrypt` secret does not start without its key   | `secrets` | R15-34 |
+
+#### M21 `files` (0012; shared, store per target)
+
+| Function                                                                             | Does                                                       | Concern   | Rule           |
+|--------------------------------------------------------------------------------------|------------------------------------------------------------|-----------|----------------|
+| `multipart_body`, `with_files`                                                       | the multipart body of a command with upload fields         | `uploads` | R15-47         |
+| `sniff`, `sniffed`                                                                   | the type of a file from its first bytes                    | `uploads` | R15-48         |
+| `store_pending`, `keep_pending`, `drop_pending`, `sweep_pending`, `start_file_sweep` | pending files, kept with their event, swept when left over | `uploads` | R15-49         |
+| `file_answer`                                                                        | `GET /files/<id>` for a caller a query shows the file to   | `uploads` | R15-50         |
+| `forget_files`                                                                       | the files of a forgotten data subject                      | `uploads` | 0012 section 6 |
+
+#### M22 `customFields` (0003 section 8, 0017; shared)
+
+| Function                                         | Does                                                          | Concern  | Rule                   |
+|--------------------------------------------------|---------------------------------------------------------------|----------|------------------------|
+| `use_custom_field_definitions`, `custom_request` | the definitions of a tenant, and the custom part of a request | `custom` | 0003 section 8, R15-39 |
+| `feed_index`, `rebuild_index`                    | the erasable index of the custom values                       | `custom` | R15-42                 |
+
+#### M23 `openapi` (1004; shared)
+
+No function: the module is the file `openapi.json` the generator writes and the route that serves it
+(R15-52).
+
 ### 3. The store adapter boundary
 
 Two seams, nothing else per target:
 
-| Seam | Per store | Shared above it |
-|---|---|---|
+| Seam            | Per store                                                                                                                                                                                                                                                                  | Shared above it                                               |
+|-----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
 | **Event store** | M1 `store` (connect, `load`, `append`, `observe`, `head`, `query`, `probe`, `recent`, `classify`), the M15 `guard`, the store's schema (PostgreSQL: `eventstore` table with its `causation_id` column, append function, append lock 4711, notify channel), compose service | M2, M3, M4, M5, M8, M9, M10, M11 core and engine, M15 planner |
-| **Read store** | M7 `cursor`, M13 `rows`, the M6 status store, the M11 instance store and inbox, the inbound call log, the read store probe of M16: one MongoDB implementation per generator, the same for both targets | M12, M14, M16 |
+| **Read store**  | M7 `cursor`, M13 `rows`, the M6 status store, the M11 instance store and inbox, the inbound call log, the read store probe of M16: one MongoDB implementation per generator, the same for both targets                                                                     | M12, M14, M16                                                 |
 
 - The event store seam owns the version token (event id or playhead) and the precondition
   forms; nothing above it compares versions.
@@ -570,28 +635,28 @@ Two seams, nothing else per target:
 These strings appear in logs, health answers and the stores, so they are the same in every
 generator, not just the same words:
 
-| Item | Name |
-|---|---|
-| Projection subscription id | `<read_model_snake>_1` |
-| Policy subscription id | `policy_<policy_snake>_1` |
-| Process manager subscription id | `pm_<manager_snake>_1` |
-| External handler subscription id | `handler_<handler_snake>_1` |
-| Subscription start | projections `beginning`; policies, process managers and handlers `end` |
-| Cursor and status (one document per subscription, MongoDB) | collection `subscriptions` `{ _id: <id>, position, state, event_id, event_type, error, attempts, since, failures, last, skipped }` |
-| PM instances (MongoDB) | `pm_<manager_snake>` |
-| PM inbox of halted instances (MongoDB) | `pm_<manager_snake>_inbox` |
-| Inbound call log (0010, MongoDB) | `inbound_calls` |
-| Read model rows (MongoDB) | `rm_<read_model_snake>`, each row with `_position` |
-| Definition of the derived fields of the rows (MongoDB) | collection `derived_fields` `{ _id: <collection of the rows>, definition, upgrading: { definition, after } }`; `upgrading` only while an upgrade runs, `after` is the last row it has passed |
-| PostgreSQL event table, append lock, schema lock, notify channel | `eventstore`, `4711`, `4712`, `eventstore` |
-| PostgreSQL columns of the hash chain | `predecessor_hash`, `hash`, `hash_version`; the names of the other columns are a generator's own |
-| Roles (`APP_ROLE`) | `api`, `worker`, `all` |
-| Compose services | `api`, `worker` (fixed); `eventstore`, `readstore` (should) |
-| Repair CLI | `ops` with `status [--alive]`, `retry`, `skip`, `retry-instance`, `skip-instance` (M16); on PostgreSQL also `verify`, which `modules.json` does not list |
-| Worker heartbeat file | `$OPS_HEARTBEAT`, default `/tmp/esdm-worker.alive` |
-| Worker heartbeat in the read store (MongoDB) | collection `heartbeats` `{ _id: "worker", at }` |
-| `/health` `status` keys | `httpApi`, `eventStore`, `readStore`, `subscriptions`, `processes`, `worker` |
-| Exit codes | 0 ok, 1 halted, degraded or refused, 2 unknown id, 3 store error, 64 usage, 78 configuration error at boot |
+| Item                                                             | Name                                                                                                                                                                                         |
+|------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Projection subscription id                                       | `<read_model_snake>_1`                                                                                                                                                                       |
+| Policy subscription id                                           | `policy_<policy_snake>_1`                                                                                                                                                                    |
+| Process manager subscription id                                  | `pm_<manager_snake>_1`                                                                                                                                                                       |
+| External handler subscription id                                 | `handler_<handler_snake>_1`                                                                                                                                                                  |
+| Subscription start                                               | projections `beginning`; policies, process managers and handlers `end`                                                                                                                       |
+| Cursor and status (one document per subscription, MongoDB)       | collection `subscriptions` `{ _id: <id>, position, state, event_id, event_type, error, attempts, since, failures, last, skipped }`                                                           |
+| PM instances (MongoDB)                                           | `pm_<manager_snake>`                                                                                                                                                                         |
+| PM inbox of halted instances (MongoDB)                           | `pm_<manager_snake>_inbox`                                                                                                                                                                   |
+| Inbound call log (0010, MongoDB)                                 | `inbound_calls`                                                                                                                                                                              |
+| Read model rows (MongoDB)                                        | `rm_<read_model_snake>`, each row with `_position`                                                                                                                                           |
+| Definition of the derived fields of the rows (MongoDB)           | collection `derived_fields` `{ _id: <collection of the rows>, definition, upgrading: { definition, after } }`; `upgrading` only while an upgrade runs, `after` is the last row it has passed |
+| PostgreSQL event table, append lock, schema lock, notify channel | `eventstore`, `4711`, `4712`, `eventstore`                                                                                                                                                   |
+| PostgreSQL columns of the hash chain                             | `predecessor_hash`, `hash`, `hash_version`; the names of the other columns are a generator's own                                                                                             |
+| Roles (`APP_ROLE`)                                               | `api`, `worker`, `all`                                                                                                                                                                       |
+| Compose services                                                 | `api`, `worker` (fixed); `eventstore`, `readstore` (should)                                                                                                                                  |
+| Repair CLI                                                       | `ops` with `status [--alive]`, `retry`, `skip`, `retry-instance`, `skip-instance` (M16); on PostgreSQL also `verify`, which `modules.json` does not list                                     |
+| Worker heartbeat file                                            | `$OPS_HEARTBEAT`, default `/tmp/esdm-worker.alive`                                                                                                                                           |
+| Worker heartbeat in the read store (MongoDB)                     | collection `heartbeats` `{ _id: "worker", at }`                                                                                                                                              |
+| `/health` `status` keys                                          | `httpApi`, `eventStore`, `readStore`, `subscriptions`, `processes`, `worker`                                                                                                                 |
+| Exit codes                                                       | 0 ok, 1 halted, degraded or refused, 2 unknown id, 3 store error, 64 usage, 78 configuration error at boot                                                                                   |
 
 Projection, handler and PM ids follow nimbus, python and symfony, which already agree. The policy
 id gains a `policy_` prefix: four generators name policies in four ways today, and a projection
@@ -606,11 +671,11 @@ level 2 keep checking behaviour; this checks the cut.
 
 Three files hold the structure check:
 
-| File | What it is |
-|---|---|
-| `conformance/module-map.json` | section 2 and section 4 as data: modules, their functions with the concern that requires each, the operator-visible names, the case rule per language. Normative together with this section; a test keeps it equal to section 2. |
-| `conformance/modules.schema.json` | the JSON Schema (2020-12) of `modules.json`. |
-| `conformance/modules.py` | the check, modes `report` and `enforce`. |
+| File                              | What it is                                                                                                                                                                                                                       |
+|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `conformance/module-map.json`     | section 2 and section 4 as data: modules, their functions with the concern that requires each, the operator-visible names, the case rule per language. Normative together with this section; a test keeps it equal to section 2. |
+| `conformance/modules.schema.json` | the JSON Schema (2020-12) of `modules.json`.                                                                                                                                                                                     |
+| `conformance/modules.py`          | the check, modes `report` and `enforce`.                                                                                                                                                                                         |
 
 #### 5.1 The `modules.json` document
 
@@ -696,13 +761,24 @@ minor: a generator implementing blueprint 0.3 is version 0.3.z.
 Every module of section 2 is present in every app. Each function in `module-map.json` carries a
 concern; it is required when the concern holds for the model:
 
-| Concern | Holds when the model has | Functions |
-|---|---|---|
-| `always` | anything | all others |
-| `process` | a process manager | every M11 function |
-| `boundary` | a dynamic consistency boundary | M1 `query`, M2 `mutate_checked`, M4 `concurrent_write` and `invariant_violation`, every M15 function |
-| `external` | an external system | the M16 external functions (`send`, `run_effects`, `signature_ok`, `fingerprint`, `seen`, `remember`) |
-| `search` | a read model with paradigm `search-index` | M13 `candidates`, M14 `stem`, `osa_distance`, `distance_m` |
+| Concern    | Holds when the model has                            | Functions                                                                                             |
+|------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `always`   | anything                                            | all others                                                                                            |
+| `process`  | a process manager                                   | every M11 function                                                                                    |
+| `boundary` | a dynamic consistency boundary                      | M1 `query`, M2 `mutate_checked`, M4 `concurrent_write` and `invariant_violation`, every M15 function  |
+| `external` | an external system                                  | the M16 external functions (`send`, `run_effects`, `signature_ok`, `fingerprint`, `seen`, `remember`) |
+| `search`   | a read model with paradigm `search-index`           | M13 `candidates`, M14 `stem`, `osa_distance`, `distance_m`                                            |
+| `auth`     | an actors annotation or an `auth.yaml` (0004, 0011) | M17 but sign-in, every M18 function                                                                   |
+| `sign-in`  | an `auth.yaml` that issues tokens (0004 section 10) | M17 `sign_in_router`, `prepare_sign_in`, `argon_hash`, `argon_verify`                                 |
+| `personal` | a personal field (0003)                             | every M19 function                                                                                    |
+| `secrets`  | a secret field, or own sign-in                      | every M20 function                                                                                    |
+| `uploads`  | an upload field, model or custom (0012)             | every M21 function                                                                                    |
+| `custom`   | custom fields (0003 section 8)                      | every M22 function                                                                                    |
+| `flags`    | a `when` over flags (0002)                          | the M16 flag functions                                                                                |
+
+The concerns from `auth` on are not read from the `model` section of `modules.json`, so the check
+never requires their functions; it knows their names, and a module of M17 to M23 is required only in
+a document whose `blueprint` is 0.4.0 or newer.
 
 A per-item module needs its per-item functions once per item (`decide_<command>` and
 `run_<command>` for every command of the aggregate).
@@ -750,41 +826,41 @@ conformance/test_modules.py`.
 **MEASURED.** What each generator calls the item that this proposal names. "none" means the
 generator has no such unit today.
 
-| 1001 | nimbus | symfony | python | opencqrs | rust |
-|---|---|---|---|---|---|
-| M1 `store.append` | `writeEvents` (`write/decide.ts`, `eventstore/store.ts`) | `EventStore::append` (ESDB), Patchlevel `DoctrineDbalStore` (PG) | `esdb.append`, `Application.save` (PG) | OpenCQRS `EsdbClient.write`, `PostgresEventStoreClient.write` | `Store::append` |
-| M1 `store.load` | `subjectEvents` | `EventStore::read` / `Repository::load` | `read_versioned` / aggregate load | `CommandRouter` (framework) | `Store::load` |
-| M1 `store.observe` | ESDB observer / `startSubscriptionEngine` | `EventStream` / Patchlevel engine | `observe_events` / `select_notifications` | `observe` (framework) | `Store::observe` |
-| M1 `store.head` | `getReactionLowerBound` (inline) | `EventStore::position` | `esdb.head` | none | `Store::newest` |
-| M1 `store.classify` | inside `isTransientFailure` | inside `Failure::isTransient` | inside `is_transient` | inside `Subscriptions.isTransient` | `feed_failure`, `unreachable` |
-| M2 `write.mutate` | `decideAndWrite` | service `mutate` loop / `OptimisticWrite::run` | `_append_decided` / `_decided` | `Decide.send` | `store_domain::mutate` |
-| M2 `write.create` | `writeCreate` | service `create` / `OptimisticWrite::run` | `append(pristine=True)` / `save` | `CommandRouter` + `SubjectCondition.PRISTINE` | `store_domain::create` |
-| M2 `write.mutate_checked` | `writeWithBoundaries` | `boundaryConditions` / `BoundaryGuard::write` | `_append_checked` / `_save_checked` | `Decide.sendOn` + `Boundaries.locked` | `mutate_checked` |
-| M2 `minted_id` | `mintId` / `mintedIdentity` | `Causation::mintedId` | `reaction.new_id` | `Decide.mintedId` | `minted` |
-| M2 `replayed` | `replayed`, `isReplayedCreate` | `replay()` `done`, `causedBy` | `esdb.done` / `AlreadyDone` | `Decide.caused` | `Loaded::caused_by`, `replayed` |
-| M3 `decide_<command>` | `decide` in `core/commands/<cmd>.command.ts` | `<Agg>::<cmd>` (ESDB), aggregate method (PG) | `domain.<cmd>` (ESDB), aggregate method (PG) | `@CommandHandling` method | `<cmd>` |
-| M3 `evolve` | `applyEventTo<Agg>State` | `<Agg>State::apply` / `#[Apply]` | `apply_event` / `@event` evolvers | `@StateRebuilding` | `<Agg>State::apply` |
-| M3 `admit` | inline check in `decide` | inline `IllegalTransition` | `_admit` | `admit` | `admit` |
-| M4 `is_transient` | `isTransient` | `Failure::isTransient` | `is_transient` | `Subscriptions.isTransient` | `ApiError::is_transient` |
-| M4 `is_refusal` | `isRefusal` (PM only) | none (inline) | `REFUSALS` | `isRefusal` | `is_rejection` |
-| M5 `handle_or_halt` | `handleOrHalt`, `haltable` | `SubscriptionGuard::attempt` / `handle` | `Registry.handle_or_halt` | `Subscriptions.handleOrHalt` | `try_or_halt` |
-| M5 `value_or_halt` | none | none | `Registry.value_or_halt` | `FeedEvents.sequenceIdFor` (partly) | inside `follow_keyed` |
-| M5 `delay` | inline | `Failure::delayMs` | `delay` | inline | `Pace::delay` |
-| M6 registry | `shared/subscriptions.ts` `statuses` | `SubscriptionStatusStore` | `Registry` + `MongoStatuses` / `OrmStatuses` | `Subscriptions.TRACKERS` | `subscription::Registry` |
-| M7 cursor | `projection_cursors` (ESDB), `subscriptions` table (PG) | `subscription_cursors`, projector `lowerBound`, Patchlevel `subscriptions`, `process_feed` | `subscriptions` (both) | `MongoProgressTracker`, `event_handling_progress` | `load_cursor` / `save_cursor`, `event_handling_progress` |
-| M8 runner | `keyedProjection` (ESDB), `applyKeyed` (PG) | `Fanout` + `app:observe` (ESDB), `app:subscription:lane` (PG) | `keyed.Runner` (ESDB), `keyed.apply` (PG) | `Subscriptions.handleKeyed` | `run_keyed`, `Lanes`, `Window` |
-| M8 lane key | `<rm>RowKey`, `<p>PolicyKey`, `<pm>FeedKey`, `keyOf` | none | `key_<rm>`, `<p>_key` | `handleKeyed(... key ...)` | `key_<x>`, `Keyed::key` |
-| M9 `causation_id` | `reactionId` | `Causation::of` | `caused_by` context, `policy:<n>:<id>:0` | `GROUP + ":" + raw.id()` | `policy.<n>:<id>:<i>` |
-| M10 policy | `<p>Policy`, `<p>PolicyKey` | `<P>Policy::handle` | `<p>_policy`, `<p>_key` | `<P>Policy.onX`, `react` | `on_<p>`, `key_<p>` |
-| M11 core | `process/core.ts` `onEvent` / `onTimer` | `ProcessDefinition` + `ProcessRunner` | `pm_engine.feed` / `on_event` | `<Pm>ProcessManager.react` | `trait Process::react` |
-| M11 engine | `process/engine.ts` | `ProcessRunner` | `pm_engine.dispatch`, `fire_due` | `<Pm>ProcessManager.drain`, `commit` | `Engine`, `send`, `deliver`, `sweep` |
-| M11 command bus | direct handler call | `KernelCommandBus` (HTTP sub-request) | `send(entry)` | `Decide.send` | `Process::dispatch` -> `Dispatch` |
-| M12 projection | `project<Rm>`, `<rm>RowKey` | `<Rm>Projector::handle` / `#[Subscribe]` | `project_<rm>` / `fold_<rm>` | `<Rm>Projector` | `project_<rm>`, `key_<rm>` |
-| M13 rows | inside `<rm>.repository.ts` | `<Rm>Finder` (`RowSource`, `PageSource`, `SlimSource`) | `Rows` (`mongo.py`, `rows.py`) | `MongoStore` (`QueryEngine.Store`) | inside `listing::page` |
-| M14 query | `shared/query.ts` | `Shared/Query/QueryEngine` | `shared/query.py` | `QueryEngine` | `listing.rs`, `search.rs`, `text.rs` |
-| M15 boundary | `boundaries.ts` + `boundaryStore.ts` | `<Name>Boundary` + `boundaryConditions` / `BoundaryGuard` | `boundaries.py` + `locks.py` | `Boundaries` + `BoundaryLog` | `boundaries.rs` + `dcb.rs` |
-| M16 health | `http.ts` | `HealthController` | `shared/health.py` + `rule.health` | `HealthController` | `subscription::router` |
-| M16 roles | main isolate + HTTP isolates | `api`, `process`, `worker`/`app` lanes | `api`, `worker --part` | one process | one process |
+| 1001                      | nimbus                                                   | symfony                                                                                    | python                                       | opencqrs                                                      | rust                                                     |
+|---------------------------|----------------------------------------------------------|--------------------------------------------------------------------------------------------|----------------------------------------------|---------------------------------------------------------------|----------------------------------------------------------|
+| M1 `store.append`         | `writeEvents` (`write/decide.ts`, `eventstore/store.ts`) | `EventStore::append` (ESDB), Patchlevel `DoctrineDbalStore` (PG)                           | `esdb.append`, `Application.save` (PG)       | OpenCQRS `EsdbClient.write`, `PostgresEventStoreClient.write` | `Store::append`                                          |
+| M1 `store.load`           | `subjectEvents`                                          | `EventStore::read` / `Repository::load`                                                    | `read_versioned` / aggregate load            | `CommandRouter` (framework)                                   | `Store::load`                                            |
+| M1 `store.observe`        | ESDB observer / `startSubscriptionEngine`                | `EventStream` / Patchlevel engine                                                          | `observe_events` / `select_notifications`    | `observe` (framework)                                         | `Store::observe`                                         |
+| M1 `store.head`           | `getReactionLowerBound` (inline)                         | `EventStore::position`                                                                     | `esdb.head`                                  | none                                                          | `Store::newest`                                          |
+| M1 `store.classify`       | inside `isTransientFailure`                              | inside `Failure::isTransient`                                                              | inside `is_transient`                        | inside `Subscriptions.isTransient`                            | `feed_failure`, `unreachable`                            |
+| M2 `write.mutate`         | `decideAndWrite`                                         | service `mutate` loop / `OptimisticWrite::run`                                             | `_append_decided` / `_decided`               | `Decide.send`                                                 | `store_domain::mutate`                                   |
+| M2 `write.create`         | `writeCreate`                                            | service `create` / `OptimisticWrite::run`                                                  | `append(pristine=True)` / `save`             | `CommandRouter` + `SubjectCondition.PRISTINE`                 | `store_domain::create`                                   |
+| M2 `write.mutate_checked` | `writeWithBoundaries`                                    | `boundaryConditions` / `BoundaryGuard::write`                                              | `_append_checked` / `_save_checked`          | `Decide.sendOn` + `Boundaries.locked`                         | `mutate_checked`                                         |
+| M2 `minted_id`            | `mintId` / `mintedIdentity`                              | `Causation::mintedId`                                                                      | `reaction.new_id`                            | `Decide.mintedId`                                             | `minted`                                                 |
+| M2 `replayed`             | `replayed`, `isReplayedCreate`                           | `replay()` `done`, `causedBy`                                                              | `esdb.done` / `AlreadyDone`                  | `Decide.caused`                                               | `Loaded::caused_by`, `replayed`                          |
+| M3 `decide_<command>`     | `decide` in `core/commands/<cmd>.command.ts`             | `<Agg>::<cmd>` (ESDB), aggregate method (PG)                                               | `domain.<cmd>` (ESDB), aggregate method (PG) | `@CommandHandling` method                                     | `<cmd>`                                                  |
+| M3 `evolve`               | `applyEventTo<Agg>State`                                 | `<Agg>State::apply` / `#[Apply]`                                                           | `apply_event` / `@event` evolvers            | `@StateRebuilding`                                            | `<Agg>State::apply`                                      |
+| M3 `admit`                | inline check in `decide`                                 | inline `IllegalTransition`                                                                 | `_admit`                                     | `admit`                                                       | `admit`                                                  |
+| M4 `is_transient`         | `isTransient`                                            | `Failure::isTransient`                                                                     | `is_transient`                               | `Subscriptions.isTransient`                                   | `ApiError::is_transient`                                 |
+| M4 `is_refusal`           | `isRefusal` (PM only)                                    | none (inline)                                                                              | `REFUSALS`                                   | `isRefusal`                                                   | `is_rejection`                                           |
+| M5 `handle_or_halt`       | `handleOrHalt`, `haltable`                               | `SubscriptionGuard::attempt` / `handle`                                                    | `Registry.handle_or_halt`                    | `Subscriptions.handleOrHalt`                                  | `try_or_halt`                                            |
+| M5 `value_or_halt`        | none                                                     | none                                                                                       | `Registry.value_or_halt`                     | `FeedEvents.sequenceIdFor` (partly)                           | inside `follow_keyed`                                    |
+| M5 `delay`                | inline                                                   | `Failure::delayMs`                                                                         | `delay`                                      | inline                                                        | `Pace::delay`                                            |
+| M6 registry               | `shared/subscriptions.ts` `statuses`                     | `SubscriptionStatusStore`                                                                  | `Registry` + `MongoStatuses` / `OrmStatuses` | `Subscriptions.TRACKERS`                                      | `subscription::Registry`                                 |
+| M7 cursor                 | `projection_cursors` (ESDB), `subscriptions` table (PG)  | `subscription_cursors`, projector `lowerBound`, Patchlevel `subscriptions`, `process_feed` | `subscriptions` (both)                       | `MongoProgressTracker`, `event_handling_progress`             | `load_cursor` / `save_cursor`, `event_handling_progress` |
+| M8 runner                 | `keyedProjection` (ESDB), `applyKeyed` (PG)              | `Fanout` + `app:observe` (ESDB), `app:subscription:lane` (PG)                              | `keyed.Runner` (ESDB), `keyed.apply` (PG)    | `Subscriptions.handleKeyed`                                   | `run_keyed`, `Lanes`, `Window`                           |
+| M8 lane key               | `<rm>RowKey`, `<p>PolicyKey`, `<pm>FeedKey`, `keyOf`     | none                                                                                       | `key_<rm>`, `<p>_key`                        | `handleKeyed(... key ...)`                                    | `key_<x>`, `Keyed::key`                                  |
+| M9 `causation_id`         | `reactionId`                                             | `Causation::of`                                                                            | `caused_by` context, `policy:<n>:<id>:0`     | `GROUP + ":" + raw.id()`                                      | `policy.<n>:<id>:<i>`                                    |
+| M10 policy                | `<p>Policy`, `<p>PolicyKey`                              | `<P>Policy::handle`                                                                        | `<p>_policy`, `<p>_key`                      | `<P>Policy.onX`, `react`                                      | `on_<p>`, `key_<p>`                                      |
+| M11 core                  | `process/core.ts` `onEvent` / `onTimer`                  | `ProcessDefinition` + `ProcessRunner`                                                      | `pm_engine.feed` / `on_event`                | `<Pm>ProcessManager.react`                                    | `trait Process::react`                                   |
+| M11 engine                | `process/engine.ts`                                      | `ProcessRunner`                                                                            | `pm_engine.dispatch`, `fire_due`             | `<Pm>ProcessManager.drain`, `commit`                          | `Engine`, `send`, `deliver`, `sweep`                     |
+| M11 command bus           | direct handler call                                      | `KernelCommandBus` (HTTP sub-request)                                                      | `send(entry)`                                | `Decide.send`                                                 | `Process::dispatch` -> `Dispatch`                        |
+| M12 projection            | `project<Rm>`, `<rm>RowKey`                              | `<Rm>Projector::handle` / `#[Subscribe]`                                                   | `project_<rm>` / `fold_<rm>`                 | `<Rm>Projector`                                               | `project_<rm>`, `key_<rm>`                               |
+| M13 rows                  | inside `<rm>.repository.ts`                              | `<Rm>Finder` (`RowSource`, `PageSource`, `SlimSource`)                                     | `Rows` (`mongo.py`, `rows.py`)               | `MongoStore` (`QueryEngine.Store`)                            | inside `listing::page`                                   |
+| M14 query                 | `shared/query.ts`                                        | `Shared/Query/QueryEngine`                                                                 | `shared/query.py`                            | `QueryEngine`                                                 | `listing.rs`, `search.rs`, `text.rs`                     |
+| M15 boundary              | `boundaries.ts` + `boundaryStore.ts`                     | `<Name>Boundary` + `boundaryConditions` / `BoundaryGuard`                                  | `boundaries.py` + `locks.py`                 | `Boundaries` + `BoundaryLog`                                  | `boundaries.rs` + `dcb.rs`                               |
+| M16 health                | `http.ts`                                                | `HealthController`                                                                         | `shared/health.py` + `rule.health`           | `HealthController`                                            | `subscription::router`                                   |
+| M16 roles                 | main isolate + HTTP isolates                             | `api`, `process`, `worker`/`app` lanes                                                     | `api`, `worker --part`                       | one process                                                   | one process                                              |
 
 ## Implementation status
 

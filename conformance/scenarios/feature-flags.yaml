@@ -1,0 +1,39 @@
+# C4 scenario: feature-flags - the 0002 flags amendment: a reaction or a door runs only when its
+# when holds. The app runs with flags: url; the runner serves FLAGS_URL and changes it between steps.
+app: shop
+model: esdm-extensions/examples/0002-flags/model
+targets: [nimbus-esdb, nimbus-postgres]
+flags: url
+
+steps:
+  - name: place-order-flag-on
+    flags: { newPricing: true }
+    post: billing/place-order
+    body: { id: "ord-1", total: 49 }
+    capture: A
+  - name: place-order-flag-off
+    flags: { newPricing: false }
+    post: billing/place-order
+    body: { id: "ord-2", total: 12 }
+    capture: B
+  - name: gated-door-flag-off
+    flags: { newPricing: false }
+    post: billing/create-charge
+    body: { id: "chg-9", amount: 5 }
+    expect: 501
+  - name: flip-flag-on
+    flags: { newPricing: true }
+    wait: flags-refreshed
+  - name: gated-door-flag-on
+    post: billing/create-charge
+    body: { id: "chg-9", amount: 5 }
+    expect: 200
+
+checkpoints:
+  # Both orders are stored. Two charges exist: the one for ord-1 (flag on) and chg-9 (posted after the
+  # flip). The 501 wrote nothing, and ord-2, skipped while the flag was off, stays uncharged: a skip is final.
+  - name: charges-after-flip
+    get: _dev/events
+    expect:
+      placed: 2
+      created: 2
