@@ -1,0 +1,85 @@
+# C4 scenario: early token end - the 0011 early token end amendment (blueprint 0.5, R16-47 to R16-49).
+# The runner serves the OIDC issuer (`issuer: runner`) and signs every token per request, so a
+# relative `iat` is read against the app's test clock at that moment. `iat: now-60s` is a token
+# issued a minute before the request; a row of `token_not_before` written after it ends it.
+# Logout tokens come from the same issuer, for the client id `people-app` of wiring/auth.yaml.
+# Step keys of 0.5: ../README.md.
+app: people
+model: esdm-extensions/examples/0011-early-token-end/model
+wiring: esdm-extensions/examples/0011-early-token-end/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+issuer: runner
+tokens:
+  ann-old:   { sub: p-1, roles: [member], iat: now-60s }
+  ann-new:   { sub: p-1, roles: [member], iat: now }
+  bo-old:    { sub: p-2, roles: [member], iat: now-60s }
+  bo-new:    { sub: p-2, roles: [member], iat: now }
+  cy-old:    { sub: p-3, roles: [member], iat: now-60s }
+  cy-mid:    { sub: p-3, roles: [member], iat: now-5s }
+  cy-no-iat: { sub: p-3, roles: [member], iat: null }
+  dee-old:   { sub: p-4, roles: [member], iat: now-60s }
+  support:   { sub: u-sup, roles: [support-agent], iat: now-120s }
+  acting:    { sub: p-4, roles: [member], act: { sub: u-sup }, iat: now-60s }
+
+steps:
+  - { name: ann-joins, post: profiles/create-profile, body: { id: p-1, email: "ann@example.test" }, as: ann-old, expect: 200 }
+  - { name: bo-joins, post: profiles/create-profile, body: { id: p-2, email: "bo@example.test" }, as: bo-old, expect: 200 }
+  - { name: cy-joins, post: profiles/create-profile, body: { id: p-3, email: "cy@example.test" }, as: cy-old, expect: 200 }
+  - { name: dee-joins, post: profiles/create-profile, body: { id: p-4, email: "dee@example.test" }, as: dee-old, expect: 200 }
+
+checkpoints:
+  # A token without iat passes while its subject has no row.
+  - { name: no-iat-no-row, get: profiles/my-profile, as: cy-no-iat, expect: 200 }
+
+  # R16-47.forget-ends-token: after forget, a live token of the subject issued before it is 401
+  # TOKEN_INVALID with the one body of R15-3.
+  - { name: ann-reads, get: profiles/my-profile, as: ann-old, expect: 200 }
+  - { name: ann-forgets, post: profiles/forget-me, body: { id: p-1 }, as: ann-old, expect: 200 }
+  - name: ann-old-token-ended
+    get: profiles/my-profile
+    as: ann-old
+    expect: { status: 401, code: TOKEN_INVALID }
+  - { name: same-body-as-bad-token, get: profiles/my-profile, bearer: "not.a.token", expect: { status: 401, same-as: ann-old-token-ended } }
+  # R16-47.forget-ends-token: not_before is rounded up to the next whole second; two seconds later a
+  # freshly issued token (iat at or after the row) passes.
+  - { name: two-seconds, dev: advance-clock, seconds: 2 }
+  - { name: ann-new-token-passes, get: profiles/my-profile, as: ann-new, expect: 200 }
+
+  # R16-48.ops-token-end: the ops verb writes the row; a later call keeps the later time.
+  - name: end-cy
+    ops: [token-end, p-3]
+    expect: { exit: 0, ended: p-3 }
+  - { name: cy-old-ended, get: profiles/my-profile, as: cy-old, expect: { status: 401, code: TOKEN_INVALID } }
+  # R16-47: a token without iat is refused once its subject has a row.
+  - { name: cy-no-iat-ended, get: profiles/my-profile, as: cy-no-iat, expect: { status: 401, code: TOKEN_INVALID } }
+  # A token issued 5 s before the request, 10 s after the first row, passes; a second call moves the
+  # row to the later time, which ends it.
+  - { name: ten-seconds, dev: advance-clock, seconds: 10 }
+  - { name: cy-mid-passes, get: profiles/my-profile, as: cy-mid, expect: 200 }
+  - { name: end-cy-again, ops: [token-end, p-3], expect: { exit: 0, ended: p-3 } }
+  - { name: cy-mid-ended, get: profiles/my-profile, as: cy-mid, expect: { status: 401, code: TOKEN_INVALID } }
+
+  # R16-47.acting-both-subjects: a row for the real person ends an acting token too.
+  - { name: start-acting, post: access/start-acting, body: { subject: p-4, reason: "ticket 42" }, as: support, expect: 200 }
+  - { name: acting-passes, post: profiles/change-email, body: { id: p-4, email: "dee@new.example.test" }, as: acting, expect: 200 }
+  - { name: end-support, ops: [token-end, u-sup], expect: { exit: 0, ended: u-sup } }
+  - { name: acting-ended, post: profiles/change-email, body: { id: p-4, email: "dee@other.example.test" }, as: acting, expect: { status: 401, code: TOKEN_INVALID } }
+  - { name: dee-own-token-lives, get: profiles/my-profile, as: dee-old, expect: 200 }
+
+  # R16-49.backchannel: a valid logout token ends Bo's tokens issued before it.
+  - { name: bo-reads, get: profiles/my-profile, as: bo-old, expect: 200 }
+  - name: logout-bo
+    logout-token: { sub: p-2, jti: j-1 }
+    expect: { status: 200, headers: { Cache-Control: no-store }, empty-body: true }
+  - { name: bo-old-ended, get: profiles/my-profile, as: bo-old, expect: { status: 401, code: TOKEN_INVALID } }
+  # R16-49.backchannel: a replay, a nonce, a sid without sub, a wrong aud, a missing event and an
+  # expired token are all 400 LOGOUT_TOKEN_INVALID.
+  - { name: replay, logout-token: { sub: p-2, jti: j-1 }, expect: { status: 400, code: LOGOUT_TOKEN_INVALID } }
+  - { name: with-nonce, logout-token: { sub: p-2, jti: j-2, nonce: n-1 }, expect: { status: 400, code: LOGOUT_TOKEN_INVALID } }
+  - { name: sid-only, logout-token: { sub: null, sid: s-1, jti: j-3 }, expect: { status: 400, code: LOGOUT_TOKEN_INVALID } }
+  - { name: wrong-aud, logout-token: { sub: p-2, jti: j-4, aud: another-app }, expect: { status: 400, code: LOGOUT_TOKEN_INVALID } }
+  - { name: no-event, logout-token: { sub: p-2, jti: j-5, events: {} }, expect: { status: 400, code: LOGOUT_TOKEN_INVALID } }
+  - { name: expired, logout-token: { sub: p-2, jti: j-6, exp: now-600s }, expect: { status: 400, code: LOGOUT_TOKEN_INVALID } }
+  # A failed logout token wrote no row: two seconds on, Bo's new token passes.
+  - { name: two-more-seconds, dev: advance-clock, seconds: 2 }
+  - { name: bo-new-passes, get: profiles/my-profile, as: bo-new, expect: 200 }

@@ -46,7 +46,10 @@ them as `hits`). The commands for `core`, for both tiers and for a single test a
 | `external-systems` | `0010-external-systems`             |
 
 The tests of 0.4 name the apps of [examples/](../examples/README.md) by their folder (`0003-data-classes`,
-`0004-actors`, `0004-sign-in`, `0012-uploads`, `0017-field-types`, `0002-flags`).
+`0004-actors`, `0004-sign-in`, `0012-uploads`, `0017-field-types`, `0002-flags`). The tests of 0.5 name the examples of 0.5 the same way
+(`1002-rate-limits`, `0003-key-ring`, `0003-audit-log`, `0004-second-factor`, `0004-factor-claims`, `0011-early-token-end`,
+`0012-safe-downloads`); their vector files are in [vectors/0.5/](vectors/README.md#the-files-of-05), and the security set
+of 1008 has its own probe models in [conformance/security/](../conformance/README.md).
 
 `todo` and `orders` are in the `examples/` of each generator. A "stack" is the app with its stores, started with its compose file.
 
@@ -347,7 +350,7 @@ Names in capitals inside the entries stand for these values.
 - Then: a flipped flag takes effect within one poll; a failed poll keeps values and marks degraded
 - Old code: a flag needed a restart, or a failed fetch turned every flag off
 
-### Proposal 0003 (31 tests)
+### Proposal 0003 (52 tests)
 
 **`V.hash-chain-v2`** (R15-36, vector, core, postgresql only, since 0.4.0)
 
@@ -566,7 +569,154 @@ Names in capitals inside the entries stand for these values.
 - Then: an unknown field, `facet: false`, an unset flag, a model field and another tenant's field each answer their fixed message
 - Old code: an unknown facet was ignored silently
 
-### Proposal 0004 (46 tests)
+**`R16-3.pg-needed`** (R16-3, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`) on the EventSourcingDB target
+- When: the app boots without `PG_URL`
+- Then: boot exits 78 and names the missing setting
+- Old code: an app with an audit door started and failed at the first read of the index
+
+**`R16-20.ring-decode`** (R16-20, unit, core, since 0.5.0)
+
+- Given: the decoder of SECRETS_KEY and SECRETS_KEYS_OLD
+- When: a short key, a bad base64 character, a wrong padding, an empty entry and a doubled key
+- Then: each exits 78 without the key in the message
+- Old code: a bad key was used as it decoded and sealed data that no later key could open
+
+**`R16-21.subkeys`** (R16-21, unit, core, since 0.5.0)
+
+- Given: the vector file `vectors/0.5/key-ring.json`
+- When: the subkeys, key ids and 0.4 lookup key of its fixed root keys are derived
+- Then: the three subkeys, the key id and the 0.4 lookup key equal the vector
+- Old code: the root key was used for every purpose, so a key had no id to find its rows
+
+**`R16-22.rows-carry-key-id`** (R16-22, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`)
+- When: a customer registers with a bank account and an e-mail
+- Then: the new `encrypt` row and the new lookup row carry the current key id; the password's `hash` row has none
+- Old code: a row did not say which key sealed it
+
+**`R16-23.rotation-keeps-uniqueness`** (R16-23, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`)
+- When: after a register, the app restarts with a new SECRETS_KEY and the old key in SECRETS_KEYS_OLD, and a second customer registers with the first e-mail in another case
+- Then: old secrets open and the second register is refused
+- Old code: after a key change the old secrets could not be read and a known e-mail registered again
+
+**`R16-24.unknown-key-exits-78`** (R16-24, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`) with rows under one key
+- When: the app restarts with another key and without the old one
+- Then: boot exits 78 naming the key id and the row count
+- Old code: the app started with a wrong key and failed on each read
+
+**`R16-24.legacy-rows-checked`** (R16-24, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`) with rows of the 0.4 format
+- When: the app restarts with a ring that does not open them
+- Then: boot exits 78 with the message of the 0.4 format
+- Old code: a wrong key went unseen when only lookup rows existed, and duplicates registered
+
+**`R16-25.rekey-resumes`** (R16-25, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`) after a key change with rows under the old key
+- When: `ops rekey` is stopped after one batch, then run again; then `ops rekey --check`
+- Then: zero rows of the old key id are left; `--check` changes nothing and answers `left` and `left_by_table`
+- Old code: a rekey had to run in one go and could not be resumed
+
+**`R16-25.rekey-beside-writes`** (R16-25, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`) after a key change
+- When: a row is changed by a live write while `ops rekey` runs
+- Then: the row is not overwritten with an old value
+- Old code: the rekey wrote back a value it had read before the live write
+
+**`R16-26.forget-events-at-boot`** (R16-26, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`)
+- When: the personal tables are restored to before a forget while the event store is newer, and the app boots
+- Then: the subject is erased before ready
+- Old code: a restore brought back the personal data of a forgotten person
+
+**`R16-27.forget-list-roundtrip`** (R16-27, live, core, since 0.5.0)
+
+- Given: the key ring example app (`0003-key-ring`)
+- When: both stores are restored to before a forget, then `ops forgotten-import` of the newest list runs
+- Then: the subject is erased before ready and no event is written
+- Old code: a restore of both stores brought back a forgotten person with no record of the forget
+
+**`R16-27.bad-list`** (R16-27, unit, core, since 0.5.0)
+
+- Given: `ops forgotten-import`
+- When: an unreadable list and a path outside OPS_FILES_DIR
+- Then: each exits 1 BAD_FORGET_LIST and imports nothing
+- Old code: a half read list imported some subjects and the rest silently not
+
+**`R16-28.no-annotation-no-door`** (R16-28, live, core, since 0.5.0)
+
+- Given: the data classes example app (`0003-data-classes`), whose aggregates have no `audit`
+- When: the audit path of a record is read
+- Then: it is 404 and the app has no `audit_index`
+- Old code: an audit door existed for every aggregate
+
+**`R16-29.record-entries`** (R16-29, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`)
+- When: three changes to one record, one by an acting person, then the record's audit door is read
+- Then: three entries answer newest first with the right callers and `realSubject`
+- Old code: nobody could see who changed a record
+
+**`R16-29.foreign-record-403`** (R16-29, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`) with two tenants
+- When: an auditor reads another tenant's record and an unknown id
+- Then: both answer byte-equal 403 ACCESS_DENIED
+- Old code: the answer told whether a foreign id existed
+
+**`R16-29.parameters`** (R16-29, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`)
+- When: the audit door is read with `types`, `from`, `to` and `sort=time`, then with `pageSize=201`, an unknown type and a repeated parameter
+- Then: the filters and the order apply; the bad ones are 400 INVALID_PARAMETER
+- Old code: the door had no paging or filter, and a bad parameter was ignored
+
+**`R16-30.values-by-rights`** (R16-30, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`)
+- When: an admin and an auditor read the same record's entries
+- Then: the admin sees `none` values and masked personal values, the auditor each event's own value, both `{"secret": true}` for the secret
+- Old code: the audit log showed every reader the newest personal values and the secrets
+
+**`R16-31.caller-door`** (R16-31, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`) with two tenants
+- When: one user acts on two records, then the caller door is read by a reader of the same tenant, one of another tenant and with an acting token
+- Then: the reader of the tenant sees both actions, the other tenant nothing, and the acting token is 403
+- Old code: nobody could see what one user did across records
+
+**`R16-32.index-replay-safe`** (R16-32, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`)
+- When: the feed of `audit-index` is replayed from the start
+- Then: one row per event remains and the rows hold ids only
+- Old code: a replay doubled the rows, and personal values sat in an index that forget does not touch
+
+**`R16-33.rebuild-same-answer`** (R16-33, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`) with some entries
+- When: `ops rebuild-audit-index` runs
+- Then: the caller door answers the same before and after
+- Old code: a lost index could not be rebuilt
+
+**`R16-34.forget-keeps-entries`** (R16-34, live, core, since 0.5.0)
+
+- Given: the audit log example app (`0003-audit-log`)
+- When: the data subject of a record is forgotten, then the entries are read
+- Then: the entries stay and the subject's values read `{"erased": true}` for every reader
+- Old code: forget deleted the history, or the history kept the erased values
+
+### Proposal 0004 (61 tests)
 
 **`R15-1.order-of-refusals`** (R15-1, live, core, since 0.4.0)
 
@@ -889,6 +1039,111 @@ Names in capitals inside the entries stand for these values.
 - When: an account registers and asks for a reset
 - Then: the default stub posts the confirmation and reset tokens to `SIGN_IN_DELIVERY_URL`; no `/_dev` answer and no log line holds them
 - Old code: a test could read the tokens only from a `/_dev` route, which handed out a secret
+
+**`R16-35.factor-required`** (R16-35, live, core, since 0.5.0)
+
+- Given: the factor claims example app (`0004-factor-claims`) with a test key in `auth.yaml`
+- When: the `needs-factor` door is called with a token with `amr: ["pwd"]` and with `amr: ["pwd", "mfa"]`
+- Then: the first is 401 FACTOR_REQUIRED with the RFC 9470 header; the second passes
+- Old code: a stolen password was enough for every door
+
+**`R16-35.acr-values`** (R16-35, live, core, since 0.5.0)
+
+- Given: the factor claims example app (`0004-factor-claims`) with a test key in `auth.yaml` with an `acr` factor rule
+- When: the door is called with a token without the `acr` and with it
+- Then: the header names `acr_values`; a matching `acr` passes
+- Old code: a provider could not tell which level to ask for
+
+**`R16-36.factor-config`** (R16-36, unit, core, since 0.5.0)
+
+- Given: the checks of `claims.factor`
+- When: both keys, an empty list and a value that is no text; and `needs-factor` in issuer mode without a rule
+- Then: each bad rule is 0004-E5 and exits 78; the model without a rule is 0004-E16; issue mode defaults to `{amr: [mfa]}`
+- Old code: a bad rule passed every token or none
+
+**`R16-37.totp-enroll`** (R16-37, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`)
+- When: TOTP start, confirm with a right code, then a sign-in; and a confirm with a wrong code
+- Then: the sign-in needs the code; a wrong confirm code is 400 rule `code` and counts on the name key
+- Old code: a factor could be turned on without proof of the code, or guessed without limit
+
+**`R16-37.confirm-ends-other-sessions`** (R16-37, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with two sessions of one account
+- When: TOTP confirm and later remove run in one session
+- Then: both end every other session family of the account
+- Old code: an old session without the factor stayed valid after TOTP was turned on
+
+**`R16-38.totp-vectors`** (R16-38, unit, core, since 0.5.0)
+
+- Given: the vector file `vectors/0.5/totp.json`
+- When: the codes of its RFC 6238 times and the drift window are computed
+- Then: every code and every accepted or refused step equals the vector
+- Old code: codes of another step or another algorithm passed
+
+**`R16-38.code-once`** (R16-38, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with TOTP on
+- When: the same code is sent twice, also in parallel
+- Then: it passes once
+- Old code: a seen code could be replayed in the same 30 s
+
+**`R16-39.two-step-sign-in`** (R16-39, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with TOTP on
+- When: the right password, then a wrong code, then the same challenge again
+- Then: the password answers FACTOR_REQUIRED with a challenge; a wrong code ends the challenge and counts per name and address
+- Old code: a password alone signed in, or codes could be guessed on one challenge
+
+**`R16-40.recovery-codes`** (R16-40, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with TOTP on
+- When: a sign-in with a recovery code, the same code again, then a renew and an old code
+- Then: a recovery code signs in once with `amr` `["pwd","mfa"]`; a renewed set voids the old one
+- Old code: a recovery code could be used twice
+
+**`R16-41.amr-kept-on-refresh`** (R16-41, unit, core, since 0.5.0)
+
+- Given: the token issuer of own sign-in
+- When: a sign-in of each kind, then a refresh
+- Then: each sign-in kind issues its `amr`; a refresh issues the family's `amr`
+- Old code: a refresh issued a token without the factor, or with one it never had
+
+**`R16-42.enrollment-needs-mfa`** (R16-42, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with TOTP on
+- When: a token without `mfa` starts TOTP, registers a passkey and renews the codes
+- Then: each is 401 FACTOR_REQUIRED
+- Old code: an old password-only session could add a factor of its own and gain `mfa`
+
+**`R16-43.passkey-ceremony`** (R16-43, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with `issue.passkeys` for `localhost`
+- When: the runner's software authenticator registers and signs in; then a replayed challenge and a wrong origin
+- Then: register and sign-in pass with `amr` `["swk","mfa"]`; the replay and the wrong origin are refused
+- Old code: a passkey could not be used, or one assertion could be replayed
+
+**`R16-44.forget-factor-data`** (R16-44, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with TOTP on and a passkey
+- When: the account is forgotten
+- Then: the TOTP secrets, the step, the passkeys and the factor tokens are deleted
+- Old code: forget left factor data of the person behind
+
+**`R16-45.lock-door`** (R16-45, live, core, since 0.5.0)
+
+- Given: the second factor example app (`0004-second-factor`) with a writer of each of two teams
+- When: `lock-account` of an account with a live token, a sign-in, `unlock-account`, and a lock of another team's account
+- Then: the live token ends at the next request and sign-in is refused; unlock restores it; the other team's account is 403
+- Old code: an admin had no door to lock an account, only the server's `ops`
+
+**`R16-46.lint-warnings`** (R16-46, unit, core, since 0.5.0)
+
+- Given: the lint
+- When: a public forget command; a write door without actors in a model using 0004; one with `actors: [anonymous]`
+- Then: the first is 0004-W4, the second 0004-W5, the third no warning
+- Old code: a door that ends records could be public without a word
 
 ### Proposal 0005 (14 tests)
 
@@ -2214,7 +2469,7 @@ Names in capitals inside the entries stand for these values.
 - Then: the errors `postbox.send-transactional-template POST /smtp/email: POSTBOX_API_KEY is not set` (twice) and `psp.create-charge POST /charges: PSP_BASE_URL is not set`; the handler halts after 3 with that error, and the server saw no request; after the retry it saw exactly one
 - Old code: the call was sent to the real system with an empty key
 
-### Proposal 0011 (3 tests)
+### Proposal 0011 (7 tests)
 
 **`R15-10.key-rotation`** (R15-10, live, core, since 0.4.0)
 
@@ -2237,7 +2492,35 @@ Names in capitals inside the entries stand for these values.
 - Then: `AUTH_ISSUER_INSECURE=true` without `DEV_CONSOLE=true` exits 78; with it the app is ready
 - Old code: a test switch could turn off TLS in production
 
-### Proposal 0012 (6 tests)
+**`R16-47.forget-ends-token`** (R16-47, live, core, since 0.5.0)
+
+- Given: the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer
+- When: the subject of a live token is forgotten, then the token and a token with `iat` one second after `not_before` are used
+- Then: the live token is 401; the later one passes
+- Old code: a provider token of a forgotten person stayed valid until its `exp`
+
+**`R16-47.acting-both-subjects`** (R16-47, live, core, since 0.5.0)
+
+- Given: the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer
+- When: a row is written for the real person behind an acting token
+- Then: the acting token is 401
+- Old code: an acting token outlived the end of its real person
+
+**`R16-48.ops-token-end`** (R16-48, live, core, since 0.5.0)
+
+- Given: the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer
+- When: `ops token-end` runs twice for one subject
+- Then: the first writes the row; the second keeps the later time
+- Old code: an operator could not end a subject's tokens at once
+
+**`R16-49.backchannel`** (R16-49, live, core, since 0.5.0)
+
+- Given: the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer and `logout.backChannel: true`
+- When: a valid logout token, then its replay, one with `nonce`, one with `sid` only and one with a wrong `aud`
+- Then: the valid one ends the subject's tokens; the others are 400 LOGOUT_TOKEN_INVALID
+- Old code: a logout at the provider left the app's tokens valid
+
+### Proposal 0012 (12 tests)
 
 **`R15-47.upload-size`** (R15-47, live, core, since 0.4.0)
 
@@ -2280,6 +2563,48 @@ Names in capitals inside the entries stand for these values.
 - When: the create is sent without an id, then the record is forgotten
 - Then: a personal file of a create without an id lies under the minted record id, and forget of the record deletes it
 - Old code: the file lay under no record and survived the forget
+
+**`R16-1.scan-before-id`** (R16-1, live, core, since 0.5.0)
+
+- Given: the safe downloads example app (`0012-safe-downloads`) with `UPLOAD_SCAN` set to a running scanner
+- When: an upload of the EICAR test file on a door whose normal field is bad
+- Then: the answer is 400 from the field check before the scan, and no file is pending
+- Old code: the file was scanned and stored pending before the field check refused the command
+
+**`R16-50.download-headers`** (R16-50, live, core, since 0.5.0)
+
+- Given: the safe downloads example app (`0012-safe-downloads`)
+- When: a PDF and a PNG are read
+- Then: the PDF carries `attachment` with `<id>.pdf`, the PNG none; both carry FILE_CSP, `nosniff` and `Cross-Origin-Resource-Policy: same-origin`
+- Old code: an uploaded HTML or PDF opened in the app's origin
+
+**`R16-51.scan-verdicts`** (R16-51, live, core, since 0.5.0)
+
+- Given: the safe downloads example app (`0012-safe-downloads`) with a scanner
+- When: the EICAR file, a clean file, then the scanner stopped with `UPLOAD_SCAN_FAIL` `closed` and `open`
+- Then: EICAR is 422 FILE_INFECTED with no file; the clean file is stored; a stopped scanner is 503 (closed) or stored with a warning (open)
+- Old code: an infected file was stored and served to other users
+
+**`R16-51.scan-settings`** (R16-51, unit, core, since 0.5.0)
+
+- Given: the check of the scan settings
+- When: a bad UPLOAD_SCAN and a bad UPLOAD_SCAN_FAIL
+- Then: each exits 78 before any store opens
+- Old code: a typo in the scanner address turned the scan off
+
+**`R16-52.clamd-protocol`** (R16-52, unit, core, since 0.5.0)
+
+- Given: the vector file `vectors/0.5/clamd.json`
+- When: each input is framed and each answer read
+- Then: the byte frames and the three answer kinds equal the vector
+- Old code: an answer the adapter did not know was read as clean
+
+**`R16-52.degraded-until-ping`** (R16-52, live, core, since 0.5.0)
+
+- Given: the safe downloads example app (`0012-safe-downloads`) with the scanner down at boot
+- When: the app boots, then the scanner starts
+- Then: the app is ready with `uploads: degraded` and healthy after the first PONG
+- Old code: a scanner that started late kept the app from starting
 
 ### Proposal 0017 (12 tests)
 
@@ -2367,7 +2692,7 @@ Names in capitals inside the entries stand for these values.
 - Then: a custom image field takes a file part `customFields.<name>` (200, a file id stored), 413 above its upload-max, 400 rule `upload` for a text value
 - Old code: a custom upload field took any text as a file id
 
-### Proposal 1001 (120 tests)
+### Proposal 1001 (122 tests)
 
 **`R3-3.fresh-cursor-has-no-position`** (R3-3, live, core)
 
@@ -3209,7 +3534,21 @@ Names in capitals inside the entries stand for these values.
 - Then: a claim path edited into `auth.yaml` after generation cannot reach `Object.prototype`
 - Old code: an edited path read inherited properties
 
-### Proposal 1002 (208 tests)
+**`R16-4.lint-codes`** (R16-4, unit, core, since 0.5.0)
+
+- Given: the generator's lints
+- When: a model breaks each lint error and warning of 0.5
+- Then: each new lint error and warning is raised with its prefixed code
+- Old code: a broken model was generated
+
+**`R16-63.modules-json`** (R16-63, unit, core, since 0.5.0)
+
+- Given: an app generated by a 0.5 generator
+- When: `modules.json` is read
+- Then: `modules.json` names 0.5.0 and the new modules, an unused one with empty files and functions
+- Old code: the new modules were not listed
+
+### Proposal 1002 (228 tests)
 
 **`R3-1.unsafe-create-id-never-reaches-the-store`** (R3-1, unit, core)
 
@@ -4687,6 +5026,146 @@ Names in capitals inside the entries stand for these values.
 - Then: a file answer carries API_CSP plus `sandbox`
 - Old code: an uploaded HTML file ran script in the app's origin
 
+**`R16-1.order-of-refusals`** (R16-1, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) and the second factor example app (`0004-second-factor`)
+- When: one request that breaks the token, the rate limit, the factor or challenge, the actor list, the field check and the access rule at once, then the same without each failing check in turn; then requests refused before the rate check on a door with `2/1m`
+- Then: a request that breaks every check of the new order answers only the first; a request refused before the rate check takes no token
+- Old code: the rate and factor checks were not in the order, so a refused request used up a token or a caller without a factor learned the field rules
+
+**`R16-5.rate-annotations`** (R16-5, unit, core, since 0.5.0)
+
+- Given: a model with a domain `rate-limit`, door annotations and own sign-in
+- When: the generator computes each door's limit
+- Then: door annotations win over the domain default; generated doors take the default under their names (`auth/<verb>`, `files`, `audit`, `access/<command>`, `custom-fields/<command>`)
+- Old code: a generated door had no name, so it could be neither limited nor named in the settings
+
+**`R16-6.bucket-refill`** (R16-6, unit, core, since 0.5.0)
+
+- Given: the vector file `vectors/0.5/rate-bucket.json`
+- When: each case's steps are run against a bucket of its count, window and burst at the given times
+- Then: burst, even refill and fractional tokens give the listed pass and refuse sequence, with `remaining`, `reset` and `retryAfter`
+- Old code: a bucket refilled in whole windows, so a burst at a window edge let twice the limit through
+
+**`R16-7.several-keys`** (R16-7, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with a gated door keyed `caller, tenant`
+- When: two callers of one tenant and two callers of different tenants send requests
+- Then: two callers of one tenant share the tenant bucket; one caller cannot use another's caller bucket; a request takes a token from each bucket only when all have one
+- Old code: one key kind was counted, so a tenant could spread its load over many callers
+
+**`R16-7.anonymous-by-address`** (R16-7, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with the public door `send-inquiry` (`2/1m`, key `address`)
+- When: anonymous requests from one address, some with a forged `X-Forwarded-For` and no TRUSTED_PROXIES
+- Then: an anonymous caller is keyed by its address; a forged `X-Forwarded-For` changes nothing
+- Old code: an anonymous caller had no key, or a forged header gave it a fresh bucket per request
+
+**`R16-8.one-process-one-count`** (R16-8, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with HTTP_WORKERS 4
+- When: requests to a `2/1m` door spread over all isolates
+- Then: exactly two requests pass across all isolates of the process
+- Old code: each isolate had its own buckets, so the limit was multiplied by HTTP_WORKERS
+
+**`R16-8.store-setting`** (R16-8, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`)
+- When: the app boots with `RATE_LIMIT_STORE=postgres`
+- Then: boot exits 78
+- Old code: an unknown store setting was ignored and the operator believed the buckets were shared
+
+**`R16-9.settings-file`** (R16-9, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with `wiring/rate-limits.yaml`
+- When: the settings raise a door, give a tenant a factor and switch a door `off`; then a settings file with an unknown door, an unknown key and a bad value
+- Then: the raised door and the tenant's factor apply, `off` lifts the limit, and each bad file exits 78 with the path of the bad entry
+- Old code: an operator could not change a limit without a new build, and a typo in the file was ignored
+
+**`R16-10.never-limited`** (R16-10, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with a domain limit of `1/1m` and a policy that sends a command
+- When: `/health`, `/openapi.json` and a policy's command run more often than the limit; an inbound route is limited in the settings
+- Then: they are never limited; the inbound route is keyed by address only
+- Old code: the health check and the reactions of the app took tokens and were refused
+
+**`R16-11.rate-limited`** (R16-11, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with the public door `send-inquiry` (`2/1m`)
+- When: three requests, then 30 s on the test clock, then one more
+- Then: the third request is 429 RATE_LIMITED with `Retry-After`, `RateLimit` and `RateLimit-Policy`; after 30 s on the test clock one passes
+- Old code: a client could not tell when to retry, and a flood reached the write side
+
+**`R16-12.no-key-in-log`** (R16-12, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`)
+- When: a request is refused by its bucket
+- Then: the refusal's log line names door and key kinds and no address or subject
+- Old code: the log held client addresses and subjects of every refused request
+
+**`R16-13.frame-deny`** (R16-13, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) without FRAME_ANCESTORS
+- When: an answer, an error, a file and `/health` are read
+- Then: each carries `X-Frame-Options: DENY` and `frame-ancestors 'none'`
+- Old code: the app could be framed by any site for clickjacking
+
+**`R16-14.frame-ancestors-list`** (R16-14, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with `FRAME_ANCESTORS` set to two origins
+- When: an answer and a `/_dev` path are read with the console on
+- Then: the policy names the list and no `X-Frame-Options` is sent; `/_dev` still denies
+- Old code: a deployment that framed the app had no way to allow its own origin
+
+**`R16-14.bad-entry-exits-78`** (R16-14, unit, core, since 0.5.0)
+
+- Given: the check of FRAME_ANCESTORS
+- When: the values `*`, `http://host`, an origin with a path and `'none'` beside another entry
+- Then: each exits 78
+- Old code: a bad list was sent as it was and allowed any site to frame the app
+
+**`R16-15.challenge-only-open-doors`** (R16-15, unit, core, since 0.5.0)
+
+- Given: the lint and the settings check
+- When: `challenge` is set on a gated door, and a gated door is named in `rate-limits.challenge.doors`
+- Then: the mark is 1002-E5; the settings entry exits 78; an open door and the register command take a challenge
+- Old code: a challenge on a gated door was useless work for callers who already had a token
+
+**`R16-16.challenge-shape`** (R16-16, unit, core, since 0.5.0)
+
+- Given: the vector file `vectors/0.5/challenge.json`
+- When: each case's challenge is made from its fixed salt, number, expiry and secret
+- Then: the challenge matches the ALTCHA fields of the vector and its solution passes
+- Old code: a challenge had no fixed shape, so a standard widget could not solve it
+
+**`R16-17.challenge-required`** (R16-17, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with the public door `register` marked `challenge`
+- When: a request without `X-Challenge`, one with a solved challenge, one with another door's challenge, and one after 6 min on the test clock
+- Then: no header is 428; a solved challenge passes; another door's challenge and an expired one are 403
+- Old code: a bot could register without any work
+
+**`R16-17.challenge-replay`** (R16-17, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`) with a challenge door
+- When: the same solution is sent twice
+- Then: the second is 403 CHALLENGE_FAILED
+- Old code: one solution could be reused for any number of requests
+
+**`R16-18.replay-map-full`** (R16-18, unit, core, since 0.5.0)
+
+- Given: a used-challenge map with room for two ids
+- When: three unexpired solutions are sent, then one after the first has expired
+- Then: the third answers 503 BUSY and stays unused; an expired id makes room
+- Old code: a full map evicted old ids, so a solution could be replayed
+
+**`R16-19.challenge-settings`** (R16-19, live, core, since 0.5.0)
+
+- Given: the rate limits example app (`1002-rate-limits`)
+- When: the app boots with a challenge door and no CHALLENGE_HMAC_SECRET, and with CHALLENGE_COST 1 without dev mode
+- Then: each boot exits 78
+- Old code: a missing secret signed with an empty key, and a test cost reached production
+
 ### Proposal 1003 (19 tests)
 
 **`P1003.catalog-describes-the-app`** (1003, blackbox, core)
@@ -4824,7 +5303,7 @@ Names in capitals inside the entries stand for these values.
 - Then: after the mail limit holds a reset mail back, advance-clock by 61 minutes lets the next one go; a reset token is refused after 31 more minutes
 - Old code: the test clock moved the retention sweep only, so sign-in waits and token lifetimes could not be tested without waiting
 
-### Proposal 1004 (3 tests)
+### Proposal 1004 (4 tests)
 
 **`R15-52.openapi-same-bytes`** (R15-52, live, core, since 0.4.0)
 
@@ -4846,6 +5325,87 @@ Names in capitals inside the entries stand for these values.
 - When: the list operation of a plain list over custom fields is read
 - Then: the client contract lists `facets` on a plain list over custom fields
 - Old code: the contract missed the parameter
+
+**`R16-2.openapi-new-answers`** (R16-2, unit, core, since 0.5.0)
+
+- Given: apps generated from the 0.5 examples
+- When: `openapi.json` is read
+- Then: limited, challenge, factor and upload operations list exactly their new answers and headers, with `x-rate-limit` and the new schema components
+- Old code: a client could not know the 429, 428, 401 FACTOR_REQUIRED and 422 answers of 0.5
+
+### Proposal 1008 (3 tests)
+
+**`R16-53.sbom`** (R16-53, unit, core, since 0.5.0)
+
+- Given: the image of an app
+- When: the image is built and `/app/sbom.cdx.json` is read
+- Then: it is valid CycloneDX 1.6 with every package of the lock and the base image digest
+- Old code: nobody could tell which packages an app ships
+
+**`R16-54.audit-and-waivers`** (R16-54, unit, core, since 0.5.0)
+
+- Given: a recorded scanner output and a waiver file
+- When: `deno task audit` runs
+- Then: a high finding fails, a waived one passes, an expired waiver fails, a finding without a score fails
+- Old code: a known high vulnerability shipped unseen
+
+**`R16-55.security-set-generate`** (R16-55, live, core, since 0.5.0)
+
+- Given: the two probe models of the security set
+- When: the 1008 runner runs in `generate` mode
+- Then: every check passes, a skip only with a reason
+- Old code: the security properties were claimed but not checked from outside
+
+### Proposal 1009 (7 tests)
+
+**`R16-56.prod-files`** (R16-56, unit, core, since 0.5.0)
+
+- Given: an app generated from any example
+- When: the production files are read and `compose.prod.yaml` is started without each named secret
+- Then: the files of R16-56 exist, and the compose file refuses to start without each named secret
+- Old code: an app had no way to run in production but the dev compose
+
+**`R16-57.proxy`** (R16-57, live, core, since 0.5.0)
+
+- Given: an app with `compose.prod.yaml` and `APP_DOMAIN=localhost`
+- When: ports are probed, a body above the limit is sent, and `/health` and `/_dev` are read through the proxy
+- Then: only 80 and 443 answer; the body is 413 at the proxy; `/health` and `/_dev` are 404; the client address is read through the proxy
+- Old code: the stores and the dev routes were reachable from outside
+
+**`R16-58.stores-need-login`** (R16-58, live, core, since 0.5.0)
+
+- Given: an app with `compose.prod.yaml`
+- When: a connection without credentials is made to each store, and the published ports are listed
+- Then: each store refuses it, and no store port is published
+- Old code: a store answered anyone on the network
+
+**`R16-59.backup-order`** (R16-59, unit, core, since 0.5.0)
+
+- Given: `ops/backup.sh` with each step stubbed
+- When: it runs, once with every step passing and once with a failing step
+- Then: it runs MongoDB, event store, PostgreSQL, forget list, files, restic, in that order, and stops at the first failure
+- Old code: a backup skipped a failed part and reported success
+
+**`R16-60.restore-test`** (R16-60, live, core, since 0.5.0)
+
+- Given: an app with `compose.prod.yaml` and some data
+- When: `backup` then `restore-test` run
+- Then: the restore test answers `ok` with zero broken chains
+- Old code: a backup was never shown to restore
+
+**`R16-61.runbook`** (R16-61, unit, core, since 0.5.0)
+
+- Given: the README of an app
+- When: its section Production is read
+- Then: the runbook holds the steps of R16-61 in order and names how long a retired key stays
+- Old code: an operator restored without the forget list and brought back forgotten people
+
+**`R16-62.profiles`** (R16-62, unit, core, since 0.5.0)
+
+- Given: the production compose file of an app with uploads
+- When: each profile is turned on alone
+- Then: each profile adds only its services; `scan` sets StreamMaxLength from the model
+- Old code: an optional service ran by default or the scanner refused large uploads
 
 ### C4: the conformance runner (7 tests)
 

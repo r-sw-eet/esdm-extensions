@@ -1,0 +1,88 @@
+# C4 scenario: framing - the 1002 amendment on rate limits and framing, section 6 (blueprint 0.5,
+# R16-13, R16-14), with the file headers of the 0012 amendment (R16-50) where a file answers. No
+# page may frame the app unless FRAME_ANCESTORS names it. Step keys of 0.5: ../README.md.
+app: portal
+model: esdm-extensions/examples/0012-safe-downloads/model
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  # The logo and the brochure change a listed company.
+  - { name: list-com-1, post: listing/list-company, body: { id: com-1, name: "Company one" }, expect: 200 }
+  - { name: list-com-2, post: listing/list-company, body: { id: com-2, name: "Company two" }, expect: 200 }
+  - name: logo
+    post: listing/set-company-logo
+    multipart:
+      id: com-1
+      logo: { file: tiny.png, kind: png, size: 2KB }
+    expect: 200
+  - name: logo-id
+    get: listing/list-companies
+    poll: true
+    row_has: { id: com-1 }
+    capture: LOGO
+    capture_field: logo
+
+checkpoints:
+  # R16-13.frame-deny: without FRAME_ANCESTORS an answer, an error, a file and /health deny framing.
+  - name: answer-denies
+    get: listing/list-companies
+    expect:
+      status: 200
+      headers: { X-Frame-Options: DENY, Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'" }
+  - name: error-denies
+    post: listing/set-company-logo
+    multipart: { id: com-2 }
+    expect:
+      status: 400
+      headers: { X-Frame-Options: DENY, Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'" }
+  - name: file-denies
+    get: files/$LOGO
+    expect:
+      status: 200
+      headers: { X-Frame-Options: DENY, Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'; sandbox" }
+  - name: health-denies
+    get: health
+    expect:
+      status: 200
+      headers: { X-Frame-Options: DENY, Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'" }
+
+  # R16-14.frame-ancestors-list: with FRAME_ANCESTORS the policy names the list and no
+  # X-Frame-Options is sent; a wildcard label and http://localhost (dev mode) are allowed.
+  - name: allow-portal
+    boot:
+      env: { FRAME_ANCESTORS: "https://portal.example.test https://*.shop.example.test http://localhost:5173" }
+  - name: answer-allows
+    get: listing/list-companies
+    expect:
+      status: 200
+      headers: { Content-Security-Policy: "default-src 'none'; frame-ancestors https://portal.example.test https://*.shop.example.test http://localhost:5173" }
+      no-headers: [X-Frame-Options]
+  - name: error-allows
+    post: listing/set-company-logo
+    multipart: { id: com-2 }
+    expect:
+      status: 400
+      headers: { Content-Security-Policy: "default-src 'none'; frame-ancestors https://portal.example.test https://*.shop.example.test http://localhost:5173" }
+      no-headers: [X-Frame-Options]
+  - name: file-allows
+    get: files/$LOGO
+    expect:
+      status: 200
+      headers: { Content-Security-Policy: "default-src 'none'; frame-ancestors https://portal.example.test https://*.shop.example.test http://localhost:5173; sandbox" }
+      no-headers: [X-Frame-Options]
+  # R16-14.frame-ancestors-list: /_dev always denies.
+  - name: dev-still-denies
+    get: _dev/events
+    expect:
+      status: 200
+      headers: { X-Frame-Options: DENY, Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'" }
+
+  # R16-14.bad-entry-exits-78: a bare `*`, a plain http origin, a path, 'none' beside another entry,
+  # and http://localhost outside dev mode each stop the boot.
+  - { name: bad-star, boot: { env: { FRAME_ANCESTORS: "*" }, expect-exit: 78, log-contains: FRAME_ANCESTORS } }
+  - { name: bad-http, boot: { env: { FRAME_ANCESTORS: "http://portal.example.test" }, expect-exit: 78, log-contains: FRAME_ANCESTORS } }
+  - { name: bad-path, boot: { env: { FRAME_ANCESTORS: "https://portal.example.test/app" }, expect-exit: 78, log-contains: FRAME_ANCESTORS } }
+  - { name: bad-query, boot: { env: { FRAME_ANCESTORS: "https://portal.example.test?a=1" }, expect-exit: 78, log-contains: FRAME_ANCESTORS } }
+  - { name: bad-none-beside, boot: { env: { FRAME_ANCESTORS: "'none' https://portal.example.test" }, expect-exit: 78, log-contains: FRAME_ANCESTORS } }
+  - { name: bad-localhost-prod, boot: { env: { FRAME_ANCESTORS: "http://localhost:5173", DEV_CONSOLE: "false" }, expect-exit: 78, log-contains: FRAME_ANCESTORS } }
+  - { name: back-to-normal, boot: {} }

@@ -1,0 +1,1542 @@
+{
+  "steps": [
+    {
+      "step": "list-a",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "step": "list-b",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "step": "change-a",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "step": "start-acting",
+      "endpoint": "POST access/start-acting",
+      "status": 200,
+      "body": {
+        "subject": "u-ann"
+      }
+    },
+    {
+      "step": "change-acting",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "step": "end-acting",
+      "endpoint": "POST access/end-acting",
+      "status": 200,
+      "body": {}
+    },
+    {
+      "step": "open-office",
+      "endpoint": "POST companies/open-office",
+      "status": 200,
+      "body": {
+        "id": "\u00abopen-office\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "no-office-door",
+      "endpoint": "GET audit/companies/office/o-1",
+      "status": 404,
+      "body": {
+        "error": "NOT_FOUND",
+        "message": "There is nothing at this path",
+        "details": {
+          "errorCode": "NOT_FOUND"
+        }
+      }
+    },
+    {
+      "checkpoint": "admin-entries",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "1",
+            "time": "2026-12-15T05:26:55.129Z",
+            "type": "listed",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              }
+            ]
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "auditor-entries",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": "+4955503"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": "+4955502"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "1",
+            "time": "2026-12-15T05:26:55.129Z",
+            "type": "listed",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha"
+              },
+              {
+                "field": "phone",
+                "value": "+4955501"
+              }
+            ]
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "no-iban-anywhere",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": "+4955503"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": "+4955502"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "1",
+            "time": "2026-12-15T05:26:55.129Z",
+            "type": "listed",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha"
+              },
+              {
+                "field": "phone",
+                "value": "+4955501"
+              }
+            ]
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "foreign-record",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of audit does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "audit"
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-record",
+      "endpoint": "GET audit/companies/company/c-zz",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of audit does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "audit"
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-actor",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of audit does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "audit"
+        }
+      }
+    },
+    {
+      "checkpoint": "no-token",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "This door needs a token",
+        "details": {
+          "errorCode": "TOKEN_MISSING"
+        }
+      }
+    },
+    {
+      "checkpoint": "by-type",
+      "endpoint": "GET audit/companies/company/c-a?types=profile-changed",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "oldest-first",
+      "endpoint": "GET audit/companies/company/c-a?sort=time&pageSize=1",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "1",
+            "time": "2026-12-15T05:26:55.129Z",
+            "type": "listed",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              }
+            ]
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "second-page",
+      "endpoint": "GET audit/companies/company/c-a?sort=time&pageSize=1&page=2",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "from-future",
+      "endpoint": "GET audit/companies/company/c-a?from=2999-01-01T00:00:00Z",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "to-past",
+      "endpoint": "GET audit/companies/company/c-a?to=2000-01-01T00:00:00Z",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "page-too-big",
+      "endpoint": "GET audit/companies/company/c-a?pageSize=201",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "pageSize must be at most 200",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "audit",
+          "parameter": "pageSize"
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-type",
+      "endpoint": "GET audit/companies/company/c-a?types=office-opened",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "types must be one of: listed | profile-changed | forgotten",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "audit",
+          "parameter": "types"
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-parameter",
+      "endpoint": "GET audit/companies/company/c-a?color=red",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "color is not a parameter of audit",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "audit",
+          "parameter": "color"
+        }
+      }
+    },
+    {
+      "checkpoint": "bad-time",
+      "endpoint": "GET audit/companies/company/c-a?from=yesterday",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "from must be a date-time in UTC",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "audit",
+          "parameter": "from"
+        }
+      }
+    },
+    {
+      "checkpoint": "callers-auditor-a",
+      "endpoint": "GET audit/callers/u-ann?sort=time",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": "+4955502"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": "+4955503"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "7",
+            "time": "2026-12-15T05:26:55.197Z",
+            "type": "office-opened",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00abopen-office\u00bb"
+              },
+              {
+                "field": "companyId",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "city",
+                "value": "Musterstadt"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "office",
+              "id": "\u00abopen-office\u00bb"
+            }
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "callers-other-tenant",
+      "endpoint": "GET audit/callers/u-ann",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "callers-not-actor",
+      "endpoint": "GET audit/callers/u-sup",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of audit-callers does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "audit-callers"
+        }
+      }
+    },
+    {
+      "checkpoint": "callers-own-subject",
+      "endpoint": "GET audit/callers/u-ann",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "7",
+            "time": "2026-12-15T05:26:55.197Z",
+            "type": "office-opened",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00abopen-office\u00bb"
+              },
+              {
+                "field": "companyId",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "city",
+                "value": "Musterstadt"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "office",
+              "id": "\u00abopen-office\u00bb"
+            }
+          },
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "callers-other-subject",
+      "endpoint": "GET audit/callers/u-aud",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of audit-callers does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "audit-callers"
+        }
+      }
+    },
+    {
+      "checkpoint": "callers-acting",
+      "endpoint": "GET audit/callers/u-ann",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "audit-callers refuses an acting token",
+        "details": {
+          "errorCode": "ACTING_AS_REFUSED",
+          "door": "audit-callers"
+        }
+      }
+    },
+    {
+      "checkpoint": "replay",
+      "endpoint": "DEV replay",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "events": 7,
+        "stored": 7
+      }
+    },
+    {
+      "checkpoint": "callers-after-replay",
+      "endpoint": "GET audit/callers/u-ann?sort=time",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": "+4955502"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": "+4955503"
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "7",
+            "time": "2026-12-15T05:26:55.197Z",
+            "type": "office-opened",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00abopen-office\u00bb"
+              },
+              {
+                "field": "companyId",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "city",
+                "value": "Musterstadt"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "office",
+              "id": "\u00abopen-office\u00bb"
+            }
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "forget-a",
+      "endpoint": "POST companies/forget-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "checkpoint": "auditor-after-forget",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "8",
+            "time": "2026-12-15T05:26:55.275Z",
+            "type": "forgotten",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              }
+            ]
+          },
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "1",
+            "time": "2026-12-15T05:26:55.129Z",
+            "type": "listed",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              }
+            ]
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "admin-after-forget",
+      "endpoint": "GET audit/companies/company/c-a",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "8",
+            "time": "2026-12-15T05:26:55.275Z",
+            "type": "forgotten",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              }
+            ]
+          },
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ]
+          },
+          {
+            "event": "1",
+            "time": "2026-12-15T05:26:55.129Z",
+            "type": "listed",
+            "version": 1,
+            "caller": {
+              "tenant": null,
+              "subject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              }
+            ]
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "callers-before-rebuild",
+      "endpoint": "GET audit/callers/u-ann?sort=time",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "7",
+            "time": "2026-12-15T05:26:55.197Z",
+            "type": "office-opened",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00abopen-office\u00bb"
+              },
+              {
+                "field": "companyId",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "city",
+                "value": "Musterstadt"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "office",
+              "id": "\u00abopen-office\u00bb"
+            }
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "rebuild",
+      "endpoint": "OPS rebuild-audit-index",
+      "status": 200,
+      "body": {
+        "rebuilt": "audit-index",
+        "rows": 6
+      }
+    },
+    {
+      "checkpoint": "callers-after-rebuild",
+      "endpoint": "GET audit/callers/u-ann?sort=time",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "event": "3",
+            "time": "2026-12-15T05:26:55.154Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 2"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "5",
+            "time": "2026-12-15T05:26:55.183Z",
+            "type": "profile-changed",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann",
+              "realSubject": "u-sup"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "name",
+                "value": "Alpha 3"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "erased": true
+                }
+              },
+              {
+                "field": "iban",
+                "value": {
+                  "secret": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "company",
+              "id": "\u00ablist-a\u00bb"
+            }
+          },
+          {
+            "event": "7",
+            "time": "2026-12-15T05:26:55.197Z",
+            "type": "office-opened",
+            "version": 1,
+            "caller": {
+              "tenant": "\u00ablist-a\u00bb",
+              "subject": "u-ann"
+            },
+            "changes": [
+              {
+                "field": "id",
+                "value": "\u00abopen-office\u00bb"
+              },
+              {
+                "field": "companyId",
+                "value": "\u00ablist-a\u00bb"
+              },
+              {
+                "field": "city",
+                "value": "Musterstadt"
+              },
+              {
+                "field": "phone",
+                "value": {
+                  "masked": true
+                }
+              }
+            ],
+            "record": {
+              "context": "companies",
+              "aggregate": "office",
+              "id": "\u00abopen-office\u00bb"
+            }
+          }
+        ],
+        "total": 3
+      }
+    }
+  ]
+}

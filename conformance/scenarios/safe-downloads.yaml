@@ -1,0 +1,67 @@
+# C4 scenario: safe downloads - the 0012 safe downloads and scan amendment, section 1 (blueprint 0.5,
+# R16-50). An image shows inline; every other file downloads as an attachment named after its id.
+# Every file answer carries FILE_CSP and nosniff. All files here are public (every command that sets
+# them is public). Step keys of 0.5: ../README.md.
+app: portal
+model: esdm-extensions/examples/0012-safe-downloads/model
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  # The logo and the brochure change a listed company.
+  - { name: list-com-1, post: listing/list-company, body: { id: com-1, name: "Company one" }, expect: 200 }
+  - { name: list-com-2, post: listing/list-company, body: { id: com-2, name: "Company two" }, expect: 200 }
+  - name: logo
+    post: listing/set-company-logo
+    multipart:
+      id: com-1
+      logo: { file: tiny.png, kind: png, size: 2KB }
+    expect: 200
+  - name: brochure
+    post: listing/set-company-brochure
+    multipart:
+      id: com-1
+      brochure: { file: brochure.pdf, kind: pdf, size: 20KB }
+    expect: 200
+  - name: notes
+    post: listing/set-company-brochure
+    multipart:
+      id: com-2
+      brochure: { file: notes.txt, kind: text, size: 1KB }
+    expect: 200
+  - { name: logo-id, get: listing/list-companies, poll: true, row_has: { id: com-1 }, capture: LOGO, capture_field: logo }
+  - { name: pdf-id, get: listing/list-companies, poll: true, row_has: { id: com-1 }, capture: PDF, capture_field: brochure }
+  - { name: txt-id, get: listing/list-companies, poll: true, row_has: { id: com-2 }, capture: TXT, capture_field: brochure }
+
+checkpoints:
+  # R16-50.download-headers: a PNG shows inline: no Content-Disposition.
+  - name: png-inline
+    get: files/$LOGO
+    expect:
+      status: 200
+      headers: { Content-Type: image/png, Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'; sandbox", X-Content-Type-Options: nosniff, Cross-Origin-Resource-Policy: same-origin }
+      no-headers: [Content-Disposition]
+  # R16-50.download-headers: a PDF downloads as an attachment named <id>.pdf.
+  - name: pdf-attachment
+    get: files/$PDF
+    expect:
+      status: 200
+      headers:
+        Content-Type: application/pdf
+        Content-Disposition: 'attachment; filename="$PDF.pdf"'
+        Content-Security-Policy: "default-src 'none'; frame-ancestors 'none'; sandbox"
+        X-Content-Type-Options: nosniff
+  # Plain text is no exception: attachment, extension txt.
+  - name: txt-attachment
+    get: files/$TXT
+    expect:
+      status: 200
+      headers: { Content-Disposition: 'attachment; filename="$TXT.txt"', X-Content-Type-Options: nosniff }
+  # R16-50: with FILES_CORP=cross-origin a public file may be embedded by another origin.
+  - { name: corp, boot: { env: { FILES_CORP: cross-origin } } }
+  - name: png-corp
+    get: files/$LOGO
+    expect: { status: 200, headers: { Cross-Origin-Resource-Policy: cross-origin } }
+  - name: pdf-corp
+    get: files/$PDF
+    expect: { status: 200, headers: { Cross-Origin-Resource-Policy: cross-origin, Content-Disposition: 'attachment; filename="$PDF.pdf"' } }
+  - { name: back-to-normal, boot: {} }

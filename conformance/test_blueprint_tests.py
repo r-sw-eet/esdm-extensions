@@ -172,7 +172,7 @@ def test_the_matrix_counts_hits_per_repo(tmp_path):
 def test_a_run_can_be_limited_to_an_older_blueprint_line(tmp_path):
     older = bt.wanted_ids(CATALOG, blueprint="0.3")
     newer = [name for name in WANTED if name not in older]
-    assert older and newer and all(test.get("since", "0.3.0") == "0.4.0" for test in CATALOG["tests"] if test["id"] in newer)
+    assert older and newer and all(test.get("since", "0.3.0") in ("0.4.0", "0.5.0") for test in CATALOG["tests"] if test["id"] in newer)
     full(tmp_path, older)
     assert run("check", tmp_path, "--blueprint", "0.3", "--mode", "enforce").returncode == 0
     assert run("check", tmp_path, "--blueprint", "0.4.0", "--mode", "enforce").returncode == 1

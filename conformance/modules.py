@@ -23,10 +23,11 @@ MAP_PATH = HERE / "module-map.json"
 FORMAT = "esdm-extensions.io/modules/v1"
 VERSION = re.compile(r"([0-9]+)\.([0-9]+)\.([0-9]+)")
 STORE_SHORT = {"eventsourcingdb": "esdb", "postgresql": "postgres"}
-BLUEPRINT_VERSION = "0.4.0"
+BLUEPRINT_VERSION = "0.5.0"
 FIXED_MODULE_PATTERN = re.compile(
     r"^(store|write|errors|failure|registry|cursor|subscription|reaction|process|rows|query|boundary|app"
     r"|auth|access|personal|secrets|files|customFields|openapi"
+    r"|rateLimit|framing|challenge|keyRing|audit|factor|passkeys|tokenEnd|fileScan|sbom|prodSetup"
     r"|(aggregate|policy|projection)\.[a-z0-9][a-z0-9-]*)$"
 )
 MODEL_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")

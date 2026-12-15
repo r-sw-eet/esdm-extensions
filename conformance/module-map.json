@@ -13,7 +13,16 @@
     "secrets": "a secret field, or own sign-in (0003); not read from the model section",
     "uploads": "an upload field, model or custom (0012); not read from the model section",
     "custom": "custom fields (0003 section 8); not read from the model section",
-    "flags": "a when over flags (0002); not read from the model section"
+    "flags": "a when over flags (0002); not read from the model section",
+    "limits": "a rate annotation or a rate settings file (1002); not read from the model section",
+    "framing": "any part of blueprint 0.5 beside the production setup and the SBOM (1002); not read from the model section",
+    "challenge": "a door that takes a proof of work (1002); not read from the model section",
+    "key-ring": "the personal store: a personal or secret field, or own sign-in (0003); not read from the model section",
+    "audit": "an audit or audit-callers annotation (0003); not read from the model section",
+    "factor": "own sign-in, or a needs-factor door (0004); not read from the model section",
+    "passkeys": "an auth.yaml with issue.passkeys (0004); not read from the model section",
+    "token-end": "key or issuer mode with PostgreSQL and a forget command or a back-channel logout (0011); not read from the model section",
+    "scan": "an upload field (0012); not read from the model section"
   },
   "modules": [
     {
@@ -163,6 +172,71 @@
     },
     {
       "id": "openapi", "number": 23, "scope": "shared", "since": "0.4.0",
+      "functions": {}
+    },
+    {
+      "id": "rateLimit", "number": 24, "scope": "shared", "since": "0.5.0",
+      "functions": {
+        "install_limits": "limits", "check_limits": "limits", "rate_check": "limits", "take_tokens": "limits",
+        "limit_of": "limits", "parse_rate_settings": "limits"
+      }
+    },
+    {
+      "id": "framing", "number": 25, "scope": "shared", "since": "0.5.0",
+      "functions": { "apply_framing": "framing", "frame_ancestors": "framing", "api_csp": "framing", "file_csp": "framing" }
+    },
+    {
+      "id": "challenge", "number": 26, "scope": "shared", "since": "0.5.0",
+      "functions": {
+        "make_challenge": "challenge", "check_solution": "challenge", "challenge_check": "challenge",
+        "challenge_route": "challenge", "check_challenge_settings": "challenge"
+      }
+    },
+    {
+      "id": "keyRing", "number": 27, "scope": "per-store", "since": "0.5.0",
+      "functions": {
+        "ring": "key-ring", "key_id_of": "key-ring", "current_key_id": "key-ring", "check_secrets_key": "key-ring",
+        "rekey": "key-ring", "export_forgotten": "key-ring", "import_forgotten": "key-ring"
+      }
+    },
+    {
+      "id": "audit", "number": 28, "scope": "shared", "since": "0.5.0",
+      "functions": {
+        "audit_routes": "audit", "record_door": "audit", "caller_door": "audit", "prepare_audit_index": "audit",
+        "rebuild_audit_index": "audit"
+      }
+    },
+    {
+      "id": "factor", "number": 29, "scope": "shared", "since": "0.5.0",
+      "functions": {
+        "token_factor": "factor", "factor_passes": "factor", "factor_check": "factor", "totp_code": "factor",
+        "matching_steps": "factor", "otpauth_uri": "factor"
+      }
+    },
+    {
+      "id": "passkeys", "number": 30, "scope": "shared", "since": "0.5.0",
+      "functions": {
+        "passkey_router": "passkeys", "check_passkey_origins": "passkeys", "verify_registration": "passkeys",
+        "verify_assertion": "passkeys"
+      }
+    },
+    {
+      "id": "tokenEnd", "number": 31, "scope": "per-store", "since": "0.5.0",
+      "functions": {
+        "prepare_token_end": "token-end", "not_before_check": "token-end", "end_tokens": "token-end",
+        "back_channel_logout": "token-end", "ops_token_end": "token-end"
+      }
+    },
+    {
+      "id": "fileScan", "number": 32, "scope": "shared", "since": "0.5.0",
+      "functions": { "setup_uploads": "scan", "scan_parts": "scan", "file_headers": "scan", "uploads_health": "scan" }
+    },
+    {
+      "id": "sbom", "number": 33, "scope": "shared", "since": "0.5.0",
+      "functions": {}
+    },
+    {
+      "id": "prodSetup", "number": 34, "scope": "shared", "since": "0.5.0",
       "functions": {}
     }
   ],

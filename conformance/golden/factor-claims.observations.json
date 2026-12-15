@@ -1,0 +1,230 @@
+{
+  "steps": [
+    {
+      "step": "list-a",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "step": "list-b",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "step": "start-acting",
+      "endpoint": "POST access/start-acting",
+      "status": 200,
+      "body": {
+        "subject": "u-ann"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "pwd-only",
+      "endpoint": "POST companies/delist-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "delist-company"
+        }
+      }
+    },
+    {
+      "checkpoint": "no-amr",
+      "endpoint": "POST companies/delist-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "delist-company"
+        }
+      }
+    },
+    {
+      "checkpoint": "factor-before-actors",
+      "endpoint": "POST companies/delist-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "delist-company"
+        }
+      }
+    },
+    {
+      "checkpoint": "acting-with-factor",
+      "endpoint": "POST companies/delist-company",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "delist-company refuses an acting token",
+        "details": {
+          "errorCode": "ACTING_AS_REFUSED",
+          "door": "delist-company"
+        }
+      }
+    },
+    {
+      "checkpoint": "with-mfa",
+      "endpoint": "POST companies/delist-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "checkpoint": "other-door-no-factor",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "checkpoint": "only-mfa-delist",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-b\u00bb",
+          "event": "profile-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta 2"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-a\u00bb",
+          "event": "delisted",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist-a\u00bb"
+          }
+        },
+        {
+          "aggregate": "acting",
+          "aggregateId": "dS1zdXA",
+          "event": "acting-started",
+          "playhead": 1,
+          "payload": {
+            "reason": "ticket 42",
+            "tenant": "\u00ablist-a\u00bb",
+            "subject": "u-ann",
+            "realSubject": "u-sup"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-b\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-a\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "acr-rule",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "acr-too-low",
+      "endpoint": "POST companies/delist-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "delist-company"
+        }
+      }
+    },
+    {
+      "checkpoint": "amr-not-enough-now",
+      "endpoint": "POST companies/delist-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "delist-company"
+        }
+      }
+    },
+    {
+      "checkpoint": "acr-matches",
+      "endpoint": "POST companies/delist-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "checkpoint": "both-keys",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "empty-list",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "not-a-string",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "back-to-normal",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    }
+  ]
+}

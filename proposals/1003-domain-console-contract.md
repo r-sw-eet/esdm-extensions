@@ -246,6 +246,25 @@ sends no CORS header at all.
 - **Nothing depends on it.** No health check, no readiness check and no part of the runtime reads `/_dev/*` or the
   variable. Whether an app is ready is the matter of `GET /health/ready` ([1002](1002-runtime-contract.md) §3).
 
+### 7. The app clock and the dev actions of 0.5
+
+Every rule that measures time (rate buckets, challenges, codes, not-before rows, token times) reads
+the app's clock. In production that is the system clock. While the console is switched on
+(section 6):
+
+- `POST /_dev/advance-clock` moves the app clock ahead in every isolate of the process, through the
+  main isolate. The body is `{seconds}`, a whole number from 1 to 86 400, or the older
+  `{minutes?, days?}` (numbers of at least 0); both forms in one body, or any other value, is
+  `400`. It answers `{ok, now}` (plus `erased` in an app with personal data, the retention sweep of
+  0003 at the new time).
+- Token checks (`iat`, `exp`, `nbf`) read the app clock, so a step moves them too.
+- With rate limits or challenges, the catalog (section 2) adds `limits`: one entry per door, sorted
+  by door, `{door, limit: {count, window, burst, key, store: "per process"} | null, challenge:
+  {replay: "per process"} | null}`, with the settings file applied
+  ([1002](1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing) section 5).
+- `/_dev/*` always answers `frame-ancestors 'none'` and `X-Frame-Options: DENY`, whatever
+  `FRAME_ANCESTORS` says (1002 section 6 of that amendment).
+
 ## Backwards compatibility
 
 Purely additive. The ESDM model is untouched — `esdm lint` never sees any of this. Apps that
@@ -276,5 +295,7 @@ valve for evolving the catalog.
   stores, with the switch of section 6.
 - **Blueprint 0.4:** esdm-2-nimbus 0.4.0 adds the `metadata` of a `/_dev/events` row and the dev actions of an app
   with personal data (0003), behind the same switch: rules R15-83 and R15-84 of the [blueprint](../blueprint/BLUEPRINT.md).
+- **Blueprint 0.5:** esdm-2-nimbus 0.5.0 adds section 7: the app clock with the `{seconds}` step of
+  `advance-clock`, and the `limits` of the catalog.
 - **Consumer:** **esdm-vue-reader**, the reference console — Vue 3, one build, no per-target
   code; point it at any conforming app's base URL.

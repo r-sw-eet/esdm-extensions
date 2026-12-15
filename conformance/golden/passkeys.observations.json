@@ -1,0 +1,242 @@
+{
+  "steps": [
+    {
+      "step": "register",
+      "endpoint": "POST accounts/register",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    },
+    {
+      "step": "confirm-token",
+      "endpoint": "DEV last-token",
+      "status": 200,
+      "body": {
+        "token": "\u00abC\u00bb"
+      }
+    },
+    {
+      "step": "confirm",
+      "endpoint": "POST auth/confirm",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "step": "sign-in",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA1\u00bb",
+        "refreshToken": "ZhLM3is6EOEpWadFRWdFVqewXpIbIOQ77qr56DekRqo",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "step": "write",
+      "endpoint": "POST notebook/write-note",
+      "status": 200,
+      "body": {
+        "id": "\u00abwrite\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "register-wrong-origin",
+      "endpoint": "PASSKEY register",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "response"
+              ],
+              "rule": "passkey"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "register-passkey",
+      "endpoint": "PASSKEY register",
+      "status": 200,
+      "body": {
+        "credentialId": "IJt0cxw1uAf7iHXayursZZUf49g_Fdy9f0Apg7Y319I"
+      }
+    },
+    {
+      "checkpoint": "passkey-sign-in",
+      "endpoint": "PASSKEY sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA2\u00bb",
+        "refreshToken": "rY6qz4xc1nRGz7GZZ0oxzW7t_GFDcM4AAkUghsUSYFE",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "delete-with-passkey",
+      "endpoint": "POST notebook/delete-note",
+      "status": 200,
+      "body": {
+        "id": "\u00abwrite\u00bb"
+      }
+    },
+    {
+      "checkpoint": "replayed",
+      "endpoint": "PASSKEY sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "sign-in-wrong-origin",
+      "endpoint": "PASSKEY sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "options-then-wait",
+      "endpoint": "PASSKEY sign-in",
+      "status": 200,
+      "body": {
+        "challenge": "fiFhHmIiH918LRFx3ezZ9w8sUg5exgf09r_8M4x-dkE",
+        "rpId": "localhost",
+        "timeout": 300000,
+        "userVerification": "required",
+        "allowCredentials": []
+      }
+    },
+    {
+      "checkpoint": "six-minutes",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:33:33.374Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "stale-challenge",
+      "endpoint": "PASSKEY sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "password-again",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA3\u00bb",
+        "refreshToken": "zSAZ9CLlnt3Jn4Ok3_3Be4pH7G5bgfgcM5xKlcnvgKg",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "second-passkey-without-mfa",
+      "endpoint": "PASSKEY register",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "auth/passkey/register-options"
+        }
+      }
+    },
+    {
+      "checkpoint": "passkey-sign-in-2",
+      "endpoint": "PASSKEY sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA4\u00bb",
+        "refreshToken": "iay_Ws5W_EoeMqKhVvlYgciVFBZOuLyDtGHA82OLlp0",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "second-passkey-with-mfa",
+      "endpoint": "PASSKEY register",
+      "status": 200,
+      "body": {
+        "credentialId": "x7b-Ka57WiLZa4tPjacOFPssj0ieBXauVb4kU1dPe3w"
+      }
+    },
+    {
+      "checkpoint": "no-passkey-events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "note",
+          "aggregateId": "\u00abwrite\u00bb",
+          "event": "deleted",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abwrite\u00bb"
+          }
+        },
+        {
+          "aggregate": "note",
+          "aggregateId": "\u00abwrite\u00bb",
+          "event": "written",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abwrite\u00bb",
+            "text": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "owner": "\u00abregister\u00bb"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "team": "t-1",
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "password": {
+              "$secret": "account/a-1/password"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

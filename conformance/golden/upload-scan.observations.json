@@ -1,0 +1,329 @@
+{
+  "steps": [
+    {
+      "step": "list-com-1",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-com-1\u00bb"
+      }
+    },
+    {
+      "step": "list-com-2",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-com-2\u00bb"
+      }
+    },
+    {
+      "step": "scan-on",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "step": "scanner-up",
+      "endpoint": "GET health",
+      "status": 200,
+      "body": {
+        "timestamp": "2026-12-15T05:28:21.357Z",
+        "correlationId": "01M9W2RNK9QNY5M59DCSZ3NCDP",
+        "status": {
+          "httpApi": "OK",
+          "eventStore": "OK",
+          "readStore": "OK",
+          "subscriptions": "OK",
+          "processes": "OK",
+          "worker": "OK",
+          "uploads": "ok",
+          "mongoDb": "OK",
+          "postgres": "OK"
+        },
+        "haltedSubscriptions": [],
+        "haltedProcesses": [],
+        "degraded": []
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "eicar",
+      "endpoint": "POST listing/set-company-brochure",
+      "status": 422,
+      "body": {
+        "error": "UNPROCESSABLE",
+        "message": "brochure: the file is infected",
+        "details": {
+          "errorCode": "FILE_INFECTED",
+          "field": "brochure",
+          "signature": "Eicar-Test-Signature"
+        }
+      }
+    },
+    {
+      "checkpoint": "eicar-left-no-file",
+      "endpoint": "FILES pending",
+      "status": 200,
+      "body": 0
+    },
+    {
+      "checkpoint": "eicar-in-log",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RMQZSTZW91SYPWZQ8444) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RMQZSTZW91SYPWZQ8444) :: RES: [GET] /health - 38ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RNGYMW7AEHWTPH6JY4NY) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RNGYMW7AEHWTPH6JY4NY) :: RES: [GET] /health/ready - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RNK9QNY5M59DCSZ3NCDP) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RNK9QNY5M59DCSZ3NCDP) :: RES: [GET] /health - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RNKJD1CM3XJGSM3BM8VX) :: REQ: [POST] /listing/set-company-brochure\u001b[39m\napi-1     | \u001b[33m[Files] WARN :: an infected upload was refused: field brochure, signature Eicar-Test-Signature, caller anonymous\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RNKJD1CM3XJGSM3BM8VX) :: RES: [POST] /listing/set-company-brochure - 10ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\n"
+    },
+    {
+      "checkpoint": "eicar-with-bad-field",
+      "endpoint": "POST listing/set-company-brochure",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "code": "invalid_union",
+              "errors": [
+                [
+                  {
+                    "expected": "string",
+                    "code": "invalid_type",
+                    "path": [],
+                    "message": "Invalid input: expected string, received undefined"
+                  }
+                ],
+                [
+                  {
+                    "expected": "number",
+                    "code": "invalid_type",
+                    "path": [],
+                    "message": "Invalid input: expected number, received undefined"
+                  }
+                ],
+                [
+                  {
+                    "expected": "boolean",
+                    "code": "invalid_type",
+                    "path": [],
+                    "message": "Invalid input: expected boolean, received undefined"
+                  }
+                ],
+                [
+                  {
+                    "expected": "null",
+                    "code": "invalid_type",
+                    "path": [],
+                    "message": "Invalid input: expected null, received undefined"
+                  }
+                ],
+                [
+                  {
+                    "expected": "array",
+                    "code": "invalid_type",
+                    "path": [],
+                    "message": "Invalid input: expected array, received undefined"
+                  }
+                ],
+                [
+                  {
+                    "expected": "record",
+                    "code": "invalid_type",
+                    "path": [],
+                    "message": "Invalid input: expected record, received undefined"
+                  }
+                ]
+              ],
+              "path": [
+                "data",
+                "id"
+              ],
+              "message": "Invalid input"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "bad-field-left-no-file",
+      "endpoint": "FILES pending",
+      "status": 200,
+      "body": 0
+    },
+    {
+      "checkpoint": "clean",
+      "endpoint": "POST listing/set-company-brochure",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-com-1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "clean-stored",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-com-1\u00bb",
+          "event": "brochure-set",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist-com-1\u00bb",
+            "brochure": "file_01M9W2RNPZ6ZYQZXCW873XXGAE"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-com-2\u00bb",
+          "event": "company-listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-com-2\u00bb",
+            "name": "Company two"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-com-1\u00bb",
+          "event": "company-listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-com-1\u00bb",
+            "name": "Company one"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "stop-scanner",
+      "endpoint": "SERVICE stop",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "closed",
+      "endpoint": "POST listing/set-company-brochure",
+      "status": 503,
+      "body": {
+        "error": "SERVICE_UNAVAILABLE",
+        "message": "The upload scan is not available, try again later",
+        "details": {
+          "errorCode": "SCAN_UNAVAILABLE",
+          "retryAfter": 5
+        }
+      }
+    },
+    {
+      "checkpoint": "closed-left-no-file",
+      "endpoint": "FILES pending",
+      "status": 200,
+      "body": 0
+    },
+    {
+      "checkpoint": "fail-open",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "degraded",
+      "endpoint": "GET health",
+      "status": 200,
+      "body": {
+        "timestamp": "2026-12-15T05:28:24.583Z",
+        "correlationId": "01M9W2RRR25HDPE32S09EE5V9Q",
+        "status": {
+          "httpApi": "OK",
+          "eventStore": "OK",
+          "readStore": "OK",
+          "subscriptions": "OK",
+          "processes": "OK",
+          "worker": "OK",
+          "uploads": "degraded",
+          "mongoDb": "OK",
+          "postgres": "OK"
+        },
+        "haltedSubscriptions": [],
+        "haltedProcesses": [],
+        "degraded": []
+      }
+    },
+    {
+      "checkpoint": "open",
+      "endpoint": "POST listing/set-company-brochure",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-com-2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "open-warning",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RQX985QYEKXQ7VRSSVQ5) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RQX985QYEKXQ7VRSSVQ5) :: RES: [GET] /health - 69ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RRNEH004CSFSMKXY4KP1) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RRNEH004CSFSMKXY4KP1) :: RES: [GET] /health/ready - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RRR25HDPE32S09EE5V9Q) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RRR25HDPE32S09EE5V9Q) :: RES: [GET] /health - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RRR9QQSB3J982AS7AZ2M) :: REQ: [POST] /listing/set-company-brochure\u001b[39m\napi-1     | \u001b[33m[Files] WARN :: the upload scan failed, the file of brochure is kept unscanned (UPLOAD_SCAN_FAIL=open): failed to lookup address information: Temporary failure in name resolution\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2RRR9QQSB3J982AS7AZ2M) :: RES: [POST] /listing/set-company-brochure - 44ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\n"
+    },
+    {
+      "checkpoint": "start-scanner",
+      "endpoint": "SERVICE start",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "healthy-after-ping",
+      "endpoint": "GET health",
+      "status": 200,
+      "body": {
+        "timestamp": "2026-12-15T05:28:33.992Z",
+        "correlationId": "01M9W2S1Y57GYF2MVK0BGJVCWY",
+        "status": {
+          "httpApi": "OK",
+          "eventStore": "OK",
+          "readStore": "OK",
+          "subscriptions": "OK",
+          "processes": "OK",
+          "worker": "OK",
+          "uploads": "ok",
+          "mongoDb": "OK",
+          "postgres": "OK"
+        },
+        "haltedSubscriptions": [],
+        "haltedProcesses": [],
+        "degraded": []
+      }
+    },
+    {
+      "checkpoint": "bad-scheme",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "bad-fail-mode",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "back-to-normal",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    }
+  ]
+}

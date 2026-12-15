@@ -1,0 +1,377 @@
+{
+  "steps": [
+    {
+      "step": "register-1",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-1\u00bb"
+      }
+    },
+    {
+      "step": "register-2",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-2\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "snapshot-1",
+      "endpoint": "SNAPSHOT before-forget-1",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "forget-1",
+      "endpoint": "POST customers/forget-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "restore-personal",
+      "endpoint": "RESTORE before-forget-1",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "chain-erased-again",
+      "endpoint": "GET _dev/personal/cu-1",
+      "status": 200,
+      "body": []
+    },
+    {
+      "checkpoint": "secret-erased-again",
+      "endpoint": "DEV verify-secret",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "row-erased",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": "Bo Example",
+            "email": "bo@example.test",
+            "status": "active",
+            "customFields": {}
+          },
+          {
+            "id": "\u00abregister-1\u00bb",
+            "name": null,
+            "email": null,
+            "status": "erased",
+            "customFields": {}
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "address-free",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abaddress-free\u00bb"
+      }
+    },
+    {
+      "checkpoint": "one-forget-event",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abaddress-free\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abaddress-free\u00bb",
+            "name": {
+              "$personal": "\u00abaddress-free\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abaddress-free\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-3/password"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-1\u00bb",
+          "event": "forgotten",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abregister-1\u00bb",
+            "status": "erased"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-2\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-2\u00bb",
+            "name": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-2/password"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-1\u00bb",
+            "name": {
+              "$personal": "\u00abregister-1\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-1\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-1/password"
+            },
+            "bankAccount": {
+              "$secret": "customer/cu-1/bankAccount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "snapshot-2",
+      "endpoint": "SNAPSHOT before-forget-2",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "forget-2",
+      "endpoint": "POST customers/forget-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "export",
+      "endpoint": "OPS forgotten-export",
+      "status": 200,
+      "body": {
+        "exported": 2
+      }
+    },
+    {
+      "checkpoint": "restore-all",
+      "endpoint": "RESTORE before-forget-2",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "cu-2-back",
+      "endpoint": "GET _dev/personal/cu-2",
+      "status": 200,
+      "body": [
+        {
+          "id": "4",
+          "subject": "\u00abregister-2\u00bb",
+          "type": "crm.customer.registered",
+          "time": "2026-12-15T05:26:32.582Z",
+          "data": {
+            "name": "Bo Example",
+            "email": "bo@example.test"
+          },
+          "predecessorhash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "hash": "esdb:hash:v2:43a7c347bee9b0c42d1590bf43588e3f9b8218ec577b43f9be507fa02f59cf67",
+          "eventId": "2"
+        }
+      ]
+    },
+    {
+      "checkpoint": "import",
+      "endpoint": "OPS forgotten-import",
+      "status": 200,
+      "body": {
+        "imported": 2,
+        "new": 1
+      }
+    },
+    {
+      "checkpoint": "cu-2-erased",
+      "endpoint": "GET _dev/personal/cu-2",
+      "status": 200,
+      "body": []
+    },
+    {
+      "checkpoint": "restart",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "cu-2-still-erased",
+      "endpoint": "GET _dev/personal/cu-2",
+      "status": 200,
+      "body": []
+    },
+    {
+      "checkpoint": "cu-2-address-free",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abcu-2-address-free\u00bb"
+      }
+    },
+    {
+      "checkpoint": "no-event-written",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abcu-2-address-free\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcu-2-address-free\u00bb",
+            "name": {
+              "$personal": "\u00abcu-2-address-free\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abcu-2-address-free\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-4/password"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abaddress-free\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abaddress-free\u00bb",
+            "name": {
+              "$personal": "\u00abaddress-free\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abaddress-free\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-3/password"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-1\u00bb",
+          "event": "forgotten",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abregister-1\u00bb",
+            "status": "erased"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-2\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-2\u00bb",
+            "name": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-2\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-2/password"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abregister-1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-1\u00bb",
+            "name": {
+              "$personal": "\u00abregister-1\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abregister-1\u00bb"
+            },
+            "status": "active",
+            "password": {
+              "$secret": "customer/cu-1/password"
+            },
+            "bankAccount": {
+              "$secret": "customer/cu-1/bankAccount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "bad-list",
+      "endpoint": "OPS forgotten-import",
+      "status": 500,
+      "body": {
+        "error": "BAD_FORGET_LIST",
+        "message": "the forget list /c4-ops/missing.json cannot be read"
+      }
+    },
+    {
+      "checkpoint": "chains-intact",
+      "endpoint": "DEV verify-hashes",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "intact": true,
+        "brokenAt": null,
+        "checked": 5,
+        "unchecked": 0,
+        "personalChains": 2,
+        "personalBroken": []
+      }
+    }
+  ]
+}

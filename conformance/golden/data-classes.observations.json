@@ -736,8 +736,8 @@
                 "customFields",
                 "note"
               ],
-              "rule": "type",
-              "limit": "string"
+              "rule": "maxLength",
+              "limit": 10000
             }
           ]
         }

@@ -1,0 +1,61 @@
+# C4 scenario: production setup - 1009 (blueprint 0.5, R16-56 to R16-60). The runner starts
+# compose.prod.yaml instead of the dev files (`compose: prod`) with APP_DOMAIN=localhost, a throwaway
+# value for every secret its header names, and a local restic repository. Requests go through the
+# proxy over https://localhost (Caddy's own CA for localhost, which the runner trusts). There is no
+# dev console, so the scenario reads only domain doors, ops verbs and the ops services. Step keys of
+# 0.5: ../README.md.
+app: crm
+model: esdm-extensions/examples/0003-key-ring/model
+targets: [nimbus-esdb, nimbus-postgres]
+compose: prod
+
+steps:
+  - { name: register-1, post: customers/register-customer, body: { id: cu-1, name: "Ann Example", email: "ann@example.test", password: "correct horse", bankAccount: "DE02120300000000202051" }, expect: 200 }
+  - { name: register-2, post: customers/register-customer, body: { id: cu-2, name: "Bo Example", email: "bo@example.test", password: "battery staple" }, expect: 200 }
+  - { name: forget-2, post: customers/forget-customer, body: { id: cu-2 }, expect: 200 }
+
+checkpoints:
+  # R16-57.proxy: only the proxy publishes ports: 80 and 443 (and 443/udp); no app or store port.
+  - { name: https-open, port-open: 443, expect: true }
+  - { name: http-open, port-open: 80, expect: true }
+  - { name: quic-open, port-open: { port: 443, proto: udp }, expect: true }
+  - { name: api-closed, port-open: api, expect: false }
+  # R16-58.stores-need-login: no store port is published.
+  - { name: postgres-closed, port-open: postgres, expect: false }
+  - { name: mongo-closed, port-open: mongo, expect: false }
+  - { name: eventstore-closed, port-open: eventstore, expect: false }
+  # R16-57.proxy: HTTP redirects to HTTPS; HSTS on every answer.
+  - { name: http-redirects, get: "http://localhost/customers/list-customers", expect: { status: 308, headers: { Location: "https://localhost/customers/list-customers" } } }
+  - { name: hsts, get: customers/list-customers, expect: { status: 200, headers: { Strict-Transport-Security: "max-age=31536000" } } }
+  # R16-57.proxy: a body above the limit is 413 at the proxy, before the app (no family envelope).
+  - name: too-large-at-proxy
+    post: customers/register-customer
+    body: { id: cu-9, name: { repeat: "x", times: 1100000 }, email: "x@example.test", password: "p" }
+    expect: 413
+    absent: [BODY_TOO_LARGE]
+  # R16-57.proxy: the health details and the dev console are 404 at the proxy; readiness answers.
+  - { name: health-hidden, get: health, expect: 404 }
+  - { name: subscriptions-hidden, get: health/subscriptions, expect: 404 }
+  - { name: health-other-hidden, get: health/live, expect: 404 }
+  - { name: ready-open, get: health/ready, expect: 200 }
+  - { name: dev-hidden, get: _dev, expect: 404 }
+  - { name: dev-events-hidden, get: _dev/events, expect: 404 }
+
+  # R16-58.stores-need-login: a connection without credentials to each store is refused.
+  - { name: mongo-needs-login, store-open: mongo, expect: false }
+  - { name: postgres-needs-login, store-open: postgres, expect: false }
+  - { name: eventstore-needs-login, store-open: eventstore, expect: false }
+
+  # R16-59.backup-order: the backup service runs once and answers its JSON line.
+  - name: backup
+    ops-service: backup
+    expect: { exit: 0, ok: true }
+  # R16-60.restore-test: the newest snapshot restores into throwaway containers, the forget list is
+  # imported, verify finds zero broken chains and the app gets ready.
+  - name: restore-test
+    ops-service: restore-test
+    expect: { exit: 0, ok: true, verify: { broken: 0, personalBroken: 0 } }
+  # The running app is untouched by the restore test.
+  - name: app-unchanged
+    get: customers/list-customers
+    expect: { rows: [ { id: cu-1, name: "Ann Example" }, { id: cu-2, status: erased } ] }

@@ -1,0 +1,3 @@
+# Waivers of the SBOM audit (1008 section 4, blueprint 0.5 R16-54). The probe models need none.
+# Each entry: { id: <OSV or CVE id>, reason: <why it does not apply>, until: <YYYY-MM-DD> }.
+waivers: []

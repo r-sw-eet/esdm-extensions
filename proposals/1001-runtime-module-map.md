@@ -110,7 +110,7 @@ several files; it **must not** be merged into another module.
 
 ### 2. The module map
 
-Sixteen modules, and seven more from blueprint 0.4 (M17 to M23). The column **1002** names the rule
+Sixteen modules, seven more from blueprint 0.4 (M17 to M23) and eleven from blueprint 0.5 (M24 to M34). The column **1002** names the rule
 a function serves; **from** names the generator whose design the entry is taken from.
 
 #### M1 `store` (event store port; per store)
@@ -607,6 +607,91 @@ one whose model uses none of them (then with no functions); an app at 0.3 lists 
 No function: the module is the file `openapi.json` the generator writes and the route that serves it
 (R15-52).
 
+#### From blueprint 0.5: M24 to M34
+
+Eleven modules of the 0.5 parts (blueprint R16-63). Every app of a generator at blueprint 0.5 lists all
+eleven; a module the app does not use is listed with no files and no functions, the shape of every other
+module. A module lists only the functions one of its files holds. The production setup and the SBOM are
+in every app, as files only.
+
+#### M24 `rateLimit` (1002; shared)
+
+| Function                                            | Does                                                                   | Concern  | Rule            |
+|-----------------------------------------------------|------------------------------------------------------------------------|----------|-----------------|
+| `install_limits`, `parse_rate_settings`, `limit_of` | the limits of the model and the settings file, and the limit of a door | `limits` | R16-5, R16-9    |
+| `check_limits`, `rate_check`, `take_tokens`         | the rate check of a request, one token from every bucket of its key    | `limits` | R16-6 to R16-11 |
+
+#### M25 `framing` (1002; shared)
+
+| Function                           | Does                                                      | Concern   | Rule           |
+|------------------------------------|-----------------------------------------------------------|-----------|----------------|
+| `apply_framing`, `frame_ancestors` | the framing headers of every answer, from FRAME_ANCESTORS | `framing` | R16-13, R16-14 |
+| `api_csp`, `file_csp`              | the content security policy of an answer and of a file    | `framing` | R16-13, R16-50 |
+
+#### M26 `challenge` (1002; shared)
+
+| Function                            | Does                                                         | Concern     | Rule           |
+|-------------------------------------|--------------------------------------------------------------|-------------|----------------|
+| `make_challenge`, `challenge_route` | `GET /challenge` and the challenge it answers                | `challenge` | R16-16         |
+| `check_solution`, `challenge_check` | the `X-Challenge` header of a challenge door, used only once | `challenge` | R16-17, R16-18 |
+| `check_challenge_settings`          | the secret and the cost at boot                              | `challenge` | R16-19         |
+
+#### M27 `keyRing` (0003; per store)
+
+| Function                               | Does                                                           | Concern    | Rule           |
+|----------------------------------------|----------------------------------------------------------------|------------|----------------|
+| `ring`, `key_id_of`, `current_key_id`  | the keys of SECRETS_KEY and SECRETS_KEYS_OLD and their key ids | `key-ring` | R16-20, R16-21 |
+| `check_secrets_key`                    | the boot check of the stored key ids                           | `key-ring` | R16-24         |
+| `rekey`                                | `ops rekey`                                                    | `key-ring` | R16-25         |
+| `export_forgotten`, `import_forgotten` | `ops forgotten-export` and `ops forgotten-import`              | `key-ring` | R16-27         |
+
+#### M28 `audit` (0003; shared)
+
+| Function                                     | Does                                                   | Concern | Rule             |
+|----------------------------------------------|--------------------------------------------------------|---------|------------------|
+| `audit_routes`, `record_door`, `caller_door` | the record audit door and the caller audit door        | `audit` | R16-28 to R16-31 |
+| `prepare_audit_index`, `rebuild_audit_index` | `audit_index` fed by its subscription, and its rebuild | `audit` | R16-32, R16-33   |
+
+#### M29 `factor` (0004; shared)
+
+| Function                                        | Does                                                       | Concern  | Rule           |
+|-------------------------------------------------|------------------------------------------------------------|----------|----------------|
+| `token_factor`, `factor_passes`, `factor_check` | whether a token shows a second factor; 401 FACTOR_REQUIRED | `factor` | R16-35, R16-36 |
+| `totp_code`, `matching_steps`, `otpauth_uri`    | TOTP codes, the steps a code matches, the enrollment URI   | `factor` | R16-37, R16-38 |
+
+#### M30 `passkeys` (0004; shared)
+
+| Function                                  | Does                                         | Concern    | Rule   |
+|-------------------------------------------|----------------------------------------------|------------|--------|
+| `passkey_router`, `check_passkey_origins` | the passkey doors and the origins at boot    | `passkeys` | R16-43 |
+| `verify_registration`, `verify_assertion` | the WebAuthn registration and sign-in checks | `passkeys` | R16-43 |
+
+#### M31 `tokenEnd` (0011; per store)
+
+| Function                                | Does                                                  | Concern     | Rule   |
+|-----------------------------------------|-------------------------------------------------------|-------------|--------|
+| `prepare_token_end`, `not_before_check` | `token_not_before` at boot, and its check in the gate | `token-end` | R16-47 |
+| `end_tokens`, `ops_token_end`           | writes a not-before row; `ops token-end`              | `token-end` | R16-48 |
+| `back_channel_logout`                   | `POST /auth/backchannel-logout`                       | `token-end` | R16-49 |
+
+#### M32 `fileScan` (0012; shared)
+
+| Function                          | Does                                                    | Concern | Rule           |
+|-----------------------------------|---------------------------------------------------------|---------|----------------|
+| `setup_uploads`, `uploads_health` | the scanner setting at boot, and `uploads` on `/health` | `scan`  | R16-51, R16-52 |
+| `scan_parts`                      | scans each file part before its id is minted            | `scan`  | R16-51         |
+| `file_headers`                    | the headers of `GET /files/<id>`                        | `scan`  | R16-50         |
+
+#### M33 `sbom` (1008; shared)
+
+No function: the SBOM `sbom.cdx.json` made in the image build, the audit task and
+`security-waivers.yaml` (R16-53, R16-54).
+
+#### M34 `prodSetup` (1009; shared)
+
+No function: the production files `compose.prod.yaml`, `Caddyfile` and the `ops/` scripts and settings
+(R16-56 to R16-62).
+
 ### 3. The store adapter boundary
 
 Two seams, nothing else per target:
@@ -761,24 +846,33 @@ minor: a generator implementing blueprint 0.3 is version 0.3.z.
 Every module of section 2 is present in every app. Each function in `module-map.json` carries a
 concern; it is required when the concern holds for the model:
 
-| Concern    | Holds when the model has                            | Functions                                                                                             |
-|------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| `always`   | anything                                            | all others                                                                                            |
-| `process`  | a process manager                                   | every M11 function                                                                                    |
-| `boundary` | a dynamic consistency boundary                      | M1 `query`, M2 `mutate_checked`, M4 `concurrent_write` and `invariant_violation`, every M15 function  |
-| `external` | an external system                                  | the M16 external functions (`send`, `run_effects`, `signature_ok`, `fingerprint`, `seen`, `remember`) |
-| `search`   | a read model with paradigm `search-index`           | M13 `candidates`, M14 `stem`, `osa_distance`, `distance_m`                                            |
-| `auth`     | an actors annotation or an `auth.yaml` (0004, 0011) | M17 but sign-in, every M18 function                                                                   |
-| `sign-in`  | an `auth.yaml` that issues tokens (0004 section 10) | M17 `sign_in_router`, `prepare_sign_in`, `argon_hash`, `argon_verify`                                 |
-| `personal` | a personal field (0003)                             | every M19 function                                                                                    |
-| `secrets`  | a secret field, or own sign-in                      | every M20 function                                                                                    |
-| `uploads`  | an upload field, model or custom (0012)             | every M21 function                                                                                    |
-| `custom`   | custom fields (0003 section 8)                      | every M22 function                                                                                    |
-| `flags`    | a `when` over flags (0002)                          | the M16 flag functions                                                                                |
+| Concern     | Holds when the model has                            | Functions                                                                                             |
+|-------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `always`    | anything                                            | all others                                                                                            |
+| `process`   | a process manager                                   | every M11 function                                                                                    |
+| `boundary`  | a dynamic consistency boundary                      | M1 `query`, M2 `mutate_checked`, M4 `concurrent_write` and `invariant_violation`, every M15 function  |
+| `external`  | an external system                                  | the M16 external functions (`send`, `run_effects`, `signature_ok`, `fingerprint`, `seen`, `remember`) |
+| `search`    | a read model with paradigm `search-index`           | M13 `candidates`, M14 `stem`, `osa_distance`, `distance_m`                                            |
+| `auth`      | an actors annotation or an `auth.yaml` (0004, 0011) | M17 but sign-in, every M18 function                                                                   |
+| `sign-in`   | an `auth.yaml` that issues tokens (0004 section 10) | M17 `sign_in_router`, `prepare_sign_in`, `argon_hash`, `argon_verify`                                 |
+| `personal`  | a personal field (0003)                             | every M19 function                                                                                    |
+| `secrets`   | a secret field, or own sign-in                      | every M20 function                                                                                    |
+| `uploads`   | an upload field, model or custom (0012)             | every M21 function                                                                                    |
+| `custom`    | custom fields (0003 section 8)                      | every M22 function                                                                                    |
+| `flags`     | a `when` over flags (0002)                          | the M16 flag functions                                                                                |
+| `limits`    | a rate annotation or a rate settings file (1002)    | every M24 function                                                                                    |
+| `framing`   | any 0.5 part beside the production setup and SBOM   | every M25 function                                                                                    |
+| `challenge` | a door that takes a proof of work (1002)            | every M26 function                                                                                    |
+| `key-ring`  | the personal store (0003)                           | every M27 function                                                                                    |
+| `audit`     | an `audit` or `audit-callers` annotation (0003)     | every M28 function                                                                                    |
+| `factor`    | own sign-in, or a `needs-factor` door (0004)        | every M29 function                                                                                    |
+| `passkeys`  | `issue.passkeys` in `auth.yaml` (0004)              | every M30 function                                                                                    |
+| `token-end` | key or issuer mode with PostgreSQL (0011)           | every M31 function                                                                                    |
+| `scan`      | an upload field (0012)                              | every M32 function                                                                                    |
 
 The concerns from `auth` on are not read from the `model` section of `modules.json`, so the check
-never requires their functions; it knows their names, and a module of M17 to M23 is required only in
-a document whose `blueprint` is 0.4.0 or newer.
+never requires their functions; it knows their names. A module of M17 to M23 is required only in
+a document whose `blueprint` is 0.4.0 or newer, one of M24 to M34 only from 0.5.0.
 
 A per-item module needs its per-item functions once per item (`decide_<command>` and
 `run_<command>` for every command of the aggregate).
@@ -868,6 +962,9 @@ Implemented in all seven generators, on both event stores. Every generated app c
 the structure check of section 5 (`conformance/modules.py` with `conformance/module-map.json` and
 `conformance/modules.schema.json`) passes in `enforce` mode for all of them. The parts marked **MEASURED**
 describe the generators before this work, as of 2026-11-30.
+
+The modules of blueprint 0.4 (M17 to M23) and 0.5 (M24 to M34) are built by esdm-2-nimbus only, from its
+releases 0.4.0 and 0.5.0; the other six generators stay at blueprint 0.3.1.
 
 ## Migration
 

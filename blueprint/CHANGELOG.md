@@ -3,6 +3,83 @@
 Newest first. Each version lists the rules it added and the gap each one closed, grouped by the round in which they were
 found. The rules themselves are in [BLUEPRINT.md](BLUEPRINT.md), their cases in [tests.md](tests.md).
 
+## 0.5.0 (2026-12-15)
+
+Built by esdm-2-nimbus only. The other six generators stay at 0.3.1 (change rules 2 and 8); they read this repository at
+the tag `v0.3.1`, and every new test carries since 0.5.0.
+
+### Release notes for the generators
+
+**New**
+
+- The rate limits and framing amendment of 1002 (rate limits, framing and a proof of work challenge), the key ring and
+  restore amendment and the audit log amendment of 0003, the second factor amendment of 0004 (TOTP, recovery codes,
+  passkeys and the lock doors), the early token end amendment of 0011, the safe downloads and scan amendment of 0012,
+  [1008 Security Test Set](../proposals/1008-security-test-set.md) and [1009 Production Setup](../proposals/1009-production-setup.md)
+  are built completely in esdm-2-nimbus 0.5.0, on both event stores.
+- 1003: `POST /_dev/advance-clock` takes `{seconds}` and moves one app clock that every rule of 0.5 that measures time
+  reads, the token checks included while the console is on.
+- 0004: `actors: [anonymous]` marks a door that is open on purpose; it gets no lint warning.
+- Every app gets a software bill of materials in its image, `deno task audit` against it, and the production files of
+  1009 (`compose.prod.yaml`, `Caddyfile`, backup and restore test).
+- Their examples are in [examples/](../examples/README.md), their conformance scenarios and the security set in
+  [conformance/](../conformance/README.md), the vectors of 0.5 in [vectors/0.5/](vectors/README.md#the-files-of-05).
+
+**Before you update**
+
+- In an app with a runtime part of 0.5 every answer carries `X-Frame-Options: DENY` and `frame-ancestors 'none'`. A
+  deployment that framed the app sets `FRAME_ANCESTORS` first.
+- A file other than an image downloads as an attachment, also a PDF, and every file answer carries
+  `Cross-Origin-Resource-Policy: same-origin`; a public file that other sites embed needs `FILES_CORP=cross-origin`.
+- The boot check of the key ring (R16-24) refuses a `SECRETS_KEY` that does not open the stored rows. Check the key before
+  the update; move to the new row format with `ops rekey` after it.
+- An app in `issue` mode needs a `SECRETS_KEY` that decodes, also when the model keeps no `encrypt` secret: the TOTP
+  secrets are sealed with it. `ops migrate` no longer needs the key.
+- An EventSourcingDB app with an audit door or a back-channel logout needs PostgreSQL.
+- `ops forgotten-export` and `ops forgotten-import` read and write only `OPS_FILES_DIR` (default `/app/ops-files`).
+- The conformance runner expands `{repeat, times}` in every scenario body. The public scenario `data-classes` step
+  `too-long` now sends 10 001 characters and expects rule `maxLength`; its golden answer changed with it.
+- The other six generators stay at 0.3.1.
+
+**Known limits**
+
+- Rate buckets and used challenges are counted per API process; a shared store comes later.
+- The golden answers of the 0.5 scenarios are recorded from esdm-2-nimbus alone, the one generator at 0.5.
+- An index for values that may occur only once still waits for a measured prototype.
+
+### Contract
+
+- **Change rules 2 and 8** extend the exemption to 0.5; the release gate adds the 1008 set in `generate` mode.
+- **Section 2 and section 4** have a part "From 0.5" with the new refusals and constants; the exit codes name the new
+  `ops` verbs; the new **section 12** holds the tables of 0.5.
+- **tests.json** gives each test of 0.5 `since` 0.5.0. The five vector files of 0.5 have shapes of their own and live in
+  `vectors/0.5/`, read by the unit tests of their rules.
+
+### Round 16: blueprint 0.5
+
+The proposals behind each group are named; each rule closes the gap after it.
+
+- R16-1 to R16-3, the order of refusals, the client contract and PostgreSQL (1002, 1004, 0003): the new checks needed a
+  place in the order, a client could not know the new answers, and an audit or logout app had nowhere to keep its rows.
+- R16-5 to R16-12, rate limits (1002): any caller could send any number of requests to any door.
+- R16-13 and R16-14, framing (1002): an answer of the app could be framed by another site.
+- R16-15 to R16-19, the challenge (1002): an open door such as register could be scripted at no cost.
+- R16-20 to R16-25, the key ring (0003): `SECRETS_KEY` could not be changed without losing every sealed value.
+- R16-26 and R16-27, forget after a restore (0003): a restore brought back the personal data of forgotten people.
+- R16-28 to R16-34, the audit log (0003): nobody could see who changed a record, or what one user did.
+- R16-35 to R16-42, R16-44 and R16-45, the second factor and the lock doors (0004): a password alone opened every door, and
+  an admin could lock an account only on the server.
+- R16-43, passkeys (0004): the app's own sign-in had no phishing-resistant factor.
+- R16-46, lint warnings (0004): a door that ends records could be public without a word.
+- R16-47 to R16-49, early token end (0011): a provider token of a forgotten or logged out person stayed valid until its
+  `exp`.
+- R16-50 to R16-52, safe downloads and the scan (0012): an uploaded file could run in the app's origin, and an infected file
+  was stored and served.
+- R16-53 to R16-55, the security set (1008): nobody could tell which packages an app ships, and the security properties were
+  not checked from outside.
+- R16-56 to R16-62, the production setup (1009): an app had only a dev compose file, no backup and no tested restore.
+- R16-4 and R16-63, the generator (1001): the lints of the new proposals and the new modules of `modules.json`.
+
 ## 0.4.0 (2026-12-15)
 
 Built by esdm-2-nimbus only. The other six generators stay at 0.3.1: they were frozen on 2026-12-07, and change rules 2

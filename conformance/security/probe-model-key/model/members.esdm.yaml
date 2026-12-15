@@ -1,0 +1,151 @@
+apiVersion: schema.esdm.io/core/v1
+kind: domain
+name: members
+description: >-
+  The second probe model of the 1008 Security Test Set in `generate` mode, for the checks that need
+  tokens from outside (key mode): early token end after forget (0011 amendment) and the token
+  probes. The runner signs the tokens. Members keep a profile with a personal e-mail address.
+metadata:
+  annotations:
+    esdm-extensions.io/lang: feel
+---
+apiVersion: schema.esdm.io/core/v1
+kind: bounded-context
+name: profiles
+scope:
+  domain: members
+---
+apiVersion: schema.esdm.io/core/v1
+kind: actor
+name: member
+description: A person with a profile; the token's subject is the profile id.
+scope:
+  domain: members
+  boundedContext: profiles
+type: human
+responsibilities:
+  - keep the own profile
+---
+apiVersion: schema.esdm.io/core/v1
+kind: aggregate
+name: profile
+scope:
+  domain: members
+  boundedContext: profiles
+identifiedBy:
+  source: state
+  field: id
+state:
+  type: object
+  properties:
+    id: { type: string }
+    email: { type: string }
+    status: { type: string, default: active }
+  required: [id, email, status]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: profile-created
+scope:
+  domain: members
+  boundedContext: profiles
+  aggregate: profile
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    email: { type: string, x-data-class: personal }
+  required: [id, email]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: forgotten
+scope:
+  domain: members
+  boundedContext: profiles
+  aggregate: profile
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+  required: [id]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: create-profile
+scope:
+  domain: members
+  boundedContext: profiles
+  aggregate: profile
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: create
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/access: data.id = caller.subject
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    email: { type: string, x-data-class: personal }
+  required: [id, email]
+publishes: [profile-created]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: forget-me
+scope:
+  domain: members
+  boundedContext: profiles
+  aggregate: profile
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: mutate
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/access: state.id = caller.subject
+    esdm-extensions.io/forget: "true"
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+  required: [id]
+publishes: [forgotten]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: read-model
+name: profiles
+scope:
+  domain: members
+  boundedContext: profiles
+paradigm: tabular
+schema:
+  type: object
+  properties:
+    id: { type: string }
+    email: { type: string }
+    status: { type: string }
+  required: [id, status]
+projections:
+  - boundedContext: profiles
+    aggregate: profile
+    event: profile-created
+    rule: Insert a row with the id and status active; email is joined from the chain at read time.
+  - boundedContext: profiles
+    aggregate: profile
+    event: forgotten
+    rule: Set status to erased.
+---
+apiVersion: schema.esdm.io/core/v1
+kind: query
+name: my-profile
+scope:
+  domain: members
+  boundedContext: profiles
+readModel: profiles
+metadata:
+  annotations:
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/rows: row.id = caller.subject
+result:
+  type: array
+  items:
+    type: object

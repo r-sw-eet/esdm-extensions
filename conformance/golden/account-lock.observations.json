@@ -1,0 +1,304 @@
+{
+  "steps": [
+    {
+      "step": "register-ann",
+      "endpoint": "POST accounts/register",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-ann\u00bb"
+      }
+    },
+    {
+      "step": "register-bo",
+      "endpoint": "POST accounts/register",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-bo\u00bb"
+      }
+    },
+    {
+      "step": "register-cy",
+      "endpoint": "POST accounts/register",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-cy\u00bb"
+      }
+    },
+    {
+      "step": "ann-in",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abANN\u00bb",
+        "refreshToken": "mEIGlKBY9BY9i2O1qeEd-Zece7ZWaOIZlwnDlt_2BTE",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "step": "bo-in",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abBO\u00bb",
+        "refreshToken": "\u00abBOR\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "step": "cy-in",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abCY\u00bb",
+        "refreshToken": "hLdgMUG1V7bsJFxWwFiCOwilHy_HbAjanCAFTUUw72E",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "bo-reads",
+      "endpoint": "GET notebook/my-notes",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "other-team",
+      "endpoint": "POST access/lock-account",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of lock-account does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "lock-account"
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-account",
+      "endpoint": "POST access/lock-account",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of lock-account does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "lock-account"
+        }
+      }
+    },
+    {
+      "checkpoint": "empty-reason",
+      "endpoint": "POST access/lock-account",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "data",
+                "reason"
+              ],
+              "rule": "minLength",
+              "limit": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "no-token",
+      "endpoint": "POST access/lock-account",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "This door needs a token",
+        "details": {
+          "errorCode": "TOKEN_MISSING"
+        }
+      }
+    },
+    {
+      "checkpoint": "lock",
+      "endpoint": "POST access/lock-account",
+      "status": 200,
+      "body": {
+        "account": "\u00abregister-bo\u00bb"
+      }
+    },
+    {
+      "checkpoint": "bo-token-ended",
+      "endpoint": "GET notebook/my-notes",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "bo-refresh-ended",
+      "endpoint": "POST auth/refresh",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "bo-sign-in-refused",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "other-team-unlock",
+      "endpoint": "POST access/unlock-account",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of unlock-account does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "unlock-account"
+        }
+      }
+    },
+    {
+      "checkpoint": "unlock",
+      "endpoint": "POST access/unlock-account",
+      "status": 200,
+      "body": {
+        "account": "\u00abregister-bo\u00bb"
+      }
+    },
+    {
+      "checkpoint": "bo-old-token-still-ended",
+      "endpoint": "GET notebook/my-notes",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "bo-sign-in-again",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abBO2\u00bb",
+        "refreshToken": "X1reKczU11bIcoHuQH_HDmZxc3SFLbfRfRqe0NeDo8k",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "bo-reads-again",
+      "endpoint": "GET notebook/my-notes",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "checkpoint": "lock-events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "access",
+          "aggregateId": "dC0x",
+          "event": "account-unlocked",
+          "playhead": 2,
+          "payload": {
+            "reason": "back again",
+            "account": "\u00abregister-bo\u00bb"
+          }
+        },
+        {
+          "aggregate": "access",
+          "aggregateId": "dC0x",
+          "event": "account-locked",
+          "playhead": 1,
+          "payload": {
+            "reason": "left the team",
+            "account": "\u00abregister-bo\u00bb"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abregister-cy\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-cy\u00bb",
+            "team": "t-2",
+            "email": {
+              "$personal": "\u00abregister-cy\u00bb"
+            },
+            "password": {
+              "$secret": "account/a-3/password"
+            }
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abregister-bo\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-bo\u00bb",
+            "team": "t-1",
+            "email": {
+              "$personal": "\u00abregister-bo\u00bb"
+            },
+            "password": {
+              "$secret": "account/a-2/password"
+            }
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abregister-ann\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister-ann\u00bb",
+            "team": "t-1",
+            "email": {
+              "$personal": "\u00abregister-ann\u00bb"
+            },
+            "password": {
+              "$secret": "account/a-1/password"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

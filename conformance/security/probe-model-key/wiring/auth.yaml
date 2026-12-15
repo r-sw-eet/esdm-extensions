@@ -1,0 +1,8 @@
+# Key mode: the security runner signs its tokens with this key, as the C4 runner does.
+auth:
+  key: ${AUTH_PUBLIC_KEY}
+  audience: members-test
+  claims:
+    subject: sub
+    tenant: tenant
+    actors: roles

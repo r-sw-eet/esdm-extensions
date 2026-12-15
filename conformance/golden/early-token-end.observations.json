@@ -1,0 +1,386 @@
+{
+  "steps": [
+    {
+      "step": "ann-joins",
+      "endpoint": "POST profiles/create-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00abann-joins\u00bb"
+      }
+    },
+    {
+      "step": "bo-joins",
+      "endpoint": "POST profiles/create-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00abbo-joins\u00bb"
+      }
+    },
+    {
+      "step": "cy-joins",
+      "endpoint": "POST profiles/create-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00abcy-joins\u00bb"
+      }
+    },
+    {
+      "step": "dee-joins",
+      "endpoint": "POST profiles/create-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00abdee-joins\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "no-iat-no-row",
+      "endpoint": "GET profiles/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abcy-joins\u00bb",
+            "email": "cy@example.test",
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "ann-reads",
+      "endpoint": "GET profiles/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abann-joins\u00bb",
+            "email": "ann@example.test",
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "ann-forgets",
+      "endpoint": "POST profiles/forget-me",
+      "status": 200,
+      "body": {
+        "id": "\u00abann-joins\u00bb"
+      }
+    },
+    {
+      "checkpoint": "ann-old-token-ended",
+      "endpoint": "GET profiles/my-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "same-body-as-bad-token",
+      "endpoint": "GET profiles/my-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "two-seconds",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:27:52.641Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "ann-new-token-passes",
+      "endpoint": "GET profiles/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abann-joins\u00bb",
+            "email": null,
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "end-cy",
+      "endpoint": "OPS token-end",
+      "status": 200,
+      "body": {
+        "ended": "\u00abcy-joins\u00bb",
+        "notBefore": "2026-12-15T05:27:53.000Z"
+      }
+    },
+    {
+      "checkpoint": "cy-old-ended",
+      "endpoint": "GET profiles/my-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "cy-no-iat-ended",
+      "endpoint": "GET profiles/my-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "ten-seconds",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:28:02.904Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "cy-mid-passes",
+      "endpoint": "GET profiles/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abcy-joins\u00bb",
+            "email": "cy@example.test",
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "end-cy-again",
+      "endpoint": "OPS token-end",
+      "status": 200,
+      "body": {
+        "ended": "\u00abcy-joins\u00bb",
+        "notBefore": "2026-12-15T05:28:04.000Z"
+      }
+    },
+    {
+      "checkpoint": "cy-mid-ended",
+      "endpoint": "GET profiles/my-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "start-acting",
+      "endpoint": "POST access/start-acting",
+      "status": 200,
+      "body": {
+        "subject": "\u00abdee-joins\u00bb"
+      }
+    },
+    {
+      "checkpoint": "acting-passes",
+      "endpoint": "POST profiles/change-email",
+      "status": 200,
+      "body": {
+        "id": "\u00abdee-joins\u00bb"
+      }
+    },
+    {
+      "checkpoint": "end-support",
+      "endpoint": "OPS token-end",
+      "status": 200,
+      "body": {
+        "ended": "u-sup",
+        "notBefore": "2026-12-15T05:28:04.000Z"
+      }
+    },
+    {
+      "checkpoint": "acting-ended",
+      "endpoint": "POST profiles/change-email",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "dee-own-token-lives",
+      "endpoint": "GET profiles/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abdee-joins\u00bb",
+            "email": "dee@new.example.test",
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "bo-reads",
+      "endpoint": "GET profiles/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abbo-joins\u00bb",
+            "email": "bo@example.test",
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "logout-bo",
+      "endpoint": "POST auth/backchannel-logout",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "bo-old-ended",
+      "endpoint": "GET profiles/my-profile",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "replay",
+      "endpoint": "POST auth/backchannel-logout",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The logout token is not valid",
+        "details": {
+          "errorCode": "LOGOUT_TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "with-nonce",
+      "endpoint": "POST auth/backchannel-logout",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The logout token is not valid",
+        "details": {
+          "errorCode": "LOGOUT_TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "sid-only",
+      "endpoint": "POST auth/backchannel-logout",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The logout token is not valid",
+        "details": {
+          "errorCode": "LOGOUT_TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-aud",
+      "endpoint": "POST auth/backchannel-logout",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The logout token is not valid",
+        "details": {
+          "errorCode": "LOGOUT_TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "no-event",
+      "endpoint": "POST auth/backchannel-logout",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The logout token is not valid",
+        "details": {
+          "errorCode": "LOGOUT_TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "expired",
+      "endpoint": "POST auth/backchannel-logout",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The logout token is not valid",
+        "details": {
+          "errorCode": "LOGOUT_TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "two-more-seconds",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:28:05.510Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "bo-new-passes",
+      "endpoint": "GET profiles/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abbo-joins\u00bb",
+            "email": "bo@example.test",
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    }
+  ]
+}

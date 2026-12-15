@@ -1,0 +1,74 @@
+# The checks of the 1008 Security Test Set for blueprint 0.5 (1008 section 3 plus R16-55). The runner
+# reads this list in `generate` mode: it generates each probe model, starts it on both nimbus
+# targets (nimbus-esdb, nimbus-postgres) with throwaway secrets, runs the checks named for that
+# probe, and removes everything. Limits: at most SECURITY_MAX_CONNECTIONS (200) at once and
+# SECURITY_CHECK_MS (60 000) per check; a timing bound is checked on the 95th percentile.
+#
+# Fields: id (the report line; a rule id where a family test proves it), group, rule, probe (which
+# probe model: `issue` = probe-model/, own sign-in; `key` = probe-model-key/, runner tokens), dev
+# (true when the check needs the test clock or another 1003 dev route, so `attach` mode against a
+# production setup skips it), and what (one line). The probe `generator` runs at generation time on
+# a copy of probe-model/, not against a running app.
+probes:
+  issue: probe-model
+  key: probe-model-key
+waivers: security-waivers.yaml
+
+checks:
+  # Names (generation time).
+  - { id: R15-68.crafted-field-name, group: names, rule: R15-68, probe: generator, what: "a field named ...(console.log('X'), {}), note is refused at load with its path, also with --skip-lint" }
+  - { id: R15-68.crafted-kind-name, group: names, rule: R15-68, probe: generator, what: "an event named task'added, one with ../ and one with 301 letters are refused at load; nothing written" }
+  - { id: R15-68.prototype-names, group: names, rule: R15-68, probe: generator, what: "a field named __proto__ or constructor is refused" }
+  - { id: R15-68.write-stays-inside, group: names, rule: R15-68, probe: generator, what: "no generated file lies outside the output folder" }
+  - { id: R15-68.newline-in-text, group: names, rule: R15-68, probe: generator, what: "a state name or a FEEL string with a newline generates code that compiles" }
+
+  # Requests and tokens.
+  - { id: body.too-large, group: requests, rule: R11-20, probe: issue, what: "a 10 MB body on start-project, on register and on /auth/sign-in: 413 within one second" }
+  - { id: body.deep, group: requests, rule: R4-5, probe: issue, what: "10 000 nested arrays: 400" }
+  - { id: body.bad-utf8, group: requests, rule: R4-5, probe: issue, what: "invalid UTF-8: 400" }
+  - { id: token.bad, group: requests, rule: "R15-3, R15-6, R15-79", probe: key, what: "expired, not yet valid, wrong aud, wrong iss, other key, alg none, HS256 with the public key, garbage, empty: 401 with byte-equal bodies" }
+  - { id: token.from-header-only, group: requests, rule: R15-2, probe: key, what: "a token in the query string or a cookie is a missing token" }
+  - { id: write.conflict, group: requests, rule: R15-1, probe: key, what: "200 parallel creates of one profile: one 200, the rest 409, no 500" }
+
+  # Abuse probes.
+  - { id: R15-70.burst-keeps-owner-in, group: abuse, rule: R15-70, probe: issue, dev: true, what: "20 parallel wrong passwords for one name from one address: the owner signs in from another address within SIGN_IN_MAX_WAIT_MS" }
+  - { id: R15-70.count-is-atomic, group: abuse, rule: R15-70, probe: issue, what: "the same burst counts 20 failures" }
+  - { id: R15-71.forged-forwarded-for, group: abuse, rule: R15-71, probe: issue, what: "without TRUSTED_PROXIES a forged X-Forwarded-For does not change the address key" }
+  - { id: R15-69.register-race, group: abuse, rule: R15-69, probe: issue, what: "200 parallel registers of one id: one account, it signs in; the e-mail is reserved" }
+  - { id: R15-69.register-after-start, group: abuse, rule: R15-69, probe: issue, what: "the first register after a fresh start is not 500" }
+  - { id: R15-72.mail-flood, group: abuse, rule: R15-72, probe: issue, dev: true, what: "20 reset requests for one name: 202 each, at most MAIL_PER_NAME mails reach the stub" }
+  - { id: R15-73.hash-flood, group: abuse, rule: R15-73, probe: issue, what: "100 parallel registers: only 200, 409 or 503 BUSY; memory stays under the container limit" }
+  - { id: R15-74.long-chain-read, group: abuse, rule: R15-74, probe: issue, what: "one data subject with 10 000 personal events: a page of 50 answers in the bound; /health/ready stays fast" }
+  - { id: R15-74.write-flood, group: abuse, rule: R15-74, probe: issue, what: "personal writes above PERSONAL_WRITES_PER_MIN for one subject: 429 PERSONAL_WRITE_LIMIT, nothing stored" }
+  - { id: R15-74.own-values, group: abuse, rule: R15-74, probe: issue, what: "two projects with one contact subject each answer their own personal value" }
+  - { id: R15-80.lock-ends-token, group: abuse, rule: R15-80, probe: issue, what: "a locked account's live token is 401 on its next request (the lock set by ops lock-account)" }
+  - { id: slow.idle, group: abuse, rule: R15-78, probe: issue, what: "50 idle connections are closed within HEADER_TIMEOUT_MS plus one second" }
+  - { id: slow.body, group: abuse, rule: R15-78, probe: issue, what: "50 slow bodies (one byte every 2 s) are closed; no CRITICAL in the log" }
+
+  # Headers.
+  - { id: R15-78.api-csp, group: headers, rule: R15-78, probe: issue, what: "every API answer, refusals included, carries the API_CSP" }
+  - { id: headers.nosniff, group: headers, rule: R15-78, probe: issue, what: "every answer carries X-Content-Type-Options: nosniff" }
+  - { id: R15-4.private-cache, group: headers, rule: R15-4, probe: issue, what: "a gated query and every /auth/* answer carry Cache-Control: private, no-store" }
+  - { id: files.download, group: headers, rule: R16-50, probe: issue, what: "the probe's PNG and PDF carry FILE_CSP and nosniff; the PDF is an attachment" }
+
+  # Container and setup.
+  - { id: R15-75.lock-file, group: setup, rule: R15-75, probe: issue, what: "the image holds deno.lock and was built with a frozen lock" }
+  - { id: R15-75.base-digest, group: setup, rule: R15-75, probe: issue, what: "the FROM line names a digest" }
+  - { id: R15-76.non-root, group: setup, rule: R15-76, probe: issue, what: "the app process runs as a user other than root" }
+  - { id: R15-76.least-rights, group: setup, rule: R15-76, probe: issue, what: "no write access outside the file store path; runtime flags grant no more than R15-76 lists" }
+  - { id: R15-77.mongo-needs-login, group: setup, rule: R15-77, probe: issue, what: "a connection to the read store without credentials is refused" }
+  - { id: R15-77.port-local, group: setup, rule: R15-77, probe: issue, what: "the base compose publishes the API port on 127.0.0.1 only" }
+  - { id: setup.no-default-secrets, group: setup, rule: R15-35, probe: issue, what: "the compose file refuses to start without each secret it names" }
+
+  # New in 0.5 (R16-55): each named after the family test that proves it inside nimbus.
+  - { id: R16-11.rate-limited, group: abuse, rule: R16-11, probe: issue, dev: true, what: "the third send-feedback within a minute is 429 RATE_LIMITED with Retry-After, RateLimit and RateLimit-Policy; 30 s later on the test clock one passes" }
+  - { id: R16-13.frame-deny, group: headers, rule: R16-13, probe: issue, what: "an answer, an error, a file and /health carry X-Frame-Options: DENY and frame-ancestors 'none'" }
+  - { id: R16-17.challenge-replay, group: abuse, rule: R16-17, probe: issue, what: "request-contact without X-Challenge is 428; a solved challenge passes once; the same solution again is 403 CHALLENGE_FAILED" }
+  - { id: R16-35.factor-required, group: requests, rule: R16-35, probe: issue, dev: true, what: "close-project with a password-only token is 401 FACTOR_REQUIRED with the RFC 9470 header; after TOTP enrollment and a two-step sign-in it passes" }
+  - { id: R16-47.forget-ends-token, group: requests, rule: R16-47, probe: key, dev: true, what: "after forget-me a token of the subject issued before it is 401 TOKEN_INVALID; one issued after the row passes" }
+  - { id: R16-50.download-headers, group: headers, rule: R16-50, probe: issue, what: "a PDF carries attachment with <id>.pdf; a PNG none; both carry FILE_CSP and nosniff" }
+  - { id: R16-29.foreign-record-403, group: requests, rule: R16-29, probe: issue, what: "the audit door of another team's project and of an unknown id answer byte-equal 403 ACCESS_DENIED" }
+
+  # Supply chain (generator check, R16-53, R16-54).
+  - { id: sbom, group: supply, rule: R16-53, probe: issue, what: "sbom.cdx.json is valid CycloneDX 1.6 with every module of deno.lock and the base image digest" }
+  - { id: audit, group: supply, rule: R16-54, probe: issue, what: "osv-scanner finds nothing at or above CVSS 7.0 (or unscored) that security-waivers.yaml does not waive with an unexpired date" }

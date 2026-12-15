@@ -1,0 +1,45 @@
+# C4 scenario: account lock - the 0004 second factor amendment, section 5 (blueprint 0.5, R16-45). The
+# domain names `writer` as role admin, so every writer may lock the accounts of the own team (the
+# tenant). Ann and Bo are in team t-1, Cy in team t-2. Step keys of 0.5: ../README.md.
+app: notes
+model: esdm-extensions/examples/0004-second-factor/model
+wiring: esdm-extensions/examples/0004-second-factor/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - { name: register-ann, post: accounts/register, body: { id: a-1, email: "ann@example.test", password: "long enough 1", team: t-1 }, expect: 200 }
+  - { name: register-bo, post: accounts/register, body: { id: a-2, email: "bo@example.test", password: "long enough 2", team: t-1 }, expect: 200 }
+  - { name: register-cy, post: accounts/register, body: { id: a-3, email: "cy@example.test", password: "long enough 3", team: t-2 }, expect: 200 }
+  - { name: ann-in, post: auth/sign-in, body: { name: "ann@example.test", password: "long enough 1" }, capture: { ANN: accessToken }, expect: 200 }
+  - { name: bo-in, post: auth/sign-in, body: { name: "bo@example.test", password: "long enough 2" }, capture: { BO: accessToken, BOR: refreshToken }, expect: 200 }
+  - { name: cy-in, post: auth/sign-in, body: { name: "cy@example.test", password: "long enough 3" }, capture: { CY: accessToken }, expect: 200 }
+
+checkpoints:
+  - { name: bo-reads, get: notebook/my-notes, bearer: $BO, expect: 200 }
+  # R16-45.lock-door: another team's admin cannot lock Bo; an unknown account answers the same bytes.
+  - name: other-team
+    post: access/lock-account
+    body: { account: a-2, reason: "not mine" }
+    bearer: $CY
+    expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: lock-account } } }
+  - { name: unknown-account, post: access/lock-account, body: { account: a-404, reason: "nobody" }, bearer: $CY, expect: { status: 403, code: ACCESS_DENIED, same-as: other-team } }
+  - { name: empty-reason, post: access/lock-account, body: { account: a-2, reason: "" }, bearer: $ANN, expect: { status: 400, field: reason } }
+  - { name: no-token, post: access/lock-account, body: { account: a-2, reason: "x" }, expect: 401 }
+  # R16-45.lock-door: Ann locks Bo; Bo's live token is refused at its next request, and Bo can
+  # neither sign in nor refresh.
+  - { name: lock, post: access/lock-account, body: { account: a-2, reason: "left the team" }, bearer: $ANN, expect: 200 }
+  - { name: bo-token-ended, get: notebook/my-notes, bearer: $BO, expect: 401 }
+  - { name: bo-refresh-ended, post: auth/refresh, body: { refreshToken: $BOR }, expect: 401 }
+  - { name: bo-sign-in-refused, post: auth/sign-in, body: { name: "bo@example.test", password: "long enough 2" }, expect: 401 }
+  - { name: other-team-unlock, post: access/unlock-account, body: { account: a-2, reason: "not mine" }, bearer: $CY, expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: unlock-account } } } }
+  # R16-45.lock-door: unlock lets Bo sign in again; the old token stays ended.
+  - { name: unlock, post: access/unlock-account, body: { account: a-2, reason: "back again" }, bearer: $ANN, expect: 200 }
+  - { name: bo-old-token-still-ended, get: notebook/my-notes, bearer: $BO, expect: 401 }
+  - { name: bo-sign-in-again, post: auth/sign-in, body: { name: "bo@example.test", password: "long enough 2" }, capture: { BO2: accessToken }, expect: 200 }
+  - { name: bo-reads-again, get: notebook/my-notes, bearer: $BO2, expect: 200 }
+  # Both doors write their event on the team's stream of the access context, with the caller.
+  - name: lock-events
+    get: _dev/events
+    expect:
+      account-locked: [ { account: a-2, reason: "left the team", caller: { subject: a-1, tenant: t-1 } } ]
+      account-unlocked: [ { account: a-2, reason: "back again", caller: { subject: a-1, tenant: t-1 } } ]

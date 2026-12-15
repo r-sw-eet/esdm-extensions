@@ -1,0 +1,796 @@
+{
+  "steps": [
+    {
+      "step": "register",
+      "endpoint": "POST accounts/register",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    },
+    {
+      "step": "confirm-token",
+      "endpoint": "DEV last-token",
+      "status": 200,
+      "body": {
+        "token": "\u00abC\u00bb"
+      }
+    },
+    {
+      "step": "confirm",
+      "endpoint": "POST auth/confirm",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "step": "sign-in",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA1\u00bb",
+        "refreshToken": "\u00abR1\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "step": "sign-in-other-device",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IlFRTWEyRVlyTlV1UU45QzBJc0NCeVA1Tkl0NkNHeTBqaVF1UnBPcUFsLVkifQ.eyJzdWIiOiJhLTEiLCJ0ZW5hbnQiOiJ0LTEiLCJyb2xlcyI6WyJ3cml0ZXIiXSwiYXVkIjoibm90ZXMiLCJpc3MiOiIiLCJpYXQiOjE3OTczMTI0MjQsImV4cCI6MTc5NzMxMzMyNCwianRpIjoiYjY3Y2RlYzctOGFkMy00N2ZkLWE3Y2MtZjhjYTAyNWNhOWIyLl9pS1h6aVhUMzZyU1Rxbm8iLCJhbXIiOlsicHdkIl19.99WaYafmbV6CMMK-fc1XwGxldv-58BBeSamrVhafyKJH8aDnaKkHvxxLPKt_cpLTUomdHGxozN0wsxqyzRrsCg",
+        "refreshToken": "\u00abR1b\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "step": "write",
+      "endpoint": "POST notebook/write-note",
+      "status": 200,
+      "body": {
+        "id": "\u00abwrite\u00bb"
+      }
+    },
+    {
+      "step": "write-2",
+      "endpoint": "POST notebook/write-note",
+      "status": 200,
+      "body": {
+        "id": "\u00abwrite-2\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "delete-needs-factor",
+      "endpoint": "POST notebook/delete-note",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "delete-note"
+        }
+      }
+    },
+    {
+      "checkpoint": "confirm-without-start",
+      "endpoint": "POST auth/factor/totp/confirm",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "TOTP is not on",
+        "details": {
+          "errorCode": "FACTOR_OFF"
+        }
+      }
+    },
+    {
+      "checkpoint": "remove-while-off",
+      "endpoint": "POST auth/factor/totp/remove",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "TOTP is not on",
+        "details": {
+          "errorCode": "FACTOR_OFF"
+        }
+      }
+    },
+    {
+      "checkpoint": "start",
+      "endpoint": "POST auth/factor/totp/start",
+      "status": 200,
+      "body": {
+        "uri": "\u00abT\u00bb"
+      }
+    },
+    {
+      "checkpoint": "confirm-wrong",
+      "endpoint": "POST auth/factor/totp/confirm",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "code"
+              ],
+              "rule": "code"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "confirm-right",
+      "endpoint": "POST auth/factor/totp/confirm",
+      "status": 200,
+      "body": {
+        "recoveryCodes": [
+          "\u00abRC1\u00bb",
+          "\u00abRC2\u00bb",
+          "4t2c-dkww-r6d7-7d7v",
+          "3kvj-njjx-e3vd-vmc5",
+          "hplg-qqmm-omhu-m5vx",
+          "rcjp-jeoe-5p2t-mwch",
+          "shry-q3tb-tavi-o3uu",
+          "gjcb-znui-uogy-aqr4",
+          "scpd-y4fu-2ay3-2xg2",
+          "fmln-n2fq-2tyt-ubpk"
+        ]
+      }
+    },
+    {
+      "checkpoint": "other-device-ended",
+      "endpoint": "POST auth/refresh",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "renew-without-mfa",
+      "endpoint": "POST auth/factor/recovery/renew",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "auth/factor/recovery/renew"
+        }
+      }
+    },
+    {
+      "checkpoint": "passkey-without-mfa",
+      "endpoint": "POST auth/passkey/register-options",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "auth/passkey/register-options"
+        }
+      }
+    },
+    {
+      "checkpoint": "start-without-mfa",
+      "endpoint": "POST auth/factor/totp/start",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "door": "auth/factor/totp/start"
+        }
+      }
+    },
+    {
+      "checkpoint": "step-1",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:27:34.416Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "password-only",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH1\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "with-code",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA2\u00bb",
+        "refreshToken": "\u00abR2\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "delete-with-factor",
+      "endpoint": "POST notebook/delete-note",
+      "status": 200,
+      "body": {
+        "id": "\u00abwrite\u00bb"
+      }
+    },
+    {
+      "checkpoint": "refresh-keeps-amr",
+      "endpoint": "POST auth/refresh",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA3\u00bb",
+        "refreshToken": "IhvXQSFRuFzS3O-YfdJdZ9fa8v5ewfwoCSItdbE6Ixc",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "password-again",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH2\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "same-code-twice",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "step-2",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:28:04.519Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "used-challenge",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "unknown-challenge",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "password-3",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH3\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "fresh-code",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA4\u00bb",
+        "refreshToken": "SiTU-QWk-KpjKCP2CUT40-K1xmzPpTaongGnDXVcoL0",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "password-4",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH4\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "with-recovery",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 200,
+      "body": {
+        "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IlFRTWEyRVlyTlV1UU45QzBJc0NCeVA1Tkl0NkNHeTBqaVF1UnBPcUFsLVkifQ.eyJzdWIiOiJhLTEiLCJ0ZW5hbnQiOiJ0LTEiLCJyb2xlcyI6WyJ3cml0ZXIiXSwiYXVkIjoibm90ZXMiLCJpc3MiOiIiLCJpYXQiOjE3OTczMTI0ODQsImV4cCI6MTc5NzMxMzM4NCwianRpIjoiNjVlMzE2ZWYtYTZiZC00NGY1LWJjMGEtYWExMmZkOTdmZDU0LktNXzRFSl9BcnJTUkxsVmEiLCJhbXIiOlsicHdkIiwibWZhIl19.AJJlTojy4DQq23Wc82M3hkKaGg-ATWrKHc-uje4gWwavtZJnIGjGoN6sXDDU3w_9rpJazAhUkaYSYvwo7tvaCg",
+        "refreshToken": "DKclBQXBRz1ZfKvtQ5j6Bg0oGcOTzXlmEgupJiEIMyg",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "password-5",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH5\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "recovery-twice",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "step-3",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:28:34.668Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "renew",
+      "endpoint": "POST auth/factor/recovery/renew",
+      "status": 200,
+      "body": {
+        "recoveryCodes": [
+          "\u00abNRC1\u00bb",
+          "ckzb-gind-nqai-mzuh",
+          "57cb-xs4a-7xag-roqb",
+          "nbjf-spwn-73m3-5hxf",
+          "loaa-vwns-2esg-x5mj",
+          "27eb-cgfl-z5rw-pxqa",
+          "otnr-dtzm-2pvn-wz32",
+          "zh76-h5xq-titu-jrh2",
+          "mwwn-x4ag-ym6j-vx77",
+          "rbi5-q62d-nmzi-mbg2"
+        ]
+      }
+    },
+    {
+      "checkpoint": "new-window",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:44:34.674Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "password-6",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH6\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "old-set-void",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "password-7",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH7\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "new-set-works",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA5\u00bb",
+        "refreshToken": "RzMFCfsc8s3NthAZvaxhfuHKK_l07HE_1zEEnmBnkco",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "start-while-on",
+      "endpoint": "POST auth/factor/totp/start",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "TOTP is on already",
+        "details": {
+          "errorCode": "FACTOR_ON"
+        }
+      }
+    },
+    {
+      "checkpoint": "remove-wrong",
+      "endpoint": "POST auth/factor/totp/remove",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "code"
+              ],
+              "rule": "code"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "password-8",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH8\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-8",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "password-9",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH9\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-9",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "password-10",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH10\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-10",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "password-11",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH11\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-11",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "slowed-down",
+      "endpoint": "POST auth/sign-in",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "Too many failed attempts",
+        "details": {
+          "errorCode": "TOO_MANY_ATTEMPTS",
+          "retryAfter": 1
+        }
+      }
+    },
+    {
+      "checkpoint": "wait-out",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T06:45:34.965Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "password-12",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "A second factor is required",
+        "details": {
+          "errorCode": "FACTOR_REQUIRED",
+          "challenge": "\u00abCH12\u00bb",
+          "methods": [
+            "totp",
+            "recovery"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "code-12",
+      "endpoint": "POST auth/sign-in/factor",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abA6\u00bb",
+        "refreshToken": "8j46S7t0R8uSmwe_pOAqhREbV54jHogJITbSTHa9b1Y",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "step-4",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T06:46:05.027Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "remove",
+      "endpoint": "POST auth/factor/totp/remove",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "checkpoint": "password-alone",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IlFRTWEyRVlyTlV1UU45QzBJc0NCeVA1Tkl0NkNHeTBqaVF1UnBPcUFsLVkifQ.eyJzdWIiOiJhLTEiLCJ0ZW5hbnQiOiJ0LTEiLCJyb2xlcyI6WyJ3cml0ZXIiXSwiYXVkIjoibm90ZXMiLCJpc3MiOiIiLCJpYXQiOjE3OTczMTcxNjUsImV4cCI6MTc5NzMxODA2NSwianRpIjoiZDU5NTYyOGQtN2I5MS00YTNiLTk4YjgtZGM1ZjYzYTU1MzA4LlJmTEZUT1dSSnJVeFV2NE4iLCJhbXIiOlsicHdkIl19.4ISCLadivFhnFmubsNTNpAuJFM5WZfUbXVR4T8eL0Nx00iJCOFOcx0R_U_smuMYA7zLLLNCJC8PZI1EQ48-NBw",
+        "refreshToken": "45rNKCPNntvil5nij4upzdI9_IxsSdz3DV-_W1IzTEI",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "no-factor-events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "note",
+          "aggregateId": "\u00abwrite\u00bb",
+          "event": "deleted",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abwrite\u00bb"
+          }
+        },
+        {
+          "aggregate": "note",
+          "aggregateId": "\u00abwrite-2\u00bb",
+          "event": "written",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abwrite-2\u00bb",
+            "text": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "owner": "\u00abregister\u00bb"
+          }
+        },
+        {
+          "aggregate": "note",
+          "aggregateId": "\u00abwrite\u00bb",
+          "event": "written",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abwrite\u00bb",
+            "text": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "owner": "\u00abregister\u00bb"
+          }
+        },
+        {
+          "aggregate": "account",
+          "aggregateId": "\u00abregister\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abregister\u00bb",
+            "team": "t-1",
+            "email": {
+              "$personal": "\u00abregister\u00bb"
+            },
+            "password": {
+              "$secret": "account/a-1/password"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "no-secrets-in-logs",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2P99F3SQH3ZZKP5WH6NY7) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2P99F3SQH3ZZKP5WH6NY7) :: RES: [GET] /health - 33ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PA6Y81YM1TPMT1X0M9FT) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PA6Y81YM1TPMT1X0M9FT) :: RES: [GET] /health/ready - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PA765T02AXBXQAZWYRJ9) :: REQ: [POST] /accounts/register\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PA765T02AXBXQAZWYRJ9) :: RES: [POST] /accounts/register - 85ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | \u001b[34m[API] INFO (01M9W2PAA12A2ACE7MSK5Y7749) :: REQ: [POST] /auth/confirm\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAA12A2ACE7MSK5Y7749) :: RES: [POST] /auth/confirm - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAA7YYE3230XPDVGXHMX) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAA7YYE3230XPDVGXHMX) :: RES: [POST] /auth/sign-in - 42ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PABJ961PNS6Y2TGDWCF4) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PABJ961PNS6Y2TGDWCF4) :: RES: [POST] /auth/sign-in - 47ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAD3BCY1CP0AAEXRV2Q0) :: REQ: [POST] /notebook/write-note\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAD3BCY1CP0AAEXRV2Q0) :: RES: [POST] /notebook/write-note - 9ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADEXHHQDB1YHRHBD7SM) :: REQ: [POST] /notebook/write-note\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADEXHHQDB1YHRHBD7SM) :: RES: [POST] /notebook/write-note - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADPY0BYGYY9EWS1C5VZ) :: REQ: [POST] /notebook/delete-note\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADPY0BYGYY9EWS1C5VZ) :: RES: [POST] /notebook/delete-note - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADVBQ2EWKVZBT06RG0V) :: REQ: [POST] /auth/factor/totp/confirm\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADVBQ2EWKVZBT06RG0V) :: RES: [POST] /auth/factor/totp/confirm - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADZ4QNXF0E0VS19K5ZH) :: REQ: [POST] /auth/factor/totp/remove\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PADZ4QNXF0E0VS19K5ZH) :: RES: [POST] /auth/factor/totp/remove - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAE38PF552VRH1NNAVEW) :: REQ: [POST] /auth/factor/totp/start\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAE38PF552VRH1NNAVEW) :: RES: [POST] /auth/factor/totp/start - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAE8EGHBPMJCYQ9N0B2K) :: REQ: [POST] /auth/factor/totp/confirm\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAE8EGHBPMJCYQ9N0B2K) :: RES: [POST] /auth/factor/totp/confirm - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEE0N9NEFTJWDZCRBBE) :: REQ: [POST] /auth/factor/totp/confirm\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEE0N9NEFTJWDZCRBBE) :: RES: [POST] /auth/factor/totp/confirm - 8ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEQPVWGDEZTSKWV2PA1) :: REQ: [POST] /auth/refresh\u001b[39m\napi-1     | \u001b[33m[Auth] WARN :: a used refresh token came again; its family ends\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEQPVWGDEZTSKWV2PA1) :: RES: [POST] /auth/refresh - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAET59JQ7EJH3ZHTT6AX) :: REQ: [POST] /auth/factor/recovery/renew\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAET59JQ7EJH3ZHTT6AX) :: RES: [POST] /auth/factor/recovery/renew - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEW44467279B0C2JQV3) :: REQ: [POST] /auth/passkey/register-options\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEW44467279B0C2JQV3) :: RES: [POST] /auth/passkey/register-options - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEXKRDXYJ7SWA70T8XF) :: REQ: [POST] /auth/factor/totp/start\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEXKRDXYJ7SWA70T8XF) :: RES: [POST] /auth/factor/totp/start - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEZ220MCVVE5PGJB42Y) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAEZ220MCVVE5PGJB42Y) :: RES: [POST] /_dev/advance-clock - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAF3F2XNXQFKJFTJSN7Y) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAF3F2XNXQFKJFTJSN7Y) :: RES: [POST] /auth/sign-in - 36ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAG9Z71GJKYAY7RT9CN8) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAG9Z71GJKYAY7RT9CN8) :: RES: [POST] /auth/sign-in/factor - 7ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAGHP3GM78ZMMYHDERD3) :: REQ: [POST] /notebook/delete-note\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAGHP3GM78ZMMYHDERD3) :: RES: [POST] /notebook/delete-note - 7ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAGSRQW8BTH2113GCH1P) :: REQ: [POST] /auth/refresh\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAGSRQW8BTH2113GCH1P) :: RES: [POST] /auth/refresh - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAGXE8GXXDH09QVW5QYF) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAGXE8GXXDH09QVW5QYF) :: RES: [POST] /auth/sign-in - 35ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJ108HXDB8Z8KY2RW3H) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJ108HXDB8Z8KY2RW3H) :: RES: [POST] /auth/sign-in/factor - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJ64V08K7CYE0D0YW96) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJ64V08K7CYE0D0YW96) :: RES: [POST] /_dev/advance-clock - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJ91QT9WDK09HJGPMDY) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJ91QT9WDK09HJGPMDY) :: RES: [POST] /auth/sign-in/factor - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJCQ8P2XH4ATE3KD3PR) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJCQ8P2XH4ATE3KD3PR) :: RES: [POST] /auth/sign-in/factor - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJEPS1XQADGEV26F2E6) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAJEPS1XQADGEV26F2E6) :: RES: [POST] /auth/sign-in - 47ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAKYAGK2P38SQ2NFY4JN) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAKYAGK2P38SQ2NFY4JN) :: RES: [POST] /auth/sign-in/factor - 7ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAM5C5RYP3ZRXCYRP1Y8) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAM5C5RYP3ZRXCYRP1Y8) :: RES: [POST] /auth/sign-in - 35ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAN9A6YHZAEGJ128V7KD) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAN9A6YHZAEGJ128V7KD) :: RES: [POST] /auth/sign-in/factor - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PANFYFJF48108EVSK5B3) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PANFYFJF48108EVSK5B3) :: RES: [POST] /auth/sign-in - 34ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAPK2HA0XDMKX6YAY47K) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAPK2HA0XDMKX6YAY47K) :: RES: [POST] /auth/sign-in/factor - 7ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAPVZXMQWVG8QQ92N8CX) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAPVZXMQWVG8QQ92N8CX) :: RES: [POST] /_dev/advance-clock - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAPYBG8M0ERTEXWY6847) :: REQ: [POST] /auth/factor/recovery/renew\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAPYBG8M0ERTEXWY6847) :: RES: [POST] /auth/factor/recovery/renew - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAQ2RWRCFYT4Q11NB917) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAQ2RWRCFYT4Q11NB917) :: RES: [POST] /_dev/advance-clock - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAQ4HK29BWVR0G3JHZ29) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAQ4HK29BWVR0G3JHZ29) :: RES: [POST] /auth/sign-in - 34ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAR7X58N9V9HNEBPZWBF) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAR7X58N9V9HNEBPZWBF) :: RES: [POST] /auth/sign-in/factor - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PARA7YMAH1JR3GH9NFQA) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PARA7YMAH1JR3GH9NFQA) :: RES: [POST] /auth/sign-in - 36ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASGWVXY2SVPNAS01Q6D) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASGWVXY2SVPNAS01Q6D) :: RES: [POST] /auth/sign-in/factor - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASNJQ83KC049VP7X07W) :: REQ: [POST] /auth/factor/totp/start\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASNJQ83KC049VP7X07W) :: RES: [POST] /auth/factor/totp/start - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASQN4NHRB9JJ4MMFYMH) :: REQ: [POST] /auth/factor/totp/remove\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASQN4NHRB9JJ4MMFYMH) :: RES: [POST] /auth/factor/totp/remove - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASTED0BJWWYMWD2233X) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PASTED0BJWWYMWD2233X) :: RES: [POST] /auth/sign-in - 42ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAV7C49VR14AVKRSWTSM) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAV7C49VR14AVKRSWTSM) :: RES: [POST] /auth/sign-in/factor - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAVDYGG3EQPND10CED1C) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAVDYGG3EQPND10CED1C) :: RES: [POST] /auth/sign-in - 50ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAX1WKT9QJQ6765D2P8C) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAX1WKT9QJQ6765D2P8C) :: RES: [POST] /auth/sign-in/factor - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAX80NQNBMTQJT1RGFH3) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAX80NQNBMTQJT1RGFH3) :: RES: [POST] /auth/sign-in - 36ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAYDXJGHMQ76HG1ZNQXP) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAYDXJGHMQ76HG1ZNQXP) :: RES: [POST] /auth/sign-in/factor - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAYJJ5N5YM4KSCD2A6PV) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAYJJ5N5YM4KSCD2A6PV) :: RES: [POST] /auth/sign-in - 39ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAZVPNK9ZP34D4PZS9BA) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PAZVPNK9ZP34D4PZS9BA) :: RES: [POST] /auth/sign-in/factor - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB01ZQTC2X3S0AS48K8T) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB01ZQTC2X3S0AS48K8T) :: RES: [POST] /auth/sign-in - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB049JPJJCMA499SK0Y4) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB049JPJJCMA499SK0Y4) :: RES: [POST] /_dev/advance-clock - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB08RQCBZDZ2VTB1XV22) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB08RQCBZDZ2VTB1XV22) :: RES: [POST] /auth/sign-in - 50ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB1V54KN5DZCD4EEATJK) :: REQ: [POST] /auth/sign-in/factor\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB1V54KN5DZCD4EEATJK) :: RES: [POST] /auth/sign-in/factor - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB22X252G54Q9FRT3NZT) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB22X252G54Q9FRT3NZT) :: RES: [POST] /_dev/advance-clock - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB26X1EGYZPMSMYM9R0V) :: REQ: [POST] /auth/factor/totp/remove\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB26X1EGYZPMSMYM9R0V) :: RES: [POST] /auth/factor/totp/remove - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB2CZ681KYE0XBDPBBKT) :: REQ: [POST] /auth/sign-in\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB2CZ681KYE0XBDPBBKT) :: RES: [POST] /auth/sign-in - 41ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB3QQG87JV6FG88XD7N3) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2PB3QQG87JV6FG88XD7N3) :: RES: [GET] /_dev/events - 3ms\u001b[39m\n"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+# C4 scenario: key ring - the 0003 key ring and restore amendment (blueprint 0.5, R16-20 to R16-25).
+# The scenario sets its own throwaway root keys, so it can name their key ids (HKDF-SHA256 of the
+# root key, empty salt, info esdm/key-id/v1, 8 bytes):
+#   K1 = 01 x 32 bytes -> c208b4afadf1a4cb
+#   K2 = 02 x 32 bytes -> 2796ba567f2d1da6
+# One customer row writes one `encrypt` secret (bankAccount) and one lookup row (the boundary over
+# the personal e-mail); the password is a `hash` secret and has no key id. A `left` count of
+# `ops rekey` adds the rows of both tables. Step keys of 0.5: ../README.md.
+app: crm
+model: esdm-extensions/examples/0003-key-ring/model
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - name: start-with-k1
+    boot: { env: { SECRETS_KEY: "0101010101010101010101010101010101010101010101010101010101010101", SECRETS_KEYS_OLD: null } }
+  - { name: register, post: customers/register-customer, body: { id: cu-1, name: "Ann Example", email: "ann@example.test", password: "correct horse", bankAccount: "DE02120300000000202051" }, expect: 200 }
+
+checkpoints:
+  # R16-22.rows-carry-key-id: every new encrypt and lookup row carries the current key id, so a
+  # check finds nothing of another key.
+  - name: all-current
+    ops: [rekey, --check]
+    expect: { exit: 0, verb: rekey, check: true, left: {} }
+
+  # R16-23.rotation-keeps-uniqueness: K2 is current, K1 is old. The old secret opens, the old lookup
+  # still finds the address, so a second customer with it is refused by the boundary.
+  - name: rotate-to-k2
+    boot:
+      env:
+        SECRETS_KEY: "0202020202020202020202020202020202020202020202020202020202020202"
+        SECRETS_KEYS_OLD: "0101010101010101010101010101010101010101010101010101010101010101"
+  - { name: old-secret-opens, dev: verify-secret, key: customer/cu-1/bankAccount, candidate: "DE02120300000000202051", expect: true }
+  - { name: hash-still-verifies, dev: verify-secret, key: customer/cu-1/password, candidate: "correct horse", expect: true }
+  - { name: duplicate-refused, post: customers/register-customer, body: { id: cu-2, name: "Ann Again", email: "ANN@example.test", password: "battery staple" }, expect: 409 }
+  - { name: register-under-k2, post: customers/register-customer, body: { id: cu-3, name: "Bo Example", email: "bo@example.test", password: "battery staple", bankAccount: "DE89370400440532013000" }, expect: 200 }
+  - name: k1-rows-left
+    ops: [rekey, --check]
+    expect: { exit: 0, check: true, left: { c208b4afadf1a4cb: 2 } }
+
+  # R16-24.unknown-key-exits-78: without the old key in the ring, boot refuses rows of its key id.
+  - name: drop-old-key
+    boot:
+      env:
+        SECRETS_KEY: "0202020202020202020202020202020202020202020202020202020202020202"
+        SECRETS_KEYS_OLD: null
+      expect-exit: 78
+      log-contains: "no key of the ring has the key id c208b4afadf1a4cb"
+  # R16-20: a key ring that does not decode exits 78 and never prints a key.
+  - name: short-old-key
+    boot:
+      env:
+        SECRETS_KEY: "0202020202020202020202020202020202020202020202020202020202020202"
+        SECRETS_KEYS_OLD: "0101"
+      expect-exit: 78
+      log-contains: SECRETS_KEYS_OLD
+      log-absent: ["0202020202020202020202020202020202020202020202020202020202020202"]
+  - name: doubled-key
+    boot:
+      env:
+        SECRETS_KEY: "0202020202020202020202020202020202020202020202020202020202020202"
+        SECRETS_KEYS_OLD: "0202020202020202020202020202020202020202020202020202020202020202"
+      expect-exit: 78
+      log-absent: ["0202020202020202020202020202020202020202020202020202020202020202"]
+
+  # R16-25.rekey-resumes: rekey moves what is left; a second run finds nothing; --check agrees.
+  - name: ring-again
+    boot:
+      env:
+        SECRETS_KEY: "0202020202020202020202020202020202020202020202020202020202020202"
+        SECRETS_KEYS_OLD: "0101010101010101010101010101010101010101010101010101010101010101"
+  - name: rekey
+    ops: rekey
+    expect: { exit: 0, verb: rekey, moved: { secrets: 1, lookups: 1 }, left: {} }
+  - name: rekey-again
+    ops: rekey
+    expect: { exit: 0, verb: rekey, moved: { secrets: 0, lookups: 0 }, left: {} }
+  - name: check-after
+    ops: [rekey, --check]
+    expect: { exit: 0, check: true, left: {} }
+  # After the rekey the old key may leave the ring: boot passes, the secret opens, the address is
+  # still taken, and the event store is untouched.
+  - name: k2-only
+    boot:
+      env:
+        SECRETS_KEY: "0202020202020202020202020202020202020202020202020202020202020202"
+        SECRETS_KEYS_OLD: null
+  - { name: moved-secret-opens, dev: verify-secret, key: customer/cu-1/bankAccount, candidate: "DE02120300000000202051", expect: true }
+  - { name: still-unique, post: customers/register-customer, body: { id: cu-4, name: "Ann Third", email: "ann@example.test", password: "third pass" }, expect: 409 }
+  - { name: chains-intact, dev: verify-hashes, tables: [eventstore, personal_events], expect: ok }
+  - { name: no-key-in-logs, dev: logs, absent: ["0101010101010101010101010101010101010101010101010101010101010101", "0202020202020202020202020202020202020202020202020202020202020202", "DE02120300000000202051"] }
+  # No boot back to the compose key: the rows are under K2 now, and the run tears down after this.

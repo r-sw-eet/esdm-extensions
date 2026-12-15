@@ -1,0 +1,62 @@
+# C4 scenario: passkeys - the 0004 second factor amendment, section 4 (blueprint 0.5, R16-42,
+# R16-43). wiring/auth.yaml sets `issue.passkeys: {rpId: localhost, origins: ["http://localhost"]}`.
+# The runner's software authenticator (ES256, attestation none, UV set) answers the ceremonies with
+# the origin http://localhost unless a step names another. Step keys of 0.5: ../README.md.
+app: notes
+model: esdm-extensions/examples/0004-second-factor/model
+wiring: esdm-extensions/examples/0004-second-factor/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - { name: register, post: accounts/register, body: { id: a-1, email: "ann@example.test", password: "long enough 1", team: t-1 }, expect: 200 }
+  - { name: confirm-token, dev: last-token, account: a-1, purpose: confirm, capture: C }
+  - { name: confirm, post: auth/confirm, body: { token: $C }, expect: 200 }
+  - name: sign-in
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { A1: accessToken }
+    expect: 200
+  - { name: write, post: notebook/write-note, body: { id: n-1, owner: a-1, text: "hi" }, bearer: $A1, expect: 200 }
+
+checkpoints:
+  # R16-43.passkey-ceremony: a registration with a wrong origin is refused with the issue rule passkey.
+  - name: register-wrong-origin
+    passkey: { ceremony: register, origin: "https://evil.example.test" }
+    bearer: $A1
+    expect: { status: 400, code: INVALID_INPUT, rule: passkey }
+  # R16-43.passkey-ceremony: register with an account that has no factor yet (no mfa needed).
+  - name: register-passkey
+    passkey: register
+    bearer: $A1
+    expect: 200
+  # R16-43.passkey-ceremony: sign in with the passkey; the pair claims amr ["swk","mfa"].
+  - name: passkey-sign-in
+    passkey: sign-in
+    capture-passkey: S1
+    capture: { A2: accessToken }
+    expect: { status: 200, claims: { accessToken: { amr: [swk, mfa] } } }
+  # The passkey token passes a needs-factor door.
+  - { name: delete-with-passkey, post: notebook/delete-note, body: { id: n-1 }, bearer: $A2, expect: 200 }
+  # R16-43.passkey-ceremony: a replayed assertion (its challenge is used) and a wrong origin fail.
+  - { name: replayed, passkey: { ceremony: sign-in, resend: S1 }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: sign-in-wrong-origin, passkey: { ceremony: sign-in, origin: "https://evil.example.test" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  # R16-43.passkey-ceremony: a challenge older than FACTOR_CHALLENGE_MS (5 min) is refused.
+  - { name: options-then-wait, passkey: { ceremony: sign-in, options-only: true }, capture-passkey: S2 }
+  - { name: six-minutes, dev: advance-clock, minutes: 6 }
+  - { name: stale-challenge, passkey: { ceremony: sign-in, answer: S2 }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  # R16-42.enrollment-needs-mfa: the account has a factor now; a password-only token cannot add
+  # another passkey; the passkey token can.
+  - name: password-again
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { A3: accessToken }
+    expect: { status: 200, claims: { accessToken: { amr: [pwd] } } }
+  - { name: second-passkey-without-mfa, passkey: register, bearer: $A3, expect: { status: 401, code: FACTOR_REQUIRED, header: WWW-Authenticate } }
+  - name: passkey-sign-in-2
+    passkey: sign-in
+    capture: { A4: accessToken }
+    expect: 200
+  - { name: second-passkey-with-mfa, passkey: register, bearer: $A4, expect: 200 }
+  - name: no-passkey-events
+    get: _dev/events
+    expect: { registered: [ { id: a-1 } ], written: [ { id: n-1 } ], deleted: [ { id: n-1 } ] }

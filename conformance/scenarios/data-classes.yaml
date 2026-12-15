@@ -47,7 +47,7 @@ checkpoints:
   - { name: def-wrong-keyword, post: custom-fields/define-field, body: { record: customer, name: flag, type: boolean, maxLength: 3 }, expect: 400 }
   - { name: enum-miss, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { tier: bronze } }, expect: { status: 400, field: customFields.tier, rule: options } }
   - { name: two-errors, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { tier: bronze, seats: 0 } }, expect: { status: 400, fields: [customFields.tier, customFields.seats] } }
-  - { name: too-long, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { note: { repeat: "x", times: 1001 } } }, expect: 400 }
+  - { name: too-long, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { note: { repeat: "x", times: 10001 } } }, expect: 400 }
   - { name: unknown-field, post: customers/register-customer, tenant: t-1, body: { id: cu-9, name: "N", email: "n@example.test", password: "p", customFields: { color: "red" } }, expect: 400 }
   # Filter, range, sort and facets (list-customers is a plain list: no `q`, which is 0009 search).
   - { name: filter-eq, get: "customers/list-customers?cf.plate=SN-12", tenant: t-1, expect: { ids: [cu-3] } }

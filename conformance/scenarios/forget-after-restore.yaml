@@ -1,0 +1,57 @@
+# C4 scenario: forget after a restore - the 0003 key ring and restore amendment, section 7
+# (blueprint 0.5, R16-26, R16-27). A restore must not bring a forgotten person back. Part one
+# restores only the personal tables while the event store keeps the forget event: boot erases again.
+# Part two restores both from before a forget and imports the newest forget list. `/c4-ops` is the
+# folder the runner mounts into the api container and keeps across restores. Step keys of 0.5:
+# ../README.md.
+app: crm
+model: esdm-extensions/examples/0003-key-ring/model
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - { name: register-1, post: customers/register-customer, body: { id: cu-1, name: "Ann Example", email: "ann@example.test", password: "correct horse", bankAccount: "DE02120300000000202051" }, expect: 200 }
+  - { name: register-2, post: customers/register-customer, body: { id: cu-2, name: "Bo Example", email: "bo@example.test", password: "battery staple" }, expect: 200 }
+
+checkpoints:
+  # R16-26.forget-events-at-boot: personal tables from before the forget, event store newer.
+  - { name: snapshot-1, snapshot: before-forget-1 }
+  - { name: forget-1, post: customers/forget-customer, body: { id: cu-1 }, expect: 200 }
+  - { name: restore-personal, restore: { name: before-forget-1, parts: [personal] } }
+  - { name: chain-erased-again, get: _dev/personal/cu-1, expect: { events: 0 } }
+  - { name: secret-erased-again, dev: verify-secret, key: customer/cu-1/bankAccount, candidate: "DE02120300000000202051", expect: false }
+  - name: row-erased
+    get: customers/list-customers
+    within: 30s
+    expect: { rows: [ { id: cu-1, status: erased, name: null, email: null }, { id: cu-2, name: "Bo Example" } ] }
+  # The lookup row went with the chain: the address is free again.
+  - { name: address-free, post: customers/register-customer, body: { id: cu-3, name: "Ann New", email: "ann@example.test", password: "new horse" }, expect: 200 }
+  - name: one-forget-event
+    get: _dev/events
+    expect: { forgotten: [ { id: cu-1 } ] }
+
+  # R16-27.forget-list-roundtrip: both stores from before the forget of cu-2, then the newest list.
+  - { name: snapshot-2, snapshot: before-forget-2 }
+  - { name: forget-2, post: customers/forget-customer, body: { id: cu-2 }, expect: 200 }
+  - name: export
+    ops: [forgotten-export, /c4-ops/forgotten.json]
+    expect: { exit: 0, exported: 2 }
+  - { name: restore-all, restore: { name: before-forget-2, parts: all } }
+  # Booted from the snapshot: cu-2 was not forgotten then and is back until the import.
+  - { name: cu-2-back, get: _dev/personal/cu-2, expect: { events: 1 } }
+  - name: import
+    ops: [forgotten-import, /c4-ops/forgotten.json]
+    expect: { exit: 0, imported: 2, new: 1 }
+  - { name: cu-2-erased, get: _dev/personal/cu-2, expect: { events: 0 } }
+  - { name: restart, boot: {} }
+  - { name: cu-2-still-erased, get: _dev/personal/cu-2, expect: { events: 0 } }
+  - { name: cu-2-address-free, post: customers/register-customer, body: { id: cu-4, name: "Bo New", email: "bo@example.test", password: "new staple" }, expect: 200 }
+  # The import wrote no event: the store holds only the forget of cu-1, which the snapshot had.
+  - name: no-event-written
+    get: _dev/events
+    expect: { forgotten: [ { id: cu-1 } ] }
+
+  # R16-27.bad-list: an unreadable list imports nothing.
+  - name: bad-list
+    ops: [forgotten-import, /c4-ops/missing.json]
+    expect: { exit: 1, output-contains: BAD_FORGET_LIST }
+  - { name: chains-intact, dev: verify-hashes, tables: [eventstore, personal_events], expect: ok }

@@ -1,6 +1,7 @@
 # ESDM Extension Proposal 0003: Data Classes
 
-- **Status:** Accepted in esdm-extensions on 2026-12-14 (not part of upstream ESDM), see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-12-14 (not part of upstream ESDM); the key ring
+  and restore and the audit log amendments added 2026-12-15, see *Implementation status*
 - **Target:** a *convention* over every event field: a required mark that says which of three
   stores the field's data belongs to, and a routing rule the generated backend follows. **No
   schema change**
@@ -271,8 +272,9 @@ forget-customer(customerId):
 forgotten data subjects; at every boot the app deletes the chains of the ids it lists before it
 starts serving. That covers a restore of the event store and the personal tables to different
 points. It does not cover a restore of `forgotten` itself to a time before a forget: that id is
-not listed, so its chain comes back. A later amendment closes that gap (boot reads the forget
-events of the event store, and every backup exports a forget list).
+not listed, so its chain comes back. The [key ring and restore
+amendment](#amendment-2026-12-15-key-ring-and-restore) closes that gap (section 7 there: boot reads
+the forget events of the event store, and every backup exports a forget list).
 
 **What else goes.** The person's own sign-in account (0004 section 10) and personal files (0012
 section 6) are deleted after the forget write, not in its transaction: retried until done, and
@@ -416,6 +418,452 @@ A C4 scenario checks, on both targets:
   by time (with a test clock) and by an end event, and after each the events, the answers, the
   filters and the search no longer find it, also after a read model rebuild.
 
+## Amendment (2026-12-15): key ring and restore
+
+Two runtime rules for the stores of this proposal: `SECRETS_KEY` can change without breaking a
+stored secret or a personal lookup, and a forget survives a restore of an older backup. No schema
+change. The example is [`examples/0003-key-ring/`](../examples/0003-key-ring/): the customer
+example with an `encrypt` secret and a boundary over the personal e-mail.
+
+With one raw key and no key id on any row, a changed key is silent: the app boots, every `encrypt`
+secret fails to open, and every boundary over a personal field misses its old values, so a second
+account with a known e-mail registers. And a restore to a time before a forget brings back a
+`forgotten` table that does not list the id yet, so the person comes back. This amendment adds:
+
+1. **A key ring.** `SECRETS_KEY` writes; `SECRETS_KEYS_OLD` only reads.
+2. **Subkeys per use**, derived with HKDF.
+3. **A key id on each row**, derived from the key, never chosen.
+4. **A boot check**: a key id that no key of the ring has exits 78.
+5. **`ops rekey`**, which moves every row to the current key in batches and can resume.
+6. **Forget after a restore**: boot also reads the forget events of the event store, and every
+   backup exports a forget list that the restore applies before the first boot.
+
+```
+SECRETS_KEY=<new key>
+SECRETS_KEYS_OLD=<previous key>
+```
+
+The app boots, reads rows of both keys and writes new rows under the new key. Then:
+
+```
+$ ops rekey
+{"verb":"rekey","moved":{"secrets":1204,"lookups":5530},"left":{},"left_by_table":{"secrets":{},"personal_lookup":{}}}
+```
+
+With nothing left, the old key leaves `SECRETS_KEYS_OLD`. It stays in the secret store as long as
+a kept backup holds rows of its key id.
+
+### 1. The ring
+
+| Setting            | Rule                                                   |
+|--------------------|--------------------------------------------------------|
+| `SECRETS_KEY`      | the current key; every new row is written under it     |
+| `SECRETS_KEYS_OLD` | optional, a comma list of earlier keys; they only read |
+
+- Each key is 32 bytes, given as 64 hex digits or as strict base64: padded and canonical (the unused
+  bits of the last character are zero); a character outside the alphabet is an error, not skipped.
+  Spaces around a key and around a list entry are trimmed.
+- A key that does not decode to 32 bytes, an empty list entry, or the same key twice in the ring
+  exits 78, naming the setting, never a key.
+- Every app with the personal store (personal fields or secrets) has the ring, the boot check of
+  section 4, the forget replay of section 7 and the verbs `rekey`, `forgotten-export` and
+  `forgotten-import`. An app with own sign-in (0004 section 10) needs a key that decodes also when
+  the model keeps no `encrypt` secret, since the second factor keeps its TOTP secrets encrypted.
+- `ops migrate` only changes the schema: it needs no key. Every other role and verb exits 78
+  without one.
+
+### 2. Subkeys
+
+Every root key gives three subkeys by HKDF-SHA256 (RFC 5869) with an empty salt:
+
+| `info`           | Length   | Use                                      |
+|------------------|----------|------------------------------------------|
+| `esdm/aead/v1`   | 32 bytes | the AES-256-GCM key of `encrypt` secrets |
+| `esdm/lookup/v1` | 32 bytes | the HMAC-SHA256 key of `personal_lookup` |
+| `esdm/key-id/v1` | 8 bytes  | the key id, written as 16 lower case hex |
+
+A new row never uses the root key directly (one key, one purpose). Rows without a key id keep the
+format of blueprint 0.4 and are read only: there the AES key is the root key itself and the lookup
+key is HMAC-SHA256(root, `personal-lookup`).
+
+### 3. The key id
+
+- `secrets` and `personal_lookup` get a nullable column `key_id`. Every new `encrypt` row and every
+  new lookup row is written under the current key's subkeys with its key id; a `hash` row has none.
+  Null means the 0.4 format.
+- The key id is derived, so an operator cannot mislabel a key, and the same key always has the same
+  id.
+- AES-GCM keeps a fresh 12-byte random nonce per seal and the storage key as the additional data.
+- A row with a key id opens under the ring key of that id. A 0.4 row is tried with the root key of
+  each ring key, the current one first.
+- The store functions that write secrets and lookups get new versions, so a process of the earlier
+  release keeps calling the old ones during a rolling update.
+
+### 4. The boot check
+
+Before the app is ready:
+
+1. Count the rows per `key_id` in `secrets` (kind `encrypt`) and in `personal_lookup`. A key id that
+   no ring key has exits 78 with `no key of the ring has the key id <id> (<n> rows)`, where `<n>` is
+   the sum over both tables, never naming a key.
+2. When 0.4 rows exist: open one 0.4 `encrypt` row, and recompute one 0.4 lookup row from its
+   personal value (the `personal_events` row of the same subject and `event_id`, the field of its
+   `scope`, normalised as for the lookup). When no ring key opens or matches it, exit 78 with
+   `no key of the ring opens the rows of the 0.4 format`. The lookup row is checked too, so a model
+   with lookups and no `encrypt` secret still sees a wrong key.
+
+This turns a silent break into a refusal to start.
+
+### 5. Lookups while two keys live
+
+A boundary over a personal field (0007, section 3 of this proposal) asks `personal_lookup` by scope
+and hash for every hash the ring gives: each key's lookup subkey hash and its 0.4 hash. It does not
+compare `key_id`, since hashes under different keys do not collide. A new row uses the current key.
+So uniqueness holds through the whole rotation.
+
+### 6. `ops rekey`
+
+A verb of the generated `ops`, one JSON answer like the others:
+
+- In batches of REKEY_BATCH rows it opens and seals each `encrypt` secret again under the current
+  key, and recomputes each lookup hash from its personal value.
+- Each update is compare-and-set: a row is moved only while its key id and its old value (secrets)
+  or old hash (lookups) are unchanged. So a row that a live write changed in the meantime, also a
+  write under an old key during a rolling update, is not overwritten; a later batch takes it.
+- It can stop at any point; a second run moves only what is left.
+- A secret that no ring key opens, or a lookup row whose personal row is gone, stays where it is
+  and counts as left.
+- The answer is `{"verb":"rekey","moved":{"secrets":<n>,"lookups":<n>},"left":{<key id>:<n>},
+  "left_by_table":{"secrets":{<key id>:<n>},"personal_lookup":{<key id>:<n>}}}`. `left` sums both
+  tables per key id other than the current one; rows of the 0.4 format count under `legacy`. Exit
+  0 when nothing is left, else 1.
+- `ops rekey --check` changes nothing and answers `{"verb":"rekey","check":true,"left":{...},
+  "left_by_table":{...}}`, exit 0.
+- The event store holds references only, and the chain hashes of `personal_events` cover the
+  plaintext, so neither changes.
+
+### 7. Forget after a restore
+
+Two parts, both needed:
+
+1. **Boot reads the forget events.** Before ready, after the re-erasure of the `forgotten` ids
+   (section 7 of this proposal), both roles read every event of the model's forget events (the
+   events of commands marked `esdm-extensions.io/forget`) from the event store: on PostgreSQL one
+   query on `eventstore` by type, on EventSourcingDB one EventQL query by type. The data subject is
+   the last part of the event's subject. Every subject not in `forgotten` is erased as a forget
+   erases it (chain, newest rows, secrets, lookups, files, the sign-in account with its sessions,
+   tokens and passkeys, and the not-before row of the 0011 amendment where that table exists) and
+   its id is added to `forgotten`. No event is written. This closes the gap whenever the event
+   store is newer than the personal tables.
+2. **A forget list outside the restore point.** `ops forgotten-export <file>` writes
+   `{"exportedAt": <ISO>, "forgotten": [{"subject", "at"}]}` with every row of `forgotten`, sorted
+   by subject, and answers `{"exported": <n>}`. `ops forgotten-import <file>` adds each subject to
+   `forgotten` (an existing row keeps its earlier `at`, a new row takes the list's `at`), erases
+   each as in part 1, writes no event, and answers `{"imported": <n>, "new": <n>}`, where
+   `imported` counts the distinct subjects of the list. The list is checked before any store
+   opens: an unreadable file exits 1 with `BAD_FORGET_LIST` and imports nothing. Both verbs read
+   and write one folder only, `OPS_FILES_DIR` (default `/app/ops-files`, made in the image); a path
+   outside it is `BAD_FORGET_LIST`. The API and the worker never get that right.
+
+Every backup run of 1009 exports the list, and the restore runbook imports the newest one before
+the first boot. On the PostgreSQL target the forget event lives in the restored database, so this
+list is the only record of a forget made after the backup. No event is written on import: the
+forget event may not exist in the restored store, and an event would need a caller.
+
+What is left: a forget made after the newest backup and lost with the server.
+
+### 8. Conformance
+
+Two C4 scenarios on both targets:
+
+- [`key-ring.yaml`](../conformance/scenarios/key-ring.yaml): new `encrypt` and lookup rows carry the
+  current key id; a changed `SECRETS_KEY` with the old key in `SECRETS_KEYS_OLD` opens old secrets
+  and still refuses a second register with a known e-mail; a changed key without the old one exits
+  78 naming the key id and the row count; `ops rekey` twice leaves nothing of the old key and
+  `ops rekey --check` answers zero left.
+- [`forget-after-restore.yaml`](../conformance/scenarios/forget-after-restore.yaml): the personal
+  tables restored to before a forget, the event store newer: boot erases the subject before ready;
+  both stores restored to before a forget, then `ops forgotten-import` of the newest list: the
+  subject is erased before ready and no event is written.
+
+### Constants of the key ring
+
+| Name          | Value                                                                                  |
+|---------------|----------------------------------------------------------------------------------------|
+| HKDF labels   | `esdm/aead/v1`, `esdm/lookup/v1`, `esdm/key-id/v1`; 0.4 lookup label `personal-lookup` |
+| KEY_ID_BYTES  | 8 (16 hex)                                                                             |
+| REKEY_BATCH   | 500 rows                                                                               |
+| OPS_FILES_DIR | `/app/ops-files`                                                                       |
+
+### How the key ring composes
+
+- **0007.** A boundary over a personal field asks for one hash per ring key.
+- **0004.** The password is a `hash` secret (Argon2id, no key) and is not touched by the ring. The
+  TOTP secrets of the second factor amendment are `encrypt` secrets under the ring.
+- **1002.** Every refusal of this amendment is an exit 78 at boot.
+- **1009.** The backup job exports the forget list; the restore runbook and the restore test
+  import it.
+
+### Backwards compatibility of the key ring
+
+Rows of 0.4 have no key id and keep working under the key that opens them; `ops rekey` moves them
+to the new format. The boot check refuses a `SECRETS_KEY` that does not open the stored rows, so
+check the key before the update. A deployment that never changes its key sees no other difference.
+
+### Out of scope for the key ring
+
+- **A key per person (crypto-shredding).** This proposal chose the split of stores.
+- **The token signing key** of own sign-in: 0004 keeps a previous public key for one access token
+  lifetime (blueprint R15-79), a separate ring.
+- **A key service (KMS, HSM).** The key reaches the app through its environment.
+
+### Prior art for the key ring
+
+- **RFC 5869 (HKDF)** and **NIST SP 800-108**: one key per purpose from a root key.
+- **NIST SP 800-38D (GCM)**: random 96-bit nonces.
+- **Key rings with a write key and read keys**, as in Rails `ActiveRecord::Encryption`, Django
+  `SECRET_KEY_FALLBACKS` and Google Tink keysets.
+- **A suppression list beside backups**, so an erased person is erased again after a restore
+  (GDPR Art. 17).
+
+## Amendment (2026-12-15): audit log
+
+A generated audit door per record and per caller: who did what when, read from the events, with
+personal values joined or masked by the reader's rights. No schema change. The example is
+[`examples/0003-audit-log/`](../examples/0003-audit-log/).
+
+An event-sourced app already holds the full history, and since 0004 every event names who caused
+it. But only developers can read it (`/_dev/events`, 1003), with references in place of personal
+values. A customer's admin who asks "who changed our address last week" has no door. This amendment
+adds it:
+
+1. **`GET /audit/<context>/<aggregate>/<id>`**: the history of one record, newest first.
+2. **`GET /audit/callers/<subject>`**: everything one person did, across records.
+3. **Personal values are joined or masked** by the reader's rights. A secret is never shown.
+4. **Who may read** is declared on the aggregate: an actor list and an access rule.
+5. **Forget keeps the entry and drops the value.**
+
+```yaml
+kind: aggregate
+name: company
+scope: { domain: directory, boundedContext: companies }
+metadata:
+  annotations:
+    esdm-extensions.io/audit: company-admin, auditor
+    esdm-extensions.io/audit-access: record.id = caller.tenant or "auditor" in caller.actors
+    esdm-extensions.io/audit-personal: '"auditor" in caller.actors'
+```
+
+`GET /audit/companies/company/t-7` as an admin of company `t-7`:
+
+```json
+{
+  "items": [
+    {
+      "event": "ev-93", "time": "2027-01-05T14:40:00.000Z", "type": "contact-changed", "version": 1,
+      "caller": { "subject": "u-3", "tenant": "t-7", "realSubject": "s-1" },
+      "changes": [
+        { "field": "phone", "value": { "masked": true } },
+        { "field": "role", "value": "purchasing" }
+      ]
+    }
+  ],
+  "total": 14
+}
+```
+
+The admin sees that support person `s-1`, acting for user `u-3`, changed the contact; the phone
+number is masked, because only an auditor may see personal values here.
+
+### 1. The annotations
+
+On an `aggregate` document:
+
+| Annotation                          | Value                                                                                                                     |
+|-------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `esdm-extensions.io/audit`          | a comma list of actors who may read the record door                                                                       |
+| `esdm-extensions.io/audit-access`   | one boolean 0002 expression over `record` (the record's state) and `caller`; default `true`                               |
+| `esdm-extensions.io/audit-personal` | one boolean 0002 expression over `subject` (the data subject of a value) and `caller`; default `subject = caller.subject` |
+
+On the `domain` document, for the caller door:
+
+| Annotation                                | Value                                                                                                              |
+|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| `esdm-extensions.io/audit-callers`        | a comma list of actors who may read `GET /audit/callers/<subject>`                                                 |
+| `esdm-extensions.io/audit-callers-access` | one boolean 0002 expression over `subject` (the requested caller) and `caller`; default `subject = caller.subject` |
+
+Without `audit` an aggregate has no audit door; without `audit-callers` the app has no caller door;
+without either there is no `audit_index`. Each audited aggregate is listed in the door list of
+custom roles (0004 section 6) as `audit:<aggregate>` with its `audit` actors and
+`grantable: true`, so a custom role may open it.
+
+### 2. The record door
+
+`GET /audit/<context>/<aggregate>/<id>` answers in the 0008 list shape `{items, total}`:
+
+| Parameter          | Meaning                                                                                  |
+|--------------------|------------------------------------------------------------------------------------------|
+| `page`, `pageSize` | as 0008: `page` default 1, `pageSize` default AUDIT_PAGE_DEFAULT, at most AUDIT_PAGE_MAX |
+| `sort`             | `-time` (default, newest first) or `time`                                                |
+| `types`            | one comma list of event names of the aggregate, as the model names them                  |
+| `from`, `to`       | `YYYY-MM-DDThh:mm:ss[.fraction]Z` in UTC; `from` inclusive, `to` exclusive               |
+
+Any other parameter, a repeated parameter, a value out of range or an unknown type is `400
+INVALID_PARAMETER` with the message of a 0008 parameter (`details.query` `audit`).
+
+**Checks**, in the refusal order of 1002 (rate limits amendment section 3): token, rate limit, actor
+list (`audit` actors or a custom role with the door `audit:<aggregate>`), acting-as (allowed: a
+support person acting for a user sees what that user may see), the parameters, then `audit-access`
+with the record's state loaded as a command loads it (personal values joined).
+
+- A refused actor list, a false access rule and a record without events all answer the same `403
+  FORBIDDEN`, `details.errorCode` `ACCESS_DENIED`, `details.door` `audit`. A record without events
+  is refused before the rule runs, whatever the rule says, so the default `true` never lists an
+  unknown id. A wrong actor, a foreign record and an unknown id answer the same bytes.
+- A FEEL error in the rule, or an answer that is not a boolean, is a `500` (blueprint R15-14).
+- The entries come from the record's own stream in the event store, so a write is in the audit as
+  soon as its command answered. `Cache-Control: private, no-store`.
+
+### 3. An entry
+
+| Key       | Content                                                                                                     |
+|-----------|-------------------------------------------------------------------------------------------------------------|
+| `event`   | the store event id                                                                                          |
+| `time`    | the event time                                                                                              |
+| `type`    | the event's name in the model (`profile-changed`), without the store's domain prefix                        |
+| `version` | `1`                                                                                                         |
+| `caller`  | the caller metadata as stored (0004 section 8): `subject`, `tenant`, and `realSubject` or `system` when set |
+| `changes` | one `{field, value}` per data field of the event, in schema order                                           |
+
+**The value of a change:**
+
+| Field                                             | `value`                                                                              |
+|---------------------------------------------------|--------------------------------------------------------------------------------------|
+| `none`                                            | the value as stored                                                                  |
+| `secret`                                          | `{"secret": true}`, always                                                           |
+| `personal`, its `personal_events` row gone        | `{"erased": true}`                                                                   |
+| `personal`, `audit-personal` true for its subject | the value this event wrote, never the newest value                                   |
+| `personal`, otherwise                             | `{"masked": true}`                                                                   |
+| a custom field (section 8)                        | listed as `customFields.<name>`, the personal rule with the record id as its subject |
+| a file id (0012)                                  | the id; the file itself through `/files/<id>` with its own check                     |
+
+**Which value this event wrote.** On PostgreSQL `personal_events.event_id` is the `eventstore` id,
+and the entry's `event` is that id. On EventSourcingDB it is the outbox id that every event of the
+write carries in its metadata, and the entry's `event` is the EventSourcingDB event id. Per data
+subject an event takes the first chain row of its id, stored type and subject that no earlier event
+of the same write took (stream order), so two events of one write never share a row.
+
+**Changes, not differences.** An event states what it set; the audit lists that. The value before
+a change is in the entry before.
+
+### 4. The caller door
+
+`GET /audit/callers/<subject>` takes the same parameters (`types` over every event of the model)
+and answers the same entries plus `record` (`{context, aggregate, id}`), for the events whose
+`caller.subject` or `caller.realSubject` is the subject, read from `audit_index`.
+
+- Checks: token, rate limit, the `audit-callers` actors, an acting token refused (`403
+  ACTING_AS_REFUSED`, `details.door` `audit-callers`, whether its acting session is open or
+  closed: a support session does not read people's activity), the parameters, then
+  `audit-callers-access`. A refused actor list and a false rule are the same `403 ACCESS_DENIED`,
+  `details.door` `audit-callers`.
+- **Tenants.** Unless the subject is the reader's own, only entries whose caller tenant is the
+  reader's tenant are listed. A reader without a tenant sees only their own entries.
+- An entry of an aggregate without `audit` lists every field that is not `none` as
+  `{"masked": true}`.
+- The door answers what the index subscription has applied.
+
+### 5. The audit index
+
+The caller door needs to find events by caller, which neither store does by itself. The app keeps
+a table `audit_index` in PostgreSQL, on both targets:
+
+| Column                                           | Value                                                                      |
+|--------------------------------------------------|----------------------------------------------------------------------------|
+| `event_id` (key)                                 | the store event id                                                         |
+| `position`                                       | the store event id as a number                                             |
+| `store_subject`                                  | the event's subject in the store                                           |
+| `context`, `aggregate`, `record_id`              | the record                                                                 |
+| `type`, `time`                                   | the stored type and the event time                                         |
+| `caller_subject`, `caller_real`, `caller_tenant` | from the caller metadata                                                   |
+| `data_subjects` (text[])                         | from the `$personal` references of the stored data                         |
+| `record_tenant`                                  | the caller tenant of the subject's first indexed event, else the row's own |
+
+Indexes (`caller_subject`, `time`) and (`caller_real`, `time`).
+
+- It is fed by the subscription `audit-index` on the feed, with the durable cursor of every
+  subscription (1002 section 7). It starts at the beginning, takes every event type of the model's
+  aggregates and keys its lanes by store subject. Each row is inserted with `ON CONFLICT (event_id)
+  DO NOTHING`, so a replay writes nothing twice.
+- Every column comes from the event store, never from a chain. It holds ids only, and forget does
+  not touch it.
+- `ops rebuild-audit-index` deletes every row and refills the table in one pass over the event
+  store with the same inserts, while the subscription may write beside it. It answers
+  `{"rebuilt": "audit-index", "rows": <n>}`, where `rows` counts the model events the pass read. When
+  the table does not exist yet (the app never started) it exits 2 with `NO_AUDIT_INDEX`; an app
+  without `audit` has no such verb.
+- On the EventSourcingDB target an app with an audit door needs PostgreSQL: without `PG_URL` boot
+  exits 78. An app without personal data opens its own PostgreSQL connection for the index.
+- The app role gets DELETE on `audit_index` only for the rebuild, which the owner runs.
+
+### 6. Forget
+
+- The entry stays: time, type, caller and the `none` values. These hold no personal data.
+- The personal values of the forgotten subject read `{"erased": true}` for every reader.
+- A forgotten person as a caller stays an id in `caller.subject`.
+
+### 7. Conformance
+
+The C4 scenario [`audit-log.yaml`](../conformance/scenarios/audit-log.yaml), on both targets:
+
+- three changes of a company, one by an acting support person: three entries, newest first, with
+  the right callers and `realSubject`;
+- an admin sees `none` values and masked personal values; an auditor sees each event's own
+  personal value; a secret is `{"secret": true}` for both;
+- another tenant's record and an unknown id answer byte-equal `403 ACCESS_DENIED`;
+- `types`, `from`, `to` and `sort=time` filter and order; `pageSize=201` and an unknown type are
+  `400`;
+- the caller door lists one user's actions across two records, within the reader's tenant only; an
+  acting token is `403`;
+- after forget the entries stay and the subject's values read `{"erased": true}`;
+- after `ops rebuild-audit-index` the caller door answers the same.
+
+### Constants of the audit log
+
+| Name                                | Value    |
+|-------------------------------------|----------|
+| AUDIT_PAGE_DEFAULT / AUDIT_PAGE_MAX | 50 / 200 |
+
+### How the audit log composes
+
+- **0004.** Actors, access rules, custom roles (the door `audit:<aggregate>`), acting-as, tenants,
+  and the caller metadata the entries are made of.
+- **0008.** The page shape and the parameter errors.
+- **1002.** The audit doors are rate limited like other doors (doors `audit` and `audit-callers`).
+- **1003.** `/_dev/events` stays the dev view of all events with references.
+- **1004.** The two doors, with the components `AuditEntry` and `AuditPage`.
+
+### Backwards compatibility of the audit log
+
+A model without the annotations gets no doors and no index. Nothing stored changes.
+
+### Out of scope for the audit log
+
+- **Reads in the audit.** Queries write no events, so the audit shows changes only.
+- **The value before a change** in the same entry (a diff).
+- **Display names.** Entries name callers by id.
+- **Tamper evidence for the reader.** The hash chain (section 4) proves the store; the audit answer
+  is not signed.
+- **Event versions.** Every entry shows `version` 1 and the event's name in the model.
+
+### Prior art for the audit log
+
+- **The event store as the audit log**, a common argument for event sourcing (Fowler, "Event
+  Sourcing").
+- **Field masking by role** in database audit products and in PostgreSQL column privileges.
+- **GDPR Art. 5(2) accountability** and **Art. 30 records**: who processed what, without keeping more
+  personal data than needed.
+
 ## Validation
 
 Errors, raised by the generator's lint:
@@ -431,14 +879,19 @@ Errors, raised by the generator's lint:
 | E7   | `x-custom-fields` on a property that is not an object, or that has `properties` or an `x-data-class` mark; an `endEvents` entry that is not an event of the record. |
 | E8   | A query hands a personal column of its read model to the read store: as a sort key, a constraint, a search field or in a row rule (0004).                           |
 | E9   | A model aggregate named `custom-fields` while the model has custom fields and callers (0004): the name of the app's own context.                                    |
+| E10  | `audit` or `audit-callers` names an actor that does not exist, or is empty or `*` (audit log amendment).                                                            |
+| E11  | `audit-access` is not one boolean 0002 expression over `record` and `caller`; `audit-personal` or `audit-callers-access` not one over `subject` and `caller`.       |
+| E12  | `audit-access` or `audit-personal` without `audit` on the same aggregate; `audit-callers-access` without `audit-callers`.                                           |
 
 Warnings:
 
-| Code | Rule                                                                            |
-|------|---------------------------------------------------------------------------------|
-| W1   | A `personal` field that no read model reads: erasable data with no reader.      |
-| W2   | A `secret` field that no command changes: it can never be rotated.              |
-| W3   | A model with personal fields but no command marked `esdm-extensions.io/forget`. |
+| Code | Rule                                                                                           |
+|------|------------------------------------------------------------------------------------------------|
+| W1   | A `personal` field that no read model reads: erasable data with no reader.                     |
+| W2   | A `secret` field that no command changes: it can never be rotated.                             |
+| W3   | A model with personal fields but no command marked `esdm-extensions.io/forget`.                |
+| W4   | `audit` without `audit-access`: every listed reader reads every record's history.              |
+| W5   | `audit-callers-access` that does not read `subject`: any listed reader sees anyone's activity. |
 
 ## How it composes
 
@@ -472,8 +925,6 @@ The PostgreSQL event store keeps its version 1 rows; new rows use version 2 (sec
 - **Consent (why the data is held).** A domain question the model can carry in ordinary fields.
 - **Anonymization instead of erasure.** `forget` erases. A model that wants statistics keeps its
   own `none`-marked derived data.
-- **Key rotation for `encrypt`.** The first version reads one key from the environment. The key
-  ring, subkeys per use, a key id per row and `ops rekey` are left to a later amendment.
 
 ## Implementation status
 
@@ -485,6 +936,17 @@ section 10, except the crash and the lost precondition, which are tests inside t
 (blueprint R15-30, R15-31). The rules are R15-29 to R15-46, R15-59 to R15-61, R15-67, R15-74, R15-81, R15-84 and R15-88
 of the [blueprint](../blueprint/BLUEPRINT.md).
 
+The [key ring and restore](#amendment-2026-12-15-key-ring-and-restore) and the
+[audit log](#amendment-2026-12-15-audit-log) amendments are implemented in esdm-2-nimbus 0.5.0
+(blueprint 0.5), on both event stores, with all codes. Their examples are
+[`examples/0003-key-ring/`](../examples/0003-key-ring/) and
+[`examples/0003-audit-log/`](../examples/0003-audit-log/); the C4 scenarios
+[`key-ring.yaml`](../conformance/scenarios/key-ring.yaml),
+[`forget-after-restore.yaml`](../conformance/scenarios/forget-after-restore.yaml) and
+[`audit-log.yaml`](../conformance/scenarios/audit-log.yaml) cover their conformance sections. The
+rules are R16-3, R16-20 to R16-27 (key ring and restore) and R16-28 to R16-34 (audit log) of the
+blueprint.
+
 ## Prior art
 
 - **GDPR Art. 17 (erasure)** and the event-sourcing community's answer, crypto-shredding: the
@@ -493,9 +955,14 @@ of the [blueprint](../blueprint/BLUEPRINT.md).
 - **The transactional outbox**: write the message in the same transaction as the data, and let
   a relay deliver it. Section 6 is that pattern.
 - **EventSourcingDB's hash chain**: the format and formula that section 4 adopts.
+- The key ring and the audit log have their own prior art in their amendments.
 
 ## References
 
 - [1001](1001-runtime-module-map.md), [1002](1002-runtime-contract.md),
   [1003](1003-domain-console-contract.md), [0007](0007-dynamic-consistency-boundary-semantics.md)
 - Blueprint section 9, hash chain
+- [RFC 5869 (HKDF)](https://www.rfc-editor.org/rfc/rfc5869),
+  [NIST SP 800-108r1](https://csrc.nist.gov/pubs/sp/800/108/r1/final)
+- [0004](0004-actors-and-access.md), [0008](0008-query-parameters.md),
+  [1004](1004-client-contract.md), [1009](1009-production-setup.md)

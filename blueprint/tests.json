@@ -1,6 +1,6 @@
 {
   "format": "esdm-extensions.io/blueprint-tests/v1",
-  "blueprint": "0.4.0",
+  "blueprint": "0.5.0",
   "fixtures": {
     "BASE": "the loan-watch instance (`pm_loan_watch`, model `examples/library`) `{_id: \"l1\", state: {id: \"l1\"}, position: 1, retired: false, retiredAt: null, timers: {}, nextDue: null, outbox: [], halted: null}`; \"BASE with x\" replaces or adds the named fields",
     "HALT": "`{error: \"x\", command: null, event: {id: \"1\", type: \"library.loan.loan-renewed\"}, attempts: 3, since: \"2026-01-01T00:00:00.000Z\"}`",
@@ -10085,6 +10085,1270 @@
       "then": "after the mail limit holds a reset mail back, advance-clock by 61 minutes lets the next one go; a reset token is refused after 31 more minutes",
       "oldFails": "the test clock moved the retention sweep only, so sign-in waits and token lifetimes could not be tested without waiting",
       "since": "0.4.0"
+    },
+    {
+      "id": "R16-1.order-of-refusals",
+      "ref": "R16-1",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) and the second factor example app (`0004-second-factor`)",
+      "when": "one request that breaks the token, the rate limit, the factor or challenge, the actor list, the field check and the access rule at once, then the same without each failing check in turn; then requests refused before the rate check on a door with `2/1m`",
+      "then": "a request that breaks every check of the new order answers only the first; a request refused before the rate check takes no token",
+      "oldFails": "the rate and factor checks were not in the order, so a refused request used up a token or a caller without a factor learned the field rules",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-1.scan-before-id",
+      "ref": "R16-1",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the safe downloads example app (`0012-safe-downloads`) with `UPLOAD_SCAN` set to a running scanner",
+      "when": "an upload of the EICAR test file on a door whose normal field is bad",
+      "then": "the answer is 400 from the field check before the scan, and no file is pending",
+      "oldFails": "the file was scanned and stored pending before the field check refused the command",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-2.openapi-new-answers",
+      "ref": "R16-2",
+      "proposal": "1004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "apps generated from the 0.5 examples",
+      "when": "`openapi.json` is read",
+      "then": "limited, challenge, factor and upload operations list exactly their new answers and headers, with `x-rate-limit` and the new schema components",
+      "oldFails": "a client could not know the 429, 428, 401 FACTOR_REQUIRED and 422 answers of 0.5",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-3.pg-needed",
+      "ref": "R16-3",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`) on the EventSourcingDB target",
+      "when": "the app boots without `PG_URL`",
+      "then": "boot exits 78 and names the missing setting",
+      "oldFails": "an app with an audit door started and failed at the first read of the index",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-5.rate-annotations",
+      "ref": "R16-5",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a model with a domain `rate-limit`, door annotations and own sign-in",
+      "when": "the generator computes each door's limit",
+      "then": "door annotations win over the domain default; generated doors take the default under their names (`auth/<verb>`, `files`, `audit`, `access/<command>`, `custom-fields/<command>`)",
+      "oldFails": "a generated door had no name, so it could be neither limited nor named in the settings",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-6.bucket-refill",
+      "ref": "R16-6",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.5/rate-bucket.json`",
+      "when": "each case's steps are run against a bucket of its count, window and burst at the given times",
+      "then": "burst, even refill and fractional tokens give the listed pass and refuse sequence, with `remaining`, `reset` and `retryAfter`",
+      "oldFails": "a bucket refilled in whole windows, so a burst at a window edge let twice the limit through",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-7.several-keys",
+      "ref": "R16-7",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with a gated door keyed `caller, tenant`",
+      "when": "two callers of one tenant and two callers of different tenants send requests",
+      "then": "two callers of one tenant share the tenant bucket; one caller cannot use another's caller bucket; a request takes a token from each bucket only when all have one",
+      "oldFails": "one key kind was counted, so a tenant could spread its load over many callers",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-7.anonymous-by-address",
+      "ref": "R16-7",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with the public door `send-inquiry` (`2/1m`, key `address`)",
+      "when": "anonymous requests from one address, some with a forged `X-Forwarded-For` and no TRUSTED_PROXIES",
+      "then": "an anonymous caller is keyed by its address; a forged `X-Forwarded-For` changes nothing",
+      "oldFails": "an anonymous caller had no key, or a forged header gave it a fresh bucket per request",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-8.one-process-one-count",
+      "ref": "R16-8",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with HTTP_WORKERS 4",
+      "when": "requests to a `2/1m` door spread over all isolates",
+      "then": "exactly two requests pass across all isolates of the process",
+      "oldFails": "each isolate had its own buckets, so the limit was multiplied by HTTP_WORKERS",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-8.store-setting",
+      "ref": "R16-8",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`)",
+      "when": "the app boots with `RATE_LIMIT_STORE=postgres`",
+      "then": "boot exits 78",
+      "oldFails": "an unknown store setting was ignored and the operator believed the buckets were shared",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-9.settings-file",
+      "ref": "R16-9",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with `wiring/rate-limits.yaml`",
+      "when": "the settings raise a door, give a tenant a factor and switch a door `off`; then a settings file with an unknown door, an unknown key and a bad value",
+      "then": "the raised door and the tenant's factor apply, `off` lifts the limit, and each bad file exits 78 with the path of the bad entry",
+      "oldFails": "an operator could not change a limit without a new build, and a typo in the file was ignored",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-10.never-limited",
+      "ref": "R16-10",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with a domain limit of `1/1m` and a policy that sends a command",
+      "when": "`/health`, `/openapi.json` and a policy's command run more often than the limit; an inbound route is limited in the settings",
+      "then": "they are never limited; the inbound route is keyed by address only",
+      "oldFails": "the health check and the reactions of the app took tokens and were refused",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-11.rate-limited",
+      "ref": "R16-11",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with the public door `send-inquiry` (`2/1m`)",
+      "when": "three requests, then 30 s on the test clock, then one more",
+      "then": "the third request is 429 RATE_LIMITED with `Retry-After`, `RateLimit` and `RateLimit-Policy`; after 30 s on the test clock one passes",
+      "oldFails": "a client could not tell when to retry, and a flood reached the write side",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-12.no-key-in-log",
+      "ref": "R16-12",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`)",
+      "when": "a request is refused by its bucket",
+      "then": "the refusal's log line names door and key kinds and no address or subject",
+      "oldFails": "the log held client addresses and subjects of every refused request",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-13.frame-deny",
+      "ref": "R16-13",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) without FRAME_ANCESTORS",
+      "when": "an answer, an error, a file and `/health` are read",
+      "then": "each carries `X-Frame-Options: DENY` and `frame-ancestors 'none'`",
+      "oldFails": "the app could be framed by any site for clickjacking",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-14.frame-ancestors-list",
+      "ref": "R16-14",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with `FRAME_ANCESTORS` set to two origins",
+      "when": "an answer and a `/_dev` path are read with the console on",
+      "then": "the policy names the list and no `X-Frame-Options` is sent; `/_dev` still denies",
+      "oldFails": "a deployment that framed the app had no way to allow its own origin",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-14.bad-entry-exits-78",
+      "ref": "R16-14",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the check of FRAME_ANCESTORS",
+      "when": "the values `*`, `http://host`, an origin with a path and `'none'` beside another entry",
+      "then": "each exits 78",
+      "oldFails": "a bad list was sent as it was and allowed any site to frame the app",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-15.challenge-only-open-doors",
+      "ref": "R16-15",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the lint and the settings check",
+      "when": "`challenge` is set on a gated door, and a gated door is named in `rate-limits.challenge.doors`",
+      "then": "the mark is 1002-E5; the settings entry exits 78; an open door and the register command take a challenge",
+      "oldFails": "a challenge on a gated door was useless work for callers who already had a token",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-16.challenge-shape",
+      "ref": "R16-16",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.5/challenge.json`",
+      "when": "each case's challenge is made from its fixed salt, number, expiry and secret",
+      "then": "the challenge matches the ALTCHA fields of the vector and its solution passes",
+      "oldFails": "a challenge had no fixed shape, so a standard widget could not solve it",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-17.challenge-required",
+      "ref": "R16-17",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with the public door `register` marked `challenge`",
+      "when": "a request without `X-Challenge`, one with a solved challenge, one with another door's challenge, and one after 6 min on the test clock",
+      "then": "no header is 428; a solved challenge passes; another door's challenge and an expired one are 403",
+      "oldFails": "a bot could register without any work",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-17.challenge-replay",
+      "ref": "R16-17",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`) with a challenge door",
+      "when": "the same solution is sent twice",
+      "then": "the second is 403 CHALLENGE_FAILED",
+      "oldFails": "one solution could be reused for any number of requests",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-18.replay-map-full",
+      "ref": "R16-18",
+      "proposal": "1002",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a used-challenge map with room for two ids",
+      "when": "three unexpired solutions are sent, then one after the first has expired",
+      "then": "the third answers 503 BUSY and stays unused; an expired id makes room",
+      "oldFails": "a full map evicted old ids, so a solution could be replayed",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-19.challenge-settings",
+      "ref": "R16-19",
+      "proposal": "1002",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the rate limits example app (`1002-rate-limits`)",
+      "when": "the app boots with a challenge door and no CHALLENGE_HMAC_SECRET, and with CHALLENGE_COST 1 without dev mode",
+      "then": "each boot exits 78",
+      "oldFails": "a missing secret signed with an empty key, and a test cost reached production",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-20.ring-decode",
+      "ref": "R16-20",
+      "proposal": "0003",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the decoder of SECRETS_KEY and SECRETS_KEYS_OLD",
+      "when": "a short key, a bad base64 character, a wrong padding, an empty entry and a doubled key",
+      "then": "each exits 78 without the key in the message",
+      "oldFails": "a bad key was used as it decoded and sealed data that no later key could open",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-21.subkeys",
+      "ref": "R16-21",
+      "proposal": "0003",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.5/key-ring.json`",
+      "when": "the subkeys, key ids and 0.4 lookup key of its fixed root keys are derived",
+      "then": "the three subkeys, the key id and the 0.4 lookup key equal the vector",
+      "oldFails": "the root key was used for every purpose, so a key had no id to find its rows",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-22.rows-carry-key-id",
+      "ref": "R16-22",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`)",
+      "when": "a customer registers with a bank account and an e-mail",
+      "then": "the new `encrypt` row and the new lookup row carry the current key id; the password's `hash` row has none",
+      "oldFails": "a row did not say which key sealed it",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-23.rotation-keeps-uniqueness",
+      "ref": "R16-23",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`)",
+      "when": "after a register, the app restarts with a new SECRETS_KEY and the old key in SECRETS_KEYS_OLD, and a second customer registers with the first e-mail in another case",
+      "then": "old secrets open and the second register is refused",
+      "oldFails": "after a key change the old secrets could not be read and a known e-mail registered again",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-24.unknown-key-exits-78",
+      "ref": "R16-24",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`) with rows under one key",
+      "when": "the app restarts with another key and without the old one",
+      "then": "boot exits 78 naming the key id and the row count",
+      "oldFails": "the app started with a wrong key and failed on each read",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-24.legacy-rows-checked",
+      "ref": "R16-24",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`) with rows of the 0.4 format",
+      "when": "the app restarts with a ring that does not open them",
+      "then": "boot exits 78 with the message of the 0.4 format",
+      "oldFails": "a wrong key went unseen when only lookup rows existed, and duplicates registered",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-25.rekey-resumes",
+      "ref": "R16-25",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`) after a key change with rows under the old key",
+      "when": "`ops rekey` is stopped after one batch, then run again; then `ops rekey --check`",
+      "then": "zero rows of the old key id are left; `--check` changes nothing and answers `left` and `left_by_table`",
+      "oldFails": "a rekey had to run in one go and could not be resumed",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-25.rekey-beside-writes",
+      "ref": "R16-25",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`) after a key change",
+      "when": "a row is changed by a live write while `ops rekey` runs",
+      "then": "the row is not overwritten with an old value",
+      "oldFails": "the rekey wrote back a value it had read before the live write",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-26.forget-events-at-boot",
+      "ref": "R16-26",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`)",
+      "when": "the personal tables are restored to before a forget while the event store is newer, and the app boots",
+      "then": "the subject is erased before ready",
+      "oldFails": "a restore brought back the personal data of a forgotten person",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-27.forget-list-roundtrip",
+      "ref": "R16-27",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the key ring example app (`0003-key-ring`)",
+      "when": "both stores are restored to before a forget, then `ops forgotten-import` of the newest list runs",
+      "then": "the subject is erased before ready and no event is written",
+      "oldFails": "a restore of both stores brought back a forgotten person with no record of the forget",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-27.bad-list",
+      "ref": "R16-27",
+      "proposal": "0003",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "`ops forgotten-import`",
+      "when": "an unreadable list and a path outside OPS_FILES_DIR",
+      "then": "each exits 1 BAD_FORGET_LIST and imports nothing",
+      "oldFails": "a half read list imported some subjects and the rest silently not",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-28.no-annotation-no-door",
+      "ref": "R16-28",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the data classes example app (`0003-data-classes`), whose aggregates have no `audit`",
+      "when": "the audit path of a record is read",
+      "then": "it is 404 and the app has no `audit_index`",
+      "oldFails": "an audit door existed for every aggregate",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-29.record-entries",
+      "ref": "R16-29",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`)",
+      "when": "three changes to one record, one by an acting person, then the record's audit door is read",
+      "then": "three entries answer newest first with the right callers and `realSubject`",
+      "oldFails": "nobody could see who changed a record",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-29.foreign-record-403",
+      "ref": "R16-29",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`) with two tenants",
+      "when": "an auditor reads another tenant's record and an unknown id",
+      "then": "both answer byte-equal 403 ACCESS_DENIED",
+      "oldFails": "the answer told whether a foreign id existed",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-29.parameters",
+      "ref": "R16-29",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`)",
+      "when": "the audit door is read with `types`, `from`, `to` and `sort=time`, then with `pageSize=201`, an unknown type and a repeated parameter",
+      "then": "the filters and the order apply; the bad ones are 400 INVALID_PARAMETER",
+      "oldFails": "the door had no paging or filter, and a bad parameter was ignored",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-30.values-by-rights",
+      "ref": "R16-30",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`)",
+      "when": "an admin and an auditor read the same record's entries",
+      "then": "the admin sees `none` values and masked personal values, the auditor each event's own value, both `{\"secret\": true}` for the secret",
+      "oldFails": "the audit log showed every reader the newest personal values and the secrets",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-31.caller-door",
+      "ref": "R16-31",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`) with two tenants",
+      "when": "one user acts on two records, then the caller door is read by a reader of the same tenant, one of another tenant and with an acting token",
+      "then": "the reader of the tenant sees both actions, the other tenant nothing, and the acting token is 403",
+      "oldFails": "nobody could see what one user did across records",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-32.index-replay-safe",
+      "ref": "R16-32",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`)",
+      "when": "the feed of `audit-index` is replayed from the start",
+      "then": "one row per event remains and the rows hold ids only",
+      "oldFails": "a replay doubled the rows, and personal values sat in an index that forget does not touch",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-33.rebuild-same-answer",
+      "ref": "R16-33",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`) with some entries",
+      "when": "`ops rebuild-audit-index` runs",
+      "then": "the caller door answers the same before and after",
+      "oldFails": "a lost index could not be rebuilt",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-34.forget-keeps-entries",
+      "ref": "R16-34",
+      "proposal": "0003",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the audit log example app (`0003-audit-log`)",
+      "when": "the data subject of a record is forgotten, then the entries are read",
+      "then": "the entries stay and the subject's values read `{\"erased\": true}` for every reader",
+      "oldFails": "forget deleted the history, or the history kept the erased values",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-35.factor-required",
+      "ref": "R16-35",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the factor claims example app (`0004-factor-claims`) with a test key in `auth.yaml`",
+      "when": "the `needs-factor` door is called with a token with `amr: [\"pwd\"]` and with `amr: [\"pwd\", \"mfa\"]`",
+      "then": "the first is 401 FACTOR_REQUIRED with the RFC 9470 header; the second passes",
+      "oldFails": "a stolen password was enough for every door",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-35.acr-values",
+      "ref": "R16-35",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the factor claims example app (`0004-factor-claims`) with a test key in `auth.yaml` with an `acr` factor rule",
+      "when": "the door is called with a token without the `acr` and with it",
+      "then": "the header names `acr_values`; a matching `acr` passes",
+      "oldFails": "a provider could not tell which level to ask for",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-36.factor-config",
+      "ref": "R16-36",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the checks of `claims.factor`",
+      "when": "both keys, an empty list and a value that is no text; and `needs-factor` in issuer mode without a rule",
+      "then": "each bad rule is 0004-E5 and exits 78; the model without a rule is 0004-E16; issue mode defaults to `{amr: [mfa]}`",
+      "oldFails": "a bad rule passed every token or none",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-37.totp-enroll",
+      "ref": "R16-37",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`)",
+      "when": "TOTP start, confirm with a right code, then a sign-in; and a confirm with a wrong code",
+      "then": "the sign-in needs the code; a wrong confirm code is 400 rule `code` and counts on the name key",
+      "oldFails": "a factor could be turned on without proof of the code, or guessed without limit",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-37.confirm-ends-other-sessions",
+      "ref": "R16-37",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with two sessions of one account",
+      "when": "TOTP confirm and later remove run in one session",
+      "then": "both end every other session family of the account",
+      "oldFails": "an old session without the factor stayed valid after TOTP was turned on",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-38.totp-vectors",
+      "ref": "R16-38",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.5/totp.json`",
+      "when": "the codes of its RFC 6238 times and the drift window are computed",
+      "then": "every code and every accepted or refused step equals the vector",
+      "oldFails": "codes of another step or another algorithm passed",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-38.code-once",
+      "ref": "R16-38",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with TOTP on",
+      "when": "the same code is sent twice, also in parallel",
+      "then": "it passes once",
+      "oldFails": "a seen code could be replayed in the same 30 s",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-39.two-step-sign-in",
+      "ref": "R16-39",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with TOTP on",
+      "when": "the right password, then a wrong code, then the same challenge again",
+      "then": "the password answers FACTOR_REQUIRED with a challenge; a wrong code ends the challenge and counts per name and address",
+      "oldFails": "a password alone signed in, or codes could be guessed on one challenge",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-40.recovery-codes",
+      "ref": "R16-40",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with TOTP on",
+      "when": "a sign-in with a recovery code, the same code again, then a renew and an old code",
+      "then": "a recovery code signs in once with `amr` `[\"pwd\",\"mfa\"]`; a renewed set voids the old one",
+      "oldFails": "a recovery code could be used twice",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-41.amr-kept-on-refresh",
+      "ref": "R16-41",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the token issuer of own sign-in",
+      "when": "a sign-in of each kind, then a refresh",
+      "then": "each sign-in kind issues its `amr`; a refresh issues the family's `amr`",
+      "oldFails": "a refresh issued a token without the factor, or with one it never had",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-42.enrollment-needs-mfa",
+      "ref": "R16-42",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with TOTP on",
+      "when": "a token without `mfa` starts TOTP, registers a passkey and renews the codes",
+      "then": "each is 401 FACTOR_REQUIRED",
+      "oldFails": "an old password-only session could add a factor of its own and gain `mfa`",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-43.passkey-ceremony",
+      "ref": "R16-43",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with `issue.passkeys` for `localhost`",
+      "when": "the runner's software authenticator registers and signs in; then a replayed challenge and a wrong origin",
+      "then": "register and sign-in pass with `amr` `[\"swk\",\"mfa\"]`; the replay and the wrong origin are refused",
+      "oldFails": "a passkey could not be used, or one assertion could be replayed",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-44.forget-factor-data",
+      "ref": "R16-44",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with TOTP on and a passkey",
+      "when": "the account is forgotten",
+      "then": "the TOTP secrets, the step, the passkeys and the factor tokens are deleted",
+      "oldFails": "forget left factor data of the person behind",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-45.lock-door",
+      "ref": "R16-45",
+      "proposal": "0004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the second factor example app (`0004-second-factor`) with a writer of each of two teams",
+      "when": "`lock-account` of an account with a live token, a sign-in, `unlock-account`, and a lock of another team's account",
+      "then": "the live token ends at the next request and sign-in is refused; unlock restores it; the other team's account is 403",
+      "oldFails": "an admin had no door to lock an account, only the server's `ops`",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-46.lint-warnings",
+      "ref": "R16-46",
+      "proposal": "0004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the lint",
+      "when": "a public forget command; a write door without actors in a model using 0004; one with `actors: [anonymous]`",
+      "then": "the first is 0004-W4, the second 0004-W5, the third no warning",
+      "oldFails": "a door that ends records could be public without a word",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-47.forget-ends-token",
+      "ref": "R16-47",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer",
+      "when": "the subject of a live token is forgotten, then the token and a token with `iat` one second after `not_before` are used",
+      "then": "the live token is 401; the later one passes",
+      "oldFails": "a provider token of a forgotten person stayed valid until its `exp`",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-47.acting-both-subjects",
+      "ref": "R16-47",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer",
+      "when": "a row is written for the real person behind an acting token",
+      "then": "the acting token is 401",
+      "oldFails": "an acting token outlived the end of its real person",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-48.ops-token-end",
+      "ref": "R16-48",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer",
+      "when": "`ops token-end` runs twice for one subject",
+      "then": "the first writes the row; the second keeps the later time",
+      "oldFails": "an operator could not end a subject's tokens at once",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-49.backchannel",
+      "ref": "R16-49",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the early token end example app (`0011-early-token-end`) in `issuer` mode with the test issuer and `logout.backChannel: true`",
+      "when": "a valid logout token, then its replay, one with `nonce`, one with `sid` only and one with a wrong `aud`",
+      "then": "the valid one ends the subject's tokens; the others are 400 LOGOUT_TOKEN_INVALID",
+      "oldFails": "a logout at the provider left the app's tokens valid",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-50.download-headers",
+      "ref": "R16-50",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the safe downloads example app (`0012-safe-downloads`)",
+      "when": "a PDF and a PNG are read",
+      "then": "the PDF carries `attachment` with `<id>.pdf`, the PNG none; both carry FILE_CSP, `nosniff` and `Cross-Origin-Resource-Policy: same-origin`",
+      "oldFails": "an uploaded HTML or PDF opened in the app's origin",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-51.scan-verdicts",
+      "ref": "R16-51",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the safe downloads example app (`0012-safe-downloads`) with a scanner",
+      "when": "the EICAR file, a clean file, then the scanner stopped with `UPLOAD_SCAN_FAIL` `closed` and `open`",
+      "then": "EICAR is 422 FILE_INFECTED with no file; the clean file is stored; a stopped scanner is 503 (closed) or stored with a warning (open)",
+      "oldFails": "an infected file was stored and served to other users",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-51.scan-settings",
+      "ref": "R16-51",
+      "proposal": "0012",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the check of the scan settings",
+      "when": "a bad UPLOAD_SCAN and a bad UPLOAD_SCAN_FAIL",
+      "then": "each exits 78 before any store opens",
+      "oldFails": "a typo in the scanner address turned the scan off",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-52.clamd-protocol",
+      "ref": "R16-52",
+      "proposal": "0012",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.5/clamd.json`",
+      "when": "each input is framed and each answer read",
+      "then": "the byte frames and the three answer kinds equal the vector",
+      "oldFails": "an answer the adapter did not know was read as clean",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-52.degraded-until-ping",
+      "ref": "R16-52",
+      "proposal": "0012",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the safe downloads example app (`0012-safe-downloads`) with the scanner down at boot",
+      "when": "the app boots, then the scanner starts",
+      "then": "the app is ready with `uploads: degraded` and healthy after the first PONG",
+      "oldFails": "a scanner that started late kept the app from starting",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-53.sbom",
+      "ref": "R16-53",
+      "proposal": "1008",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the image of an app",
+      "when": "the image is built and `/app/sbom.cdx.json` is read",
+      "then": "it is valid CycloneDX 1.6 with every package of the lock and the base image digest",
+      "oldFails": "nobody could tell which packages an app ships",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-54.audit-and-waivers",
+      "ref": "R16-54",
+      "proposal": "1008",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a recorded scanner output and a waiver file",
+      "when": "`deno task audit` runs",
+      "then": "a high finding fails, a waived one passes, an expired waiver fails, a finding without a score fails",
+      "oldFails": "a known high vulnerability shipped unseen",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-55.security-set-generate",
+      "ref": "R16-55",
+      "proposal": "1008",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the two probe models of the security set",
+      "when": "the 1008 runner runs in `generate` mode",
+      "then": "every check passes, a skip only with a reason",
+      "oldFails": "the security properties were claimed but not checked from outside",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-56.prod-files",
+      "ref": "R16-56",
+      "proposal": "1009",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app generated from any example",
+      "when": "the production files are read and `compose.prod.yaml` is started without each named secret",
+      "then": "the files of R16-56 exist, and the compose file refuses to start without each named secret",
+      "oldFails": "an app had no way to run in production but the dev compose",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-57.proxy",
+      "ref": "R16-57",
+      "proposal": "1009",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app with `compose.prod.yaml` and `APP_DOMAIN=localhost`",
+      "when": "ports are probed, a body above the limit is sent, and `/health` and `/_dev` are read through the proxy",
+      "then": "only 80 and 443 answer; the body is 413 at the proxy; `/health` and `/_dev` are 404; the client address is read through the proxy",
+      "oldFails": "the stores and the dev routes were reachable from outside",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-58.stores-need-login",
+      "ref": "R16-58",
+      "proposal": "1009",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app with `compose.prod.yaml`",
+      "when": "a connection without credentials is made to each store, and the published ports are listed",
+      "then": "each store refuses it, and no store port is published",
+      "oldFails": "a store answered anyone on the network",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-59.backup-order",
+      "ref": "R16-59",
+      "proposal": "1009",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "`ops/backup.sh` with each step stubbed",
+      "when": "it runs, once with every step passing and once with a failing step",
+      "then": "it runs MongoDB, event store, PostgreSQL, forget list, files, restic, in that order, and stops at the first failure",
+      "oldFails": "a backup skipped a failed part and reported success",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-60.restore-test",
+      "ref": "R16-60",
+      "proposal": "1009",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app with `compose.prod.yaml` and some data",
+      "when": "`backup` then `restore-test` run",
+      "then": "the restore test answers `ok` with zero broken chains",
+      "oldFails": "a backup was never shown to restore",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-61.runbook",
+      "ref": "R16-61",
+      "proposal": "1009",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the README of an app",
+      "when": "its section Production is read",
+      "then": "the runbook holds the steps of R16-61 in order and names how long a retired key stays",
+      "oldFails": "an operator restored without the forget list and brought back forgotten people",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-62.profiles",
+      "ref": "R16-62",
+      "proposal": "1009",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the production compose file of an app with uploads",
+      "when": "each profile is turned on alone",
+      "then": "each profile adds only its services; `scan` sets StreamMaxLength from the model",
+      "oldFails": "an optional service ran by default or the scanner refused large uploads",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-4.lint-codes",
+      "ref": "R16-4",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the generator's lints",
+      "when": "a model breaks each lint error and warning of 0.5",
+      "then": "each new lint error and warning is raised with its prefixed code",
+      "oldFails": "a broken model was generated",
+      "since": "0.5.0"
+    },
+    {
+      "id": "R16-63.modules-json",
+      "ref": "R16-63",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "an app generated by a 0.5 generator",
+      "when": "`modules.json` is read",
+      "then": "`modules.json` names 0.5.0 and the new modules, an unused one with empty files and functions",
+      "oldFails": "the new modules were not listed",
+      "since": "0.5.0"
     }
   ]
 }

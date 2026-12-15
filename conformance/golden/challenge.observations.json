@@ -1,0 +1,222 @@
+{
+  "steps": [],
+  "checkpoints": [
+    {
+      "checkpoint": "challenge-shape",
+      "endpoint": "GET challenge?door=register",
+      "status": 200,
+      "body": {
+        "algorithm": "SHA-256",
+        "challenge": "7339382a793eb655668e5915064746dd4bfa007c757a59b02953447df33e2efc",
+        "maxnumber": 50000,
+        "salt": "9f9e0dbe2f6efa504566a8a7?door=register&expires=1797312646",
+        "signature": "90cebd7f894af7574d8193fa5a3f6d32f66d9b27556894cc746a3b4d20e51e8f"
+      }
+    },
+    {
+      "checkpoint": "no-challenge-door",
+      "endpoint": "GET challenge?door=send-inquiry",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "send-inquiry takes no challenge",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "parameter": "door"
+        }
+      }
+    },
+    {
+      "checkpoint": "no-header",
+      "endpoint": "POST newsletter/register",
+      "status": 428,
+      "body": {
+        "error": "PRECONDITION_REQUIRED",
+        "message": "register needs a solved challenge in X-Challenge",
+        "details": {
+          "errorCode": "CHALLENGE_REQUIRED",
+          "door": "register"
+        }
+      }
+    },
+    {
+      "checkpoint": "garbage-header",
+      "endpoint": "POST newsletter/register",
+      "status": 428,
+      "body": {
+        "error": "PRECONDITION_REQUIRED",
+        "message": "register needs a solved challenge in X-Challenge",
+        "details": {
+          "errorCode": "CHALLENGE_REQUIRED",
+          "door": "register"
+        }
+      }
+    },
+    {
+      "checkpoint": "solved",
+      "endpoint": "POST newsletter/register",
+      "status": 200,
+      "body": {
+        "id": "\u00absolved\u00bb"
+      }
+    },
+    {
+      "checkpoint": "replayed",
+      "endpoint": "POST newsletter/register",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The challenge for register did not pass",
+        "details": {
+          "errorCode": "CHALLENGE_FAILED",
+          "door": "register"
+        }
+      }
+    },
+    {
+      "checkpoint": "other-door",
+      "endpoint": "POST newsletter/register",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The challenge for register did not pass",
+        "details": {
+          "errorCode": "CHALLENGE_FAILED",
+          "door": "register"
+        }
+      }
+    },
+    {
+      "checkpoint": "settings-door-needs-one",
+      "endpoint": "POST newsletter/unsubscribe",
+      "status": 428,
+      "body": {
+        "error": "PRECONDITION_REQUIRED",
+        "message": "unsubscribe needs a solved challenge in X-Challenge",
+        "details": {
+          "errorCode": "CHALLENGE_REQUIRED",
+          "door": "unsubscribe"
+        }
+      }
+    },
+    {
+      "checkpoint": "settings-door-solved",
+      "endpoint": "POST newsletter/unsubscribe",
+      "status": 200,
+      "body": {
+        "id": "\u00absolved\u00bb"
+      }
+    },
+    {
+      "checkpoint": "solve-and-keep",
+      "endpoint": "CHALLENGE register",
+      "status": 200,
+      "body": {
+        "algorithm": "SHA-256",
+        "challenge": "275931c2d73baeb9ab4e1da0c23469b97bbd009b29608c4bc65a76cc4101ed2b",
+        "maxnumber": 50000,
+        "salt": "281c791709872b4fcb5f03d7?door=register&expires=1797312646",
+        "signature": "7eb2640c621e689842c58c7f666444f12c89d41b70820f1ef5956e35b6f4509a"
+      }
+    },
+    {
+      "checkpoint": "six-minutes",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:31:46.409Z"
+      }
+    },
+    {
+      "checkpoint": "expired",
+      "endpoint": "POST newsletter/register",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The challenge for register did not pass",
+        "details": {
+          "errorCode": "CHALLENGE_FAILED",
+          "door": "register"
+        }
+      }
+    },
+    {
+      "checkpoint": "nothing-stored",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "subscriber",
+          "aggregateId": "\u00absolved\u00bb",
+          "event": "unsubscribed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00absolved\u00bb"
+          }
+        },
+        {
+          "aggregate": "subscriber",
+          "aggregateId": "\u00absolved\u00bb",
+          "event": "subscribed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00absolved\u00bb"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "no-secret",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "short-secret",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "cheap-in-prod",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "cheap-in-dev",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "cheap-shape",
+      "endpoint": "GET challenge?door=register",
+      "status": 200,
+      "body": {
+        "algorithm": "SHA-256",
+        "challenge": "28e71a17a99d7d38065b1de0a73151f61b6b703bb0bee309988542d3e20a6c34",
+        "maxnumber": 1,
+        "salt": "4b4214fd0bf29ee087bf8c46?door=register&expires=1797312654",
+        "signature": "251b5e700d5dd05e0e2d257a78503ba8f338fc97ca27768e5f0f396af25a754e"
+      }
+    },
+    {
+      "checkpoint": "back-to-normal",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    }
+  ]
+}

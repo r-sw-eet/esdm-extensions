@@ -1,0 +1,2198 @@
+{
+  "steps": [
+    {
+      "step": "list-a",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "step": "list-b",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "step": "list-c",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-c\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "companies-1",
+      "endpoint": "GET companies/list-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha",
+            "status": ""
+          },
+          {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta",
+            "status": ""
+          },
+          {
+            "id": "\u00ablist-c\u00bb",
+            "name": "Gamma",
+            "status": ""
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "companies-2",
+      "endpoint": "GET companies/list-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha",
+            "status": ""
+          },
+          {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta",
+            "status": ""
+          },
+          {
+            "id": "\u00ablist-c\u00bb",
+            "name": "Gamma",
+            "status": ""
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "companies-3",
+      "endpoint": "GET companies/list-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha",
+            "status": ""
+          },
+          {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta",
+            "status": ""
+          },
+          {
+            "id": "\u00ablist-c\u00bb",
+            "name": "Gamma",
+            "status": ""
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "companies-4",
+      "endpoint": "GET companies/list-companies",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "list-companies: too many requests, retry in 20 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "list-companies",
+          "retryAfter": 20
+        }
+      }
+    },
+    {
+      "checkpoint": "too-large-1",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 413,
+      "body": {
+        "error": "BODY_TOO_LARGE",
+        "message": "The request body has more than 1048576 bytes",
+        "details": {
+          "errorCode": "BODY_TOO_LARGE"
+        }
+      }
+    },
+    {
+      "checkpoint": "too-large-2",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 413,
+      "body": {
+        "error": "BODY_TOO_LARGE",
+        "message": "The request body has more than 1048576 bytes",
+        "details": {
+          "errorCode": "BODY_TOO_LARGE"
+        }
+      }
+    },
+    {
+      "checkpoint": "too-large-3",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 413,
+      "body": {
+        "error": "BODY_TOO_LARGE",
+        "message": "The request body has more than 1048576 bytes",
+        "details": {
+          "errorCode": "BODY_TOO_LARGE"
+        }
+      }
+    },
+    {
+      "checkpoint": "ask-1",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abask-1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "ask-2",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abask-2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "ask-3",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "send-inquiry: too many requests, retry in 30 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "send-inquiry",
+          "retryAfter": 30
+        }
+      }
+    },
+    {
+      "checkpoint": "ask-3-forged",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "send-inquiry: too many requests, retry in 30 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "send-inquiry",
+          "retryAfter": 30
+        }
+      }
+    },
+    {
+      "checkpoint": "half-window",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T05:29:59.167Z"
+      }
+    },
+    {
+      "checkpoint": "ask-3-again",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abask-3-again\u00bb"
+      }
+    },
+    {
+      "checkpoint": "ask-4",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "send-inquiry: too many requests, retry in 30 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "send-inquiry",
+          "retryAfter": 30
+        }
+      }
+    },
+    {
+      "checkpoint": "third-acknowledged",
+      "endpoint": "GET inquiries/list-my-inquiries",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abask-1\u00bb",
+            "companyId": "\u00ablist-a\u00bb",
+            "message": "Hello 1",
+            "status": ""
+          },
+          {
+            "id": "\u00abask-2\u00bb",
+            "companyId": "\u00ablist-a\u00bb",
+            "message": "Hello 2",
+            "status": ""
+          },
+          {
+            "id": "\u00abask-3-again\u00bb",
+            "companyId": "\u00ablist-a\u00bb",
+            "message": "Hello 3",
+            "status": ""
+          }
+        ],
+        "total": 3
+      }
+    },
+    {
+      "checkpoint": "three-acknowledged",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-3-again\u00bb",
+          "event": "acknowledged",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abask-3-again\u00bb"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-2\u00bb",
+          "event": "acknowledged",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abask-2\u00bb"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-1\u00bb",
+          "event": "acknowledged",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abask-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-3-again\u00bb",
+          "event": "sent",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abask-3-again\u00bb",
+            "message": "Hello 3",
+            "companyId": "\u00ablist-a\u00bb"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-2\u00bb",
+          "event": "sent",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abask-2\u00bb",
+            "message": "Hello 2",
+            "companyId": "\u00ablist-a\u00bb"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abask-1\u00bb",
+          "event": "sent",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abask-1\u00bb",
+            "message": "Hello 1",
+            "companyId": "\u00ablist-a\u00bb"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-c\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-c\u00bb",
+            "name": "Gamma"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-b\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-b\u00bb",
+            "name": "Beta"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-a\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-a\u00bb",
+            "name": "Alpha"
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "health-many",
+      "endpoint": "GET health",
+      "status": 200,
+      "body": {
+        "timestamp": "2026-12-15T05:30:14.978Z",
+        "correlationId": "01M9W2W4J0SYQ1PH7V1AE2EMMK",
+        "status": {
+          "httpApi": "OK",
+          "eventStore": "OK",
+          "readStore": "OK",
+          "subscriptions": "OK",
+          "processes": "OK",
+          "worker": "OK",
+          "auth": "key",
+          "mongoDb": "OK",
+          "postgres": "OK"
+        },
+        "haltedSubscriptions": [],
+        "haltedProcesses": [],
+        "degraded": []
+      }
+    },
+    {
+      "checkpoint": "openapi-many",
+      "endpoint": "GET openapi.json",
+      "status": 200,
+      "body": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "directory",
+          "version": "0.5.0+70ab0d2193f2"
+        },
+        "paths": {
+          "/companies/list-company": {
+            "post": {
+              "operationId": "list-company",
+              "tags": [
+                "companies"
+              ],
+              "security": [
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/ListCompanyCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "the caller may not pass this door (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/companies/change-company-profile": {
+            "post": {
+              "operationId": "change-company-profile",
+              "tags": [
+                "companies"
+              ],
+              "security": [
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/ChangeCompanyProfileCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "the caller may not pass this door (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "change-company-profile",
+                "count": 2,
+                "windowS": 60,
+                "burst": 2,
+                "key": [
+                  "caller",
+                  "tenant"
+                ]
+              }
+            }
+          },
+          "/companies/delist-company": {
+            "post": {
+              "operationId": "delist-company",
+              "tags": [
+                "companies"
+              ],
+              "security": [
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/DelistCompanyCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "the caller may not pass this door (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "delist-company",
+                "count": 120,
+                "windowS": 60,
+                "burst": 120,
+                "key": [
+                  "caller"
+                ]
+              }
+            }
+          },
+          "/companies/list-companies": {
+            "get": {
+              "operationId": "list-companies",
+              "tags": [
+                "companies"
+              ],
+              "security": [
+                {},
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "parameters": [
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 1,
+                    "maximum": 200
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/ListCompaniesResponse"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "list-companies",
+                "count": 3,
+                "windowS": 60,
+                "burst": 3,
+                "key": [
+                  "address"
+                ]
+              }
+            }
+          },
+          "/inquiries/send-inquiry": {
+            "post": {
+              "operationId": "send-inquiry",
+              "tags": [
+                "inquiries"
+              ],
+              "security": [
+                {},
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/SendInquiryCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "send-inquiry",
+                "count": 2,
+                "windowS": 60,
+                "burst": 2,
+                "key": [
+                  "address"
+                ]
+              }
+            }
+          },
+          "/inquiries/acknowledge-inquiry": {
+            "post": {
+              "operationId": "acknowledge-inquiry",
+              "tags": [
+                "inquiries"
+              ],
+              "security": [
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/AcknowledgeInquiryCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "the caller may not pass this door (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "acknowledge-inquiry",
+                "count": 1,
+                "windowS": 60,
+                "burst": 1,
+                "key": [
+                  "caller"
+                ]
+              }
+            }
+          },
+          "/inquiries/list-my-inquiries": {
+            "get": {
+              "operationId": "list-my-inquiries",
+              "tags": [
+                "inquiries"
+              ],
+              "security": [
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "parameters": [
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 1,
+                    "maximum": 200
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/ListMyInquiriesResponse"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "the caller may not pass this door (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "list-my-inquiries",
+                "count": 120,
+                "windowS": 60,
+                "burst": 120,
+                "key": [
+                  "caller"
+                ]
+              }
+            }
+          },
+          "/newsletter/register": {
+            "post": {
+              "operationId": "register",
+              "tags": [
+                "newsletter"
+              ],
+              "security": [
+                {},
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/RegisterCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "the proof of work in X-Challenge is wrong, expired, used or for another door (CHALLENGE_FAILED)",
+                  "headers": {},
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "428": {
+                  "description": "the door needs a solved proof of work in X-Challenge (CHALLENGE_REQUIRED, 1002)",
+                  "headers": {},
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002); or the used-challenge map is full (BUSY); Retry-After says when to try again",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "register",
+                "count": 120,
+                "windowS": 60,
+                "burst": 120,
+                "key": [
+                  "caller"
+                ]
+              },
+              "parameters": [
+                {
+                  "name": "X-Challenge",
+                  "in": "header",
+                  "required": true,
+                  "description": "base64 of the solved ALTCHA challenge of GET /challenge?door=register",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "/newsletter/unsubscribe": {
+            "post": {
+              "operationId": "unsubscribe",
+              "tags": [
+                "newsletter"
+              ],
+              "security": [
+                {},
+                {
+                  "bearerAuth": []
+                }
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/UnsubscribeCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "no token, or a token that fails a check (0004)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "403": {
+                  "description": "the proof of work in X-Challenge is wrong, expired, used or for another door (CHALLENGE_FAILED)",
+                  "headers": {},
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "428": {
+                  "description": "the door needs a solved proof of work in X-Challenge (CHALLENGE_REQUIRED, 1002)",
+                  "headers": {},
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002); or the used-challenge map is full (BUSY); Retry-After says when to try again",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "unsubscribe",
+                "count": 120,
+                "windowS": 60,
+                "burst": 120,
+                "key": [
+                  "caller"
+                ]
+              },
+              "parameters": [
+                {
+                  "name": "X-Challenge",
+                  "in": "header",
+                  "required": true,
+                  "description": "base64 of the solved ALTCHA challenge of GET /challenge?door=unsubscribe",
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "/challenge": {
+            "get": {
+              "operationId": "challenge",
+              "tags": [
+                "contract"
+              ],
+              "parameters": [
+                {
+                  "name": "door",
+                  "in": "query",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object",
+                        "required": [
+                          "algorithm",
+                          "challenge",
+                          "maxnumber",
+                          "salt",
+                          "signature"
+                        ],
+                        "properties": {
+                          "algorithm": {
+                            "type": "string",
+                            "const": "SHA-256"
+                          },
+                          "challenge": {
+                            "type": "string"
+                          },
+                          "maxnumber": {
+                            "type": "integer"
+                          },
+                          "salt": {
+                            "type": "string"
+                          },
+                          "signature": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "headers": {
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "429": {
+                  "description": "too many requests: the rate limit of the door (RATE_LIMITED); Retry-After says when to try again (1002)",
+                  "headers": {
+                    "Retry-After": {
+                      "schema": {
+                        "type": "integer"
+                      },
+                      "description": "seconds"
+                    },
+                    "RateLimit": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";r=<tokens left>;t=<seconds until the next token> (1002 amendment)"
+                    },
+                    "RateLimit-Policy": {
+                      "schema": {
+                        "type": "string"
+                      },
+                      "description": "\"<door>\";q=<count>;w=<window in seconds>"
+                    }
+                  },
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-rate-limit": {
+                "door": "challenge",
+                "count": 30,
+                "windowS": 60,
+                "burst": 30,
+                "key": [
+                  "address"
+                ]
+              }
+            }
+          },
+          "/openapi.json": {
+            "get": {
+              "operationId": "openapi",
+              "tags": [
+                "contract"
+              ],
+              "responses": {
+                "200": {
+                  "description": "this document"
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "schemas": {
+            "Error": {
+              "type": "object",
+              "required": [
+                "error",
+                "message",
+                "details"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "errorCode": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "ListCompanyCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "ChangeCompanyProfileCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "DelistCompanyCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "ListCompaniesResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "status"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "SendInquiryCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "companyId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "companyId",
+                "message"
+              ]
+            },
+            "AcknowledgeInquiryCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "ListMyInquiriesResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "companyId": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "companyId",
+                      "message",
+                      "status"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "RegisterCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "UnsubscribeCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "securitySchemes": {
+            "bearerAuth": {
+              "type": "http",
+              "scheme": "bearer",
+              "bearerFormat": "JWT"
+            }
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "ann-1",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "checkpoint": "ann-2",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-a\u00bb"
+      }
+    },
+    {
+      "checkpoint": "al-tenant-empty",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "change-company-profile: too many requests, retry in 30 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "change-company-profile",
+          "retryAfter": 30
+        }
+      }
+    },
+    {
+      "checkpoint": "bob-1",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "checkpoint": "bob-2",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "checkpoint": "bob-3",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "checkpoint": "bob-4",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-b\u00bb"
+      }
+    },
+    {
+      "checkpoint": "bob-5",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "change-company-profile: too many requests, retry in 15 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "change-company-profile",
+          "retryAfter": 15
+        }
+      }
+    },
+    {
+      "checkpoint": "no-key-in-log",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TPYWAAZM6D8TQ06S8X1W) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TPYWAAZM6D8TQ06S8X1W) :: RES: [GET] /health - 69ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQQEQHWVB53907FFM6GS) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQQEQHWVB53907FFM6GS) :: RES: [GET] /health/ready - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQQQ5JAWWRVZ4ZTCEP56) :: REQ: [POST] /companies/list-company\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQQQ5JAWWRVZ4ZTCEP56) :: RES: [POST] /companies/list-company - 39ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | \u001b[34m[API] INFO (01M9W2TQS10SEEXK0T7VKW74MT) :: REQ: [POST] /companies/list-company\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQS10SEEXK0T7VKW74MT) :: RES: [POST] /companies/list-company - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQS6KN2FF2KC27JFQ01A) :: REQ: [POST] /companies/list-company\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQS6KN2FF2KC27JFQ01A) :: RES: [POST] /companies/list-company - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSAQFZTXB2N42BGN1ZC) :: REQ: [GET] /companies/list-companies\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSAQFZTXB2N42BGN1ZC) :: RES: [GET] /companies/list-companies - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSGE543FJK5FHPH101V) :: REQ: [GET] /companies/list-companies\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSGE543FJK5FHPH101V) :: RES: [GET] /companies/list-companies - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSKMBYR3N1M06MBTVCY) :: REQ: [GET] /companies/list-companies\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSKMBYR3N1M06MBTVCY) :: RES: [GET] /companies/list-companies - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSPBDFMGC8H6D1ERTNC) :: REQ: [GET] /companies/list-companies\u001b[39m\napi-1     | \u001b[34m[RateLimit] INFO :: list-companies: rate limited, key address\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSPBDFMGC8H6D1ERTNC) :: RES: [GET] /companies/list-companies - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSS9377WR0QVPBCYB7J) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSS9377WR0QVPBCYB7J) :: RES: [POST] /inquiries/send-inquiry - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSYXFBERPKKP7M3XYKM) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQSYXFBERPKKP7M3XYKM) :: RES: [POST] /inquiries/send-inquiry - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQT173R523DD65CMDAKA) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQT173R523DD65CMDAKA) :: RES: [POST] /inquiries/send-inquiry - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQT2JM2A7MAB63BVZFJW) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQT2JM2A7MAB63BVZFJW) :: RES: [POST] /inquiries/send-inquiry - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQT7CRHBFS0V7R8SHHQ0) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQT7CRHBFS0V7R8SHHQ0) :: RES: [POST] /inquiries/send-inquiry - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTBB5Q0CRWK6G7FS1EG) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[RateLimit] INFO :: send-inquiry: rate limited, key address\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTBB5Q0CRWK6G7FS1EG) :: RES: [POST] /inquiries/send-inquiry - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTC42EHWNFQNGSVRMKZ) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[RateLimit] INFO :: send-inquiry: rate limited, key address\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTC42EHWNFQNGSVRMKZ) :: RES: [POST] /inquiries/send-inquiry - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTEGVGC40HTSNTQ15N5) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTEGVGC40HTSNTQ15N5) :: RES: [POST] /_dev/advance-clock - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTG86R7D7H1DR97PV93) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTG86R7D7H1DR97PV93) :: RES: [POST] /inquiries/send-inquiry - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTMZAE1MQMHWKE8R28H) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[RateLimit] INFO :: send-inquiry: rate limited, key address\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTMZAE1MQMHWKE8R28H) :: RES: [POST] /inquiries/send-inquiry - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTPE9V2DJS584GAECHH) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TQTPE9V2DJS584GAECHH) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TRT5BK2DY408GVB1MB96) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TRT5BK2DY408GVB1MB96) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TSSM0NJKH8N0ZBXQ2TG1) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TSSM0NJKH8N0ZBXQ2TG1) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TTS4JDFS0M1XKA7GYAQV) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TTS4JDFS0M1XKA7GYAQV) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TVRMZJF4HG8B21YXQY2V) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TVRMZJF4HG8B21YXQY2V) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TWR4WXGZJYQ2ZFE01EWB) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TWR4WXGZJYQ2ZFE01EWB) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TXQMDPA0T1E2T80HYCZW) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TXQMDPA0T1E2T80HYCZW) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TYQ31XJEFN2E4ZSDV9X1) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TYQ31XJEFN2E4ZSDV9X1) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TZPKQ8BC02TX6MFMF34Q) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2TZPKQ8BC02TX6MFMF34Q) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V0P3BJEPV137BX08EHCM) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V0P3BJEPV137BX08EHCM) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V1NK7MDZKW3G543824DN) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V1NK7MDZKW3G543824DN) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V2N3AXS1N1ZBEEQEBSY1) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V2N3AXS1N1ZBEEQEBSY1) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V3MK0S5C5QAKQD8SE0HH) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V3MK0S5C5QAKQD8SE0HH) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V4M3ZFJ47EVT5RM605H0) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V4M3ZFJ47EVT5RM605H0) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V5KK67T8DNFRDEG2RC0K) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V5KK67T8DNFRDEG2RC0K) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V6K27KNTHWJCZKMBM2DM) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V6K27KNTHWJCZKMBM2DM) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V7JGK7FECV4RK3SGA649) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V7JGK7FECV4RK3SGA649) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V8HZ6SBRA2GWTJEBB3BN) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V8HZ6SBRA2GWTJEBB3BN) :: RES: [GET] /inquiries/list-my-inquiries - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V9HCQR1CXVX94GRCQ5MX) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2V9HCQR1CXVX94GRCQ5MX) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VAGS6BM9FQF7QF9XAZ78) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VAGS6BM9FQF7QF9XAZ78) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VBG6K1KQRPYG4H6XRF6C) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VBG6K1KQRPYG4H6XRF6C) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VCFMN5YTJ49TTKB0NXQA) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VCFMN5YTJ49TTKB0NXQA) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VDF2KRA2JZVD2BN0CNZ3) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VDF2KRA2JZVD2BN0CNZ3) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VEEGR4KD67BJETX1131P) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VEEGR4KD67BJETX1131P) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VFDYRRXGXN4M43QMH0ST) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VFDYRRXGXN4M43QMH0ST) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VGDDSA0FJP60YBY33RFT) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VGDDSA0FJP60YBY33RFT) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VHCW65FP9652KXBX7JVV) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VHCW65FP9652KXBX7JVV) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VJCACW396JM2TT08B5M0) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VJCACW396JM2TT08B5M0) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VKBRC7GENFE51PYNP23M) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VKBRC7GENFE51PYNP23M) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VMBAMVMS3Z8CFE6Q9NRP) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VMBAMVMS3Z8CFE6Q9NRP) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VMHX478F1KW7J3XRA2YR) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VMHX478F1KW7J3XRA2YR) :: RES: [GET] /health - 9ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VNARQVSCFHW25GGRCB1X) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VNARQVSCFHW25GGRCB1X) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VPA88B8SPNY5H3QWGJR0) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VPA88B8SPNY5H3QWGJR0) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VQ9QSGCQXGSRN19KMFXH) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VQ9QSGCQXGSRN19KMFXH) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VR967QJ4T748E13V689H) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VR967QJ4T748E13V689H) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VS8K55DB8DZF9NKN58XQ) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VS8K55DB8DZF9NKN58XQ) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VT828F267J6PJYVBHP6K) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VT828F267J6PJYVBHP6K) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VV7H3Y5VC5S3DM8PAVB9) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VV7H3Y5VC5S3DM8PAVB9) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VW71E6TS807XWH29KVK7) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VW71E6TS807XWH29KVK7) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VX6GY930J4ZH1THA5CDQ) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VX6GY930J4ZH1THA5CDQ) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VY60KR1R1T96VC8NQ30X) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VY60KR1R1T96VC8NQ30X) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VZ5GAABNW7QXQBDPFZMZ) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2VZ5GAABNW7QXQBDPFZMZ) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W0507HMCRT2SD7Q378B0) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W0507HMCRT2SD7Q378B0) :: RES: [GET] /inquiries/list-my-inquiries - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W14F4NZT306FBH8FPV4F) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W14F4NZT306FBH8FPV4F) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W23YF8B75NA70TGFPX49) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W23YF8B75NA70TGFPX49) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W33CGTZ3CTGPQ45D1AYQ) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W33CGTZ3CTGPQ45D1AYQ) :: RES: [GET] /inquiries/list-my-inquiries - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W42VCK1H033KWT88629Y) :: REQ: [GET] /inquiries/list-my-inquiries\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W42VCK1H033KWT88629Y) :: RES: [GET] /inquiries/list-my-inquiries - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W42Z5Y453JZQY258C5E7) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W42Z5Y453JZQY258C5E7) :: RES: [GET] /_dev/events - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W434728MD1D5SX8QKMET) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W434728MD1D5SX8QKMET) :: RES: [GET] /health - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43AX6QH5WW2KTFDXDYK) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43AX6QH5WW2KTFDXDYK) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43ES3TFE53GC6JZ9BHC) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43ES3TFE53GC6JZ9BHC) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43KPZE4VGN5GJGEREXE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43KPZE4VGN5GJGEREXE) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43QJC0D93BEQ96CTX8P) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43QJC0D93BEQ96CTX8P) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43V1C6QRH1WVNAK7CMY) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43V1C6QRH1WVNAK7CMY) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43YWCG10T49X6XX321Y) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W43YWCG10T49X6XX321Y) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W443N2SV9YVZVZP97T3G) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W443N2SV9YVZVZP97T3G) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4450KB74BAEWTXEJGQN) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4450KB74BAEWTXEJGQN) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W447X0BBPCTYVJ6DKN7R) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W447X0BBPCTYVJ6DKN7R) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4488F5Z9WXRR0A1W2HK) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4488F5Z9WXRR0A1W2HK) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44A5SZ0Z9D42FNQR76T) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44A5SZ0Z9D42FNQR76T) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44BTJDEVQTGDWCEX6JA) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44BTJDEVQTGDWCEX6JA) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44D7YARCA2P5M1VDRG7) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44D7YARCA2P5M1VDRG7) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44FRFAXT0XK5QFNG0XQ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44FRFAXT0XK5QFNG0XQ) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44HMJKJTWVYN3M8FC67) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44HMJKJTWVYN3M8FC67) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44JJ6GF2JVT0RAWD556) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44JJ6GF2JVT0RAWD556) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44ME8SK8RD505PG1NSM) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44ME8SK8RD505PG1NSM) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44PR6RRDJVSHM1K96FN) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44PR6RRDJVSHM1K96FN) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44Q1YJM98J109Y3594B) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44Q1YJM98J109Y3594B) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44STP8GTK3JZFEWSS98) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44STP8GTK3JZFEWSS98) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44TPZDK52M54394HC3N) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44TPZDK52M54394HC3N) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44XJP4FVD1SCZMXQX3Y) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44XJP4FVD1SCZMXQX3Y) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44YQGX1QCK0S3AME8S7) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W44YQGX1QCK0S3AME8S7) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4506AY6MSRNT7BGH84Z) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4506AY6MSRNT7BGH84Z) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45165MW8Q87130CM9QE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45165MW8Q87130CM9QE) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45328HKTP5G9FACTXR2) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45328HKTP5G9FACTXR2) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W455277CBRHZ0B4H6QTQ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W455277CBRHZ0B4H6QTQ) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45616G877SR096VY7TV) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45616G877SR096VY7TV) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45ABQ22R486MCCGVPAE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45ABQ22R486MCCGVPAE) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45ESZG0CQ3QHAKXRBS8) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45ESZG0CQ3QHAKXRBS8) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45JYTE50CW5WM6YER16) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45JYTE50CW5WM6YER16) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45NCTP0QWHEA6F0G8FW) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45NCTP0QWHEA6F0G8FW) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45SZT86TAZSR2ZDQS1K) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45SZT86TAZSR2ZDQS1K) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45X29SXYX136M31RF69) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W45X29SXYX136M31RF69) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W461KXPZXSYKQ6YWFPJY) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W461KXPZXSYKQ6YWFPJY) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W463N6NS115F82W589MJ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W463N6NS115F82W589MJ) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W465QHA2SYPKAY9VPVG8) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W465QHA2SYPKAY9VPVG8) :: RES: [GET] /health - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W467R5RHDKY0B7WK6ZRZ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W467R5RHDKY0B7WK6ZRZ) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46BVPCQY2Q5CNVSC89B) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46BVPCQY2Q5CNVSC89B) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46FAJQ0ZPBBBXX4JDZR) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46FAJQ0ZPBBBXX4JDZR) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46KBTH2XF9QPAV3M3K6) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46KBTH2XF9QPAV3M3K6) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46PK4W5NAS4XMQ2FNQT) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46PK4W5NAS4XMQ2FNQT) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46SSQZF9XMP7ZRYVD8C) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46SSQZF9XMP7ZRYVD8C) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46W5TVCN8WBNG4JS7B8) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W46W5TVCN8WBNG4JS7B8) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4700V9893CJG87SQMA1) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4700V9893CJG87SQMA1) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W473JPXMVRPPBZJHJST0) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W473JPXMVRPPBZJHJST0) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4763D1XTKXMJR1YBADQ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4763D1XTKXMJR1YBADQ) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W479P9D1VRSHVAF58QD5) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W479P9D1VRSHVAF58QD5) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47CKWJ3NKBTC6G5948T) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47CKWJ3NKBTC6G5948T) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47F2YDPHD6HMKKN9QQR) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47F2YDPHD6HMKKN9QQR) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47KQ8CEGYARKYB7PFP0) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47KQ8CEGYARKYB7PFP0) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47Q8JAP9C4ME6PBTKXV) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47Q8JAP9C4ME6PBTKXV) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47TPNJPV4A8DERGYHKS) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47TPNJPV4A8DERGYHKS) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47XCHH8GFDTQKNPSR7N) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47XCHH8GFDTQKNPSR7N) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47ZSFW0WFXJ1MF55NJW) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W47ZSFW0WFXJ1MF55NJW) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W483RCTX6CG2K5GQSZNT) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W483RCTX6CG2K5GQSZNT) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W486J01BE9BFZ4WX13BF) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W486J01BE9BFZ4WX13BF) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W489APHJTSC7NQXV604R) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W489APHJTSC7NQXV604R) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48CKF7NZ079ZXDHC3TQ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48CKF7NZ079ZXDHC3TQ) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48F1DSPASFYER4NV8CR) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48F1DSPASFYER4NV8CR) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48KA5C3PMP94Q9J2QA4) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48KA5C3PMP94Q9J2QA4) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48QK4FVHS3NHK4QMCMZ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48QK4FVHS3NHK4QMCMZ) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48W5DCMP631D2HJ5A9H) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W48W5DCMP631D2HJ5A9H) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W490BXJ9RE2V1KK3342C) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W490BXJ9RE2V1KK3342C) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W494PSGK62WPG82X234F) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W494PSGK62WPG82X234F) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W497HCBC73FCRBCXTGD8) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W497HCBC73FCRBCXTGD8) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49BYYSZD725AX4DVNDW) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49BYYSZD725AX4DVNDW) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49E4HYE1KEW8KR9WFYD) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49E4HYE1KEW8KR9WFYD) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49JWXM6QHBZX6VKVN3S) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49JWXM6QHBZX6VKVN3S) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49N39H8NXB4GDGXMCHN) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49N39H8NXB4GDGXMCHN) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49S08P5AH3809V1GYR2) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49S08P5AH3809V1GYR2) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49X2YE193S01AJZJGCH) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W49X2YE193S01AJZJGCH) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4A0HSMHYKRZ2VY5A27T) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4A0HSMHYKRZ2VY5A27T) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4A31A1J6MZHFZ3K0JX9) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4A31A1J6MZHFZ3K0JX9) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4A6T5HXZQ7T0T2ZG67T) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4A6T5HXZQ7T0T2ZG67T) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ABAETS890JYAFW355D) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ABAETS890JYAFW355D) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4AFW1V3A770J1VHPAJ7) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4AFW1V3A770J1VHPAJ7) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4AMKB7QQ1Q0QB4YTP4P) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4AMKB7QQ1Q0QB4YTP4P) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ASSMDQ1XTDC0F00EMM) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ASSMDQ1XTDC0F00EMM) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4AYFSHE9M8JT4N3KN7G) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4AYFSHE9M8JT4N3KN7G) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4B39PAMCN1X11Y9FCQT) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4B39PAMCN1X11Y9FCQT) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4B88RWQHPYZDWWE1N2M) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4B88RWQHPYZDWWE1N2M) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BEBBH1NKM5ZZCMXJ4W) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BEBBH1NKM5ZZCMXJ4W) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BK3VTV2QJ2F9VBE8AF) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BK3VTV2QJ2F9VBE8AF) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BRG8VVM6VH0BSC982R) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BRG8VVM6VH0BSC982R) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BW0PM7MCKT4KJBX6EW) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4BW0PM7MCKT4KJBX6EW) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4C1GA0N4E6B3716KAX1) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4C1GA0N4E6B3716KAX1) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4C50TM58BW473H4H0H4) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4C50TM58BW473H4H0H4) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4C9T62WS7TR1360STGX) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4C9T62WS7TR1360STGX) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4CE984V2D28B5G7WRQE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4CE984V2D28B5G7WRQE) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4CN96TTJ8MW1R6CEKK6) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4CN96TTJ8MW1R6CEKK6) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4CVVJ82EE2KMX9W48KW) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4CVVJ82EE2KMX9W48KW) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4D0ZC6BWZ4QKA8M24KB) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4D0ZC6BWZ4QKA8M24KB) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4D6MZ0VVHCA5PPMP3DZ) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4D6MZ0VVHCA5PPMP3DZ) :: RES: [GET] /health - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DC8KKPXXKC2ZVYREQE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DC8KKPXXKC2ZVYREQE) :: RES: [GET] /health - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DJGXNW2ZTBS51VJ409) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DJGXNW2ZTBS51VJ409) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DRPJW0E3NHWYFSE1QN) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DRPJW0E3NHWYFSE1QN) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DWQARHKK2EF2SD5Q33) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4DWQARHKK2EF2SD5Q33) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4E08FHSM8058HH83RMB) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4E08FHSM8058HH83RMB) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4E404R7WMC2QP5VMMTD) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4E404R7WMC2QP5VMMTD) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4E78WSXTXGC643552HT) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4E78WSXTXGC643552HT) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4EBXJ2Q21NBBGHP5N8H) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4EBXJ2Q21NBBGHP5N8H) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4EGJZ532WV18F5BJ4JG) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4EGJZ532WV18F5BJ4JG) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ENNXMXSSP88PWDWRWH) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ENNXMXSSP88PWDWRWH) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ERQTP8MJTPTGFYK0DX) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ERQTP8MJTPTGFYK0DX) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4EWR3A6XA0H1Z0TVB2M) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4EWR3A6XA0H1Z0TVB2M) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4F14J6AAVB28B7JMWZV) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4F14J6AAVB28B7JMWZV) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4F6A7NGXVV1Z9WETW0W) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4F6A7NGXVV1Z9WETW0W) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FASEVYRGB314FCB14V) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FASEVYRGB314FCB14V) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FEVCCRHJTCGKY30S4K) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FEVCCRHJTCGKY30S4K) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FH8EEMS88TZ192X5KV) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FH8EEMS88TZ192X5KV) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FNEWRP30X7J3QZA5H3) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FNEWRP30X7J3QZA5H3) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FRBPPN2PNSN39XDQ1P) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FRBPPN2PNSN39XDQ1P) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FV13ADWEGBX054WZY4) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FV13ADWEGBX054WZY4) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FZV5020RJS7JF5H9YC) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4FZV5020RJS7JF5H9YC) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4G21PG1ZVSVRPTF8GQE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4G21PG1ZVSVRPTF8GQE) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4G5CBN127HDG74M0VPK) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4G5CBN127HDG74M0VPK) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GAFMRT0A30F8EBCVCT) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GAFMRT0A30F8EBCVCT) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GGMEVSVAAYDAB95DKF) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GGMEVSVAAYDAB95DKF) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GNKWY2JPNR57ZNTMFE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GNKWY2JPNR57ZNTMFE) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GSRGGB3XQHQ4HTH858) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GSRGGB3XQHQ4HTH858) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GZ9A0W4CWKRDCMJCZP) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4GZ9A0W4CWKRDCMJCZP) :: RES: [GET] /health - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4H6BZG6RR1FKXXRD3AD) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4H6BZG6RR1FKXXRD3AD) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HB25KGC17EFH3AA7SC) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HB25KGC17EFH3AA7SC) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HED3YPAHJXXNDFP1Y8) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HED3YPAHJXXNDFP1Y8) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HKTM4C7ZQFRN0D4WY7) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HKTM4C7ZQFRN0D4WY7) :: RES: [GET] /health - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HRP30VA00EMXBQ3TAY) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HRP30VA00EMXBQ3TAY) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HWZHY1VGSWTRGVTEJD) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4HWZHY1VGSWTRGVTEJD) :: RES: [GET] /health - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J0SYQ1PH7V1AE2EMMK) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J0SYQ1PH7V1AE2EMMK) :: RES: [GET] /health - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J3MJ92NQ8VKAZ9MGD5) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J3MJ92NQ8VKAZ9MGD5) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J5TH2TAP99WVJ7Z406) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J5TH2TAP99WVJ7Z406) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J6ANPW0B4EG4A0QA9D) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J6ANPW0B4EG4A0QA9D) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J8D9TZJN27AM8VCNY8) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J8D9TZJN27AM8VCNY8) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J9XWT6K6MHME870FW5) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J9XWT6K6MHME870FW5) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J9ZPG0YX4MCHRSVAHA) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4J9ZPG0YX4MCHRSVAHA) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JB1P0CRSCQ7YNP8VMV) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JB1P0CRSCQ7YNP8VMV) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JBG5VPBPQ9KGA3APH2) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JBG5VPBPQ9KGA3APH2) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JCYMTKCQFH31WZ1B2G) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JCYMTKCQFH31WZ1B2G) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JER65E5154C63WV637) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JER65E5154C63WV637) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JGRMGKA18VPQHMZ4GN) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JGRMGKA18VPQHMZ4GN) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JJ2EKNFV1WX4NH45S0) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JJ2EKNFV1WX4NH45S0) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JMANZ8KFD3EP632SPQ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JMANZ8KFD3EP632SPQ) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JNVFT22PKR2ZX0DHP2) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JNVFT22PKR2ZX0DHP2) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JNV7604H3MDXQQYEN3) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JNV7604H3MDXQQYEN3) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JP89DXDPGEAA3CDHFF) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JP89DXDPGEAA3CDHFF) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JQTQWKPN85AYXMF9AX) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JQTQWKPN85AYXMF9AX) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JQP2VJJ0RFFYZAPEXD) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JQP2VJJ0RFFYZAPEXD) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JRNE6JQRTZEWN47Z32) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JRNE6JQRTZEWN47Z32) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JV07M0K1A0J68KF7RF) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JV07M0K1A0J68KF7RF) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JX6PM4337S8SV47GNN) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JX6PM4337S8SV47GNN) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JZBVGZKS3W4Y9NABKF) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4JZBVGZKS3W4Y9NABKF) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K1XFMAEE53QR747WPH) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K1XFMAEE53QR747WPH) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K3TZJ9CTHVJ6ZFS7H1) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K3TZJ9CTHVJ6ZFS7H1) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K4YQFFGVA57XWWSS8D) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K4YQFFGVA57XWWSS8D) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K55MDMVWRMT3A8GZR7) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K55MDMVWRMT3A8GZR7) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K7SQ072HYJBH0SB75C) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K7SQ072HYJBH0SB75C) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K9T1VR98JGWHVPJC3Q) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4K9T1VR98JGWHVPJC3Q) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KAF075X23P73W33YXD) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KAF075X23P73W33YXD) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KCMTBY1Y005MYTQZ9J) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KCMTBY1Y005MYTQZ9J) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KE2FHY0HE6B11BWQDG) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KE2FHY0HE6B11BWQDG) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KFM7Q9V3932JXWWPFY) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KFM7Q9V3932JXWWPFY) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KGX6005NPH6PSC6WYA) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KGX6005NPH6PSC6WYA) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KHHJETM5CW33H2022D) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KHHJETM5CW33H2022D) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KJC5XYA49DX27HSBKQ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KJC5XYA49DX27HSBKQ) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KMG6HBMXZRPSKKWG41) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KMG6HBMXZRPSKKWG41) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KN88JTJX52SDCR9BA7) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KN88JTJX52SDCR9BA7) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KP5M2Z3Z1FZF133MP5) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KP5M2Z3Z1FZF133MP5) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KQ5B5XMSYR7X9VDMS0) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KQ5B5XMSYR7X9VDMS0) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KSAJSYY53MZXFYG17W) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KSAJSYY53MZXFYG17W) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KTWWJRKWT71MTF6A9C) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KTWWJRKWT71MTF6A9C) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KWGPNJD4N3QTQ2EB3Q) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KWGPNJD4N3QTQ2EB3Q) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KXZ045RHF5BG2CT22K) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KXZ045RHF5BG2CT22K) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KZ255ERWZ5ER6A36YM) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4KZ255ERWZ5ER6A36YM) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M0MZW4QWKQBPHSGZF2) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M0MZW4QWKQBPHSGZF2) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M11STRSEQ1WEMXFP3M) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M11STRSEQ1WEMXFP3M) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M26CVSA9TWT8AXDBJQ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M26CVSA9TWT8AXDBJQ) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M4W83SSHRGTH1N5R99) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M4W83SSHRGTH1N5R99) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M5C8YJCRX9KSWA93A2) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M5C8YJCRX9KSWA93A2) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M66QF8SH9QQHZ23X8E) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M66QF8SH9QQHZ23X8E) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M7SJQ815V12W6QBW4Q) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M7SJQ815V12W6QBW4Q) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M89V37BQFWX8JVX3B1) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4M89V37BQFWX8JVX3B1) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MARDG8EY61DXMKE5QA) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MARDG8EY61DXMKE5QA) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MBF0DHDRYJ746EM2C8) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MBF0DHDRYJ746EM2C8) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MCTKVS2TSG2DF3P180) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MCTKVS2TSG2DF3P180) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MD1XX9SGE7FEZK19TW) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MD1XX9SGE7FEZK19TW) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ME89KNV5X93XA0DRBK) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ME89KNV5X93XA0DRBK) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MFB0J9FM99DJQN1VGB) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MFB0J9FM99DJQN1VGB) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MH9KA0DNR8PGV8G3F9) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MH9KA0DNR8PGV8G3F9) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MJEZMW0MZCH1YT0B7Q) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MJEZMW0MZCH1YT0B7Q) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MMZ1TNSPHBH4MWYWBM) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MMZ1TNSPHBH4MWYWBM) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MN3CZAS6TXT81PRACV) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MN3CZAS6TXT81PRACV) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MP0C0G4SK72SY9AJ1E) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MP0C0G4SK72SY9AJ1E) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MQN38QHNMP9GHRTSSD) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MQN38QHNMP9GHRTSSD) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MR9419H3CQ58A3PPHF) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MR9419H3CQ58A3PPHF) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MT8P29VFXEKF754R7P) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MT8P29VFXEKF754R7P) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MVA6CVHEC8G9CVJFSD) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MVA6CVHEC8G9CVJFSD) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MWQWXRQ26SSTCC03AZ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MWQWXRQ26SSTCC03AZ) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MXJCBVAYMTDSDC6PPC) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MXJCBVAYMTDSDC6PPC) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MXV10J1H135CWKX8FN) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MXV10J1H135CWKX8FN) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MY2FH79D7C9354HYNW) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MY2FH79D7C9354HYNW) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MZ179ZWP84CWM3THQX) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4MZ179ZWP84CWM3THQX) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N0W43H2RM3QS8Z8RCN) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N0W43H2RM3QS8Z8RCN) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N1XW104K6R60MN88J7) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N1XW104K6R60MN88J7) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N27QMJ5VJPNDW51FE4) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N27QMJ5VJPNDW51FE4) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N3PNEPM6PCWSMPV5GS) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N3PNEPM6PCWSMPV5GS) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N4HYWQJSPNRBTCNKGG) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N4HYWQJSPNRBTCNKGG) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N6YC7HMAX7HEE4AF76) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N6YC7HMAX7HEE4AF76) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N7KC4HCG1KPMDD5X49) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N7KC4HCG1KPMDD5X49) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N888BK50TZMJT5DW8Q) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N888BK50TZMJT5DW8Q) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N9VQMJ06KXAN2C1FRJ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4N9VQMJ06KXAN2C1FRJ) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NAYVB772V58RB1BRBT) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NAYVB772V58RB1BRBT) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NBPVMN5DVREQQA7NX6) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NBPVMN5DVREQQA7NX6) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NBKC4E78SP19JFK8BK) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NBKC4E78SP19JFK8BK) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NCWBGJFAQS54ZDX2QW) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NCWBGJFAQS54ZDX2QW) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ND3EDGPKJPRDWFNJJG) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4ND3EDGPKJPRDWFNJJG) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NE51QMQ626XCGWWYZE) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NE51QMQ626XCGWWYZE) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NFN8APKNGT41PEM1E3) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NFN8APKNGT41PEM1E3) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NG9G3NZ44610XBEPH1) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NG9G3NZ44610XBEPH1) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NH1BFZSWNMWZKN452F) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NH1BFZSWNMWZKN452F) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NJMWZTGWHGQPC4ZWQW) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NJMWZTGWHGQPC4ZWQW) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NMFJQEG5NMM4FSZ2FZ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NMFJQEG5NMM4FSZ2FZ) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NM9DJXNNBNCJZ6SFPV) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NM9DJXNNBNCJZ6SFPV) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NNSD597BHEDET6KD5S) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NNSD597BHEDET6KD5S) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NP5V1FTE9QGGPVGSJT) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NP5V1FTE9QGGPVGSJT) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NQYQX37EKVVDF7756N) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NQYQX37EKVVDF7756N) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NRP5EY1363WTF0PMVM) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NRP5EY1363WTF0PMVM) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NSEYXVWS975KF27VRR) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NSEYXVWS975KF27VRR) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NT7HV88S5N596J2XY8) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NT7HV88S5N596J2XY8) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NVPZ01ETJ063VF40ZA) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NVPZ01ETJ063VF40ZA) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NW8GAC1YZBB8KZ5NQX) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NW8GAC1YZBB8KZ5NQX) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NWPVYY8NGRSXYWMQ3W) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NWPVYY8NGRSXYWMQ3W) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NXV9FR5TZ6P7GZ8N14) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NXV9FR5TZ6P7GZ8N14) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NYX7C3A4K06WT678C5) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NYX7C3A4K06WT678C5) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NZ21Z6QNJYNY8P0W0H) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NZ21Z6QNJYNY8P0W0H) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NZF0BSZ7W72JFTTSAC) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4NZF0BSZ7W72JFTTSAC) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P0RKY2D63Y50Z289MR) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P0RKY2D63Y50Z289MR) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P0WJEH7R2MD18SY2JQ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P0WJEH7R2MD18SY2JQ) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P1T02B25R5B2SG8MWY) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P1T02B25R5B2SG8MWY) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P1RVS4QZMXKKSQVF5N) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P1RVS4QZMXKKSQVF5N) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P25N4B500KR4M4A0K8) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P25N4B500KR4M4A0K8) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P3RTSE244ZDXAHA6KB) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P3RTSE244ZDXAHA6KB) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P3CPE0EA9BAEHZF3G0) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P3CPE0EA9BAEHZF3G0) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P4KGCDX9T6ZHQN7NQW) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P4KGCDX9T6ZHQN7NQW) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P55Z3SJZJ3SES0G5CA) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P55Z3SJZJ3SES0G5CA) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P6RJ854154HZWFVWG1) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P6RJ854154HZWFVWG1) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P60HCF66M4K7A0HCXN) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P60HCF66M4K7A0HCXN) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P75T4FRMKRCFH7MMPW) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P75T4FRMKRCFH7MMPW) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P8N9M1KV8R2EXSZYAW) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P8N9M1KV8R2EXSZYAW) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P93P4VTHTN2V74BSFS) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4P93P4VTHTN2V74BSFS) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PA5BS66XGJAKSQRQ4Q) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PA5BS66XGJAKSQRQ4Q) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PAMPCC5HHMEGSBDP77) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PAMPCC5HHMEGSBDP77) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PBQED2E39YNF39ZEKZ) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PBQED2E39YNF39ZEKZ) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PCJ2JJ8SHK8YVCZA1E) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PCJ2JJ8SHK8YVCZA1E) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PDWTC53S5RV7N4M21K) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PDWTC53S5RV7N4M21K) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PETH5QQHMSYGVV0TPN) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PETH5QQHMSYGVV0TPN) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PFYT3F04XH53DZNMG1) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PFYT3F04XH53DZNMG1) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PGCZDD6V0YGH04G7AB) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PGCZDD6V0YGH04G7AB) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PG3CH1YB0XH5FK8SGY) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PG3CH1YB0XH5FK8SGY) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PH8YSGTSMCV5272M3G) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PH8YSGTSMCV5272M3G) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PJXHA6S8H1XXBKNAAA) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PJXHA6S8H1XXBKNAAA) :: RES: [POST] /companies/change-company-profile - 9ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PXMZX5NNW1BTHKYCTB) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4PXMZX5NNW1BTHKYCTB) :: RES: [POST] /companies/change-company-profile - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4Q3PCMESCC5AZYBH8A2) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[RateLimit] INFO :: change-company-profile: rate limited, key caller, tenant\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4Q3PCMESCC5AZYBH8A2) :: RES: [POST] /companies/change-company-profile - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4Q68K5E6Y0XEWQPQSJE) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4Q68K5E6Y0XEWQPQSJE) :: RES: [POST] /companies/change-company-profile - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QDSQTYN17P44HCPG2M) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QDSQTYN17P44HCPG2M) :: RES: [POST] /companies/change-company-profile - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QKMB5K4WEDQF4A7CWR) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QKMB5K4WEDQF4A7CWR) :: RES: [POST] /companies/change-company-profile - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QRQ3ZGJTDYQNHTHY4G) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QRQ3ZGJTDYQNHTHY4G) :: RES: [POST] /companies/change-company-profile - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QY18W7X333P6GP7K3N) :: REQ: [POST] /companies/change-company-profile\u001b[39m\napi-1     | \u001b[34m[RateLimit] INFO :: change-company-profile: rate limited, key caller, tenant\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2W4QY18W7X333P6GP7K3N) :: RES: [POST] /companies/change-company-profile - 1ms\u001b[39m\n"
+    },
+    {
+      "checkpoint": "four-workers",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "worker-ask-1",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abworker-ask-1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "worker-ask-2",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abworker-ask-2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "worker-ask-3",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "send-inquiry: too many requests, retry in 30 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "send-inquiry",
+          "retryAfter": 30
+        }
+      }
+    },
+    {
+      "checkpoint": "worker-ask-4",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "send-inquiry: too many requests, retry in 30 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "send-inquiry",
+          "retryAfter": 30
+        }
+      }
+    },
+    {
+      "checkpoint": "store-postgres",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "unknown-door",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "back-to-normal",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+# C4 scenario: challenge - the 1002 amendment, section 9: a proof of work on doors without a token
+# (blueprint 0.5, R16-15 to R16-19). newsletter/register carries `challenge: "true"`;
+# newsletter/unsubscribe is a challenge door through `rate-limits.challenge.doors`. The dev compose
+# file holds a throwaway CHALLENGE_HMAC_SECRET; CHALLENGE_COST keeps its default of 50 000. Step
+# keys of 0.5: ../README.md.
+app: directory
+model: esdm-extensions/examples/1002-rate-limits/model
+wiring: esdm-extensions/examples/1002-rate-limits/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps: []
+
+checkpoints:
+  # R16-16: the challenge route answers the ALTCHA fields, never cached; a door without a
+  # challenge is a bad parameter.
+  - name: challenge-shape
+    get: challenge?door=register
+    expect:
+      status: 200
+      headers: { Cache-Control: no-store }
+      body: { algorithm: SHA-256, maxnumber: 50000 }
+  - name: no-challenge-door
+    get: challenge?door=send-inquiry
+    expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: door } } }
+
+  # R16-17.challenge-required: no header, or one that does not decode, is 428.
+  - name: no-header
+    post: newsletter/register
+    body: { id: s-1 }
+    expect: { status: 428, code: CHALLENGE_REQUIRED, body: { details: { door: register } } }
+  - name: garbage-header
+    post: newsletter/register
+    headers: { X-Challenge: "not base64 at all %%" }
+    body: { id: s-1 }
+    expect: { status: 428, code: CHALLENGE_REQUIRED }
+  # R16-17.challenge-required: a solved challenge passes.
+  - name: solved
+    post: newsletter/register
+    challenge: register
+    capture-challenge: P1
+    body: { id: s-1 }
+    expect: 200
+  # R16-17.challenge-replay: the same solution twice; the second is refused.
+  - name: replayed
+    post: newsletter/register
+    x-challenge: $P1
+    body: { id: s-2 }
+    expect: { status: 403, code: CHALLENGE_FAILED, body: { details: { door: register } } }
+  # R16-17.challenge-required: a challenge of another door is refused.
+  - name: other-door
+    post: newsletter/register
+    challenge: unsubscribe
+    body: { id: s-2 }
+    expect: { status: 403, code: CHALLENGE_FAILED }
+  # R16-15: a door named in rate-limits.challenge.doors takes a challenge too.
+  - name: settings-door-needs-one
+    post: newsletter/unsubscribe
+    body: { id: s-1 }
+    expect: { status: 428, code: CHALLENGE_REQUIRED, body: { details: { door: unsubscribe } } }
+  - name: settings-door-solved
+    post: newsletter/unsubscribe
+    challenge: unsubscribe
+    body: { id: s-1 }
+    expect: 200
+  # R16-17.challenge-required: a solution kept past CHALLENGE_MS (5 min) on the test clock is refused.
+  - name: solve-and-keep
+    challenge: register
+    capture-challenge: P2
+  - { name: six-minutes, dev: advance-clock, minutes: 6 }
+  - name: expired
+    post: newsletter/register
+    x-challenge: $P2
+    body: { id: s-3 }
+    expect: { status: 403, code: CHALLENGE_FAILED }
+  # A refused challenge wrote nothing: only s-1 subscribed and unsubscribed.
+  - name: nothing-stored
+    get: _dev/events
+    expect: { subscribed: [ { id: s-1 } ], unsubscribed: [ { id: s-1 } ] }
+
+  # R16-19.challenge-settings: a challenge door without CHALLENGE_HMAC_SECRET exits 78; a cost below
+  # CHALLENGE_COST_MIN only in dev mode.
+  - { name: no-secret, boot: { env: { CHALLENGE_HMAC_SECRET: null }, expect-exit: 78, log-contains: CHALLENGE_HMAC_SECRET } }
+  - { name: short-secret, boot: { env: { CHALLENGE_HMAC_SECRET: "c2hvcnQ=" }, expect-exit: 78, log-contains: CHALLENGE_HMAC_SECRET } }
+  - { name: cheap-in-prod, boot: { env: { CHALLENGE_COST: "1", DEV_CONSOLE: "false" }, expect-exit: 78, log-contains: CHALLENGE_COST } }
+  - { name: cheap-in-dev, boot: { env: { CHALLENGE_COST: "1" } } }
+  - name: cheap-shape
+    get: challenge?door=register
+    expect: { status: 200, body: { maxnumber: 1 } }
+  - { name: back-to-normal, boot: {} }

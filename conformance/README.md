@@ -14,6 +14,7 @@ conformance/
   registry.yaml                   # accepted divergences: (endpoint, field, reason[, targets])
   golden/<app>.observations.json  # the normative answers (recorded by the oracle runner)
   module-map.json, modules.schema.json, modules.py, test_modules.py  # the 1001 structure check
+  security/                       # the 1008 security test set: checks, probe models, waivers
 ```
 
 **A scenario belongs here only if its `model:` resolves inside a public repo of the
@@ -168,7 +169,7 @@ the rules below to the contract above; everything not named here works as above.
 
 - **`dev: <action>`** is `POST /_dev/<action>` with the step's other keys (all but `name`, `dev`,
   `expect`, `capture`, `absent`, `as`, `bearer`, `tenant`) as the JSON body: `advance-clock`
-  (`minutes`, `days`), `verify-secret` (`key`, `candidate`),
+  (`minutes`, `days`; from 0.5 also `seconds`), `verify-secret` (`key`, `candidate`),
   `rebuild-read-models`, `replay`, `verify-hashes` (`tables`). The app serves these only with the
   console switched on, like the rest of 1003.
 - **`dev: logs`** is read by the runner, not the app: the logs of both roles of its compose
@@ -233,7 +234,7 @@ generator wrote under the same path (`openapi.json`).
   `c4-<run>-<n>` (n counts from 1) and the case's `field` set to `value`: as a model field in the
   `model` run, inside `customFields` in the `custom` run. A file value makes the call multipart,
   with the file part named `<field>` or `customFields.<field>`. `{ repeat, times }` anywhere in
-  a value is that string repeated.
+  a value is that string repeated (from 0.5 also in every `body:`, see the additions of 0.5).
 - Before its cases, the **custom run** defines the tenant's named types (`custom-types:`, each
   entry the body of `custom-fields/define-type`) and fields (`custom-definitions:`, each the body
   of `custom-fields/define-field`) as the default tenant; each must answer 2xx.
@@ -244,6 +245,233 @@ generator wrote under the same path (`openapi.json`).
   path without its query string.
 - **Both runs agree:** for each case, the runs give the same status, issue rule and message, and
   stored value. A difference fails the run.
+
+## Runner contract additions of 0.5
+
+The scenarios of blueprint 0.5 are in [`scenarios/`](scenarios/) beside the others: `rate-limits`, `framing`,
+`challenge`, `key-ring`, `forget-after-restore`, `audit-log`, `second-factor`, `factor-claims`, `passkeys`,
+`account-lock`, `early-token-end`, `safe-downloads`, `upload-scan` and `production-setup`. Each step that
+checks a rule names its test ID (`R16-n.<name>`) in the comment above it. A generator at 0.3 reads this
+repository at the tag `v0.3.1`, which holds none of them. A runner of 0.5 adds the rules below to the
+contract and the additions of 0.4; everything not named here works as there.
+
+The security test set of 1008 is not a C4 scenario: its checks, probe models and waivers are in
+[`security/`](security/) (`checks.yaml`, `probe-model/` in own sign-in mode, `probe-model-key/` in key
+mode, `security-waivers.yaml`). Each check names the probe model it runs on.
+
+### Checkpoints run once
+
+A scenario that uses any key of this section runs its checkpoints once, in order, as steps: a GET is
+read once (a read may take a rate limit token), and only `within` or `poll` reads again. A scenario
+that waits for an asynchronous result says so with `within`.
+
+### The runner's clock
+
+The runner keeps a copy of the app's clock: the system clock plus every `dev: advance-clock` it sent
+since the app last started. A `boot:`, a `restore:` and `service: { start: api }` set it back to the
+system clock, since the app keeps its offset in its process. `$totp:` codes and the relative times of
+`tokens:` are read against this copy, and every scenario signs its tokens on it: an app with any 0.5
+part checks token times (`iat`, `exp`, `nbf`) on its own clock while `DEV_CONSOLE=true`, and an app
+without one checks only `exp` and `nbf` against the system clock, which a token that is ahead still
+passes.
+
+### Request headers: `headers:`
+
+- **`headers: { <Name>: <value>, ... }`** on any request step sends these headers, after `$NAME`
+  resolution of the values. They are added to the headers the runner sets itself (`Authorization`
+  from `as:` or `bearer:`, `Content-Type`); a name the runner also sets is replaced.
+- Example: `headers: { X-Forwarded-For: "203.0.113.7" }` (a forged client address).
+
+### `boot:`
+
+- **`boot: { env: { <NAME>: <value or null> }, files: { <path>: <text> }, expect-exit: <n>, log-contains: <text or list>, log-absent: [<text>] }`**,
+  every field optional; `boot: {}` is a plain restart.
+- It stops every app role (`api`, `worker`), keeps the stores and their volumes, and starts the roles
+  again with the environment of the compose files plus `env` on top. A `null` value removes the
+  variable. `files` writes each text into the app folder (the folder that holds `auth.yaml` and
+  `rate-limits.yaml`), relative to it, mounted read-only into both roles at `/app/<path>`. Both hold for
+  this boot only: the next `boot:` starts again from the compose environment and the generated files.
+- Without `expect-exit` the step waits until `GET /health/ready` is 200 (300 s) and fails otherwise.
+  With `expect-exit: <n>` it runs the roles without a restart policy, waits until the `api` role exits
+  and checks the exit code; the next step that needs the app is then a `boot:` that starts it.
+- `log-contains` and `log-absent` read that boot's log of the `api` role (case-insensitive
+  substrings). Memory state (rate buckets, used challenges, the clock offset) is gone after a boot.
+- Example: `boot: { env: { RATE_LIMIT_STORE: postgres }, expect-exit: 78, log-contains: RATE_LIMIT_STORE }`.
+
+### `ops:` and its files
+
+- **`ops: <verb>`** or **`ops: [<verb>, <arg>, ...]`** runs `ops <verb> <args>` in the running `api`
+  container (as `docker compose exec`), with the api's own environment; only `migrate` gets the owner
+  credentials of the migrate service.
+- `expect` reads `exit` (the exit code), `output-contains` (a substring of its standard output and
+  standard error), and every other key against the JSON the verb printed (the last line that parses
+  as JSON), as for an HTTP body. `capture: { NAME: field }` takes a string field of that JSON.
+- The runner mounts a fresh host folder at `/c4-ops` in the `api` container, keeps it across `boot:`,
+  `snapshot:` and `restore:`, and sets `OPS_FILES_DIR=/c4-ops`, the one folder the `ops` verbs may read
+  and write. A verb that reads or writes a file uses a path in it.
+- Example: `ops: [forgotten-export, /c4-ops/forgotten.json]` with `expect: { exit: 0, exported: 2 }`.
+
+### Proof of work: `challenge:`, `capture-challenge:`, `x-challenge:`
+
+- **`challenge: <door>`** fetches `GET /challenge?door=<door>`, solves it (tries the numbers from 0 up
+  to `maxnumber` until the SHA-256 of `salt` and the number in decimal is `challenge`), and sends the
+  request with `X-Challenge` set to base64 of the JSON `{algorithm, challenge, number, salt, signature}`.
+  The door may be another than the one the step posts to (the other-door probe).
+- **`capture-challenge: <NAME>`** keeps that header value; **`x-challenge: $NAME`** sends a kept value
+  again unchanged. A step with `challenge:` and `capture-challenge:` but no `post` or `get` only
+  fetches, solves and keeps.
+- Example: `{ post: newsletter/register, challenge: register, capture-challenge: P1, body: { id: s-1 } }`,
+  later `{ post: newsletter/register, x-challenge: $P1, body: { id: s-2 }, expect: 403 }`.
+
+### Second factor: `$totp:NAME`
+
+- **`$totp:<NAME>`** stands anywhere a `$NAME` may, where NAME is a capture holding an
+  `otpauth://totp/...` URI. It is the current RFC 6238 code of that URI's secret, algorithm, digits
+  and period on the runner's clock (above), computed when the step is sent.
+- Example: `body: { challenge: $CH1, code: $totp:T }`.
+
+### Passkeys: `passkey:`
+
+- **`passkey: register | sign-in`**, or the map
+  `passkey: { ceremony: register | sign-in, origin: <origin>, resend: <NAME>, options-only: true, answer: <NAME> }`,
+  beside it `capture-passkey: <NAME>`.
+- The runner keeps one software authenticator per target run (ES256, attestation `none`, UV and UP
+  set, resident keys). `register` posts `/auth/passkey/register-options` and `/auth/passkey/register`
+  with the step's token. `sign-in` posts `/auth/passkey/sign-in-options` and `/auth/passkey/sign-in`
+  with no token, answering with the first credential it holds. `origin` is the origin written into
+  `clientDataJSON` (default the first of `issue.passkeys.origins`).
+- `capture-passkey` keeps the options and the signed answer; `resend: NAME` posts a kept answer again
+  unchanged; `options-only: true` only fetches the options (kept by `capture-passkey`); `answer: NAME`
+  signs and posts an answer to kept options. `expect` and `capture` read the answer of the last request.
+- **Wire shape:** the options are the options answer itself, or its `publicKey` or `options` field.
+  The options doors get the body `{}`; `/register` and `/sign-in` get the credential's WebAuthn Level 3
+  JSON (`id`, `rawId`, `type`, `response`, `clientExtensionResults`) as the whole body. A registration
+  the app refuses is not kept by the authenticator.
+- Example: `{ passkey: sign-in, capture-passkey: S1, capture: { A2: accessToken } }`, later
+  `{ passkey: { ceremony: sign-in, resend: S1 }, expect: 401 }`.
+
+### Restores: `snapshot:`, `restore:`
+
+- **`snapshot: <name>`** dumps every store of the target run (the event store, the PostgreSQL
+  database, MongoDB, the upload folder) while the app runs, under the name.
+- **`restore: { name: <name>, parts: [personal] | all }`** stops the app roles, restores the named
+  parts, starts the roles and waits for readiness. `all` is every store. `personal` is the tables of
+  0003 and 0004 that hold personal data, secrets and sign-in state (`personal_events`,
+  `personal_newest`, `personal_lookup`, `secrets`, `forgotten`, `sign_in_*`, `sessions`); the event
+  store, the read store and every other table stay as they are.
+- PostgreSQL is dumped with `pg_dump -Fc`; `personal` empties those tables and puts back their rows and
+  sequences (`pg_restore --data-only`). MongoDB goes through `mongodump` and `mongorestore`.
+  EventSourcingDB has no dump: its container stops for a moment and its volume is copied.
+- Example: `{ snapshot: before-forget-1 }`, then `{ restore: { name: before-forget-1, parts: [personal] } }`.
+
+### An OIDC issuer: `issuer: runner`, `logout-token:`
+
+- **`issuer: runner`** (scenario level): the runner serves discovery and a key set over HTTP from a
+  small container `c4issuer` of the run's compose project, reached by the app at
+  `http://c4issuer:9002` and published on a port of the runner's range. It sets `AUTH_ISSUER` to that
+  URL, `AUTH_ISSUER_INSECURE=true` and `DEV_CONSOLE=true`, and signs every token of `tokens:` and every
+  `logout-token:` with an ES256 key of that set, with `kid` and with `iss` the issuer. The runner keeps
+  the private key; the container holds the public key only. Without `issuer: runner`, tokens are
+  signed as in 0.4 (Ed25519, `AUTH_PUBLIC_KEY`).
+- **`logout-token: { sub, sid, jti, nonce, aud, events, iat, exp }`**, every field optional, posts
+  `POST /auth/backchannel-logout` with the form body `logout_token=<JWT>`, signed by that issuer.
+  Defaults: `iss` the issuer, `aud` the `logout.clientId` of `auth.yaml`, `iat` now, `exp` now plus
+  120 s, `events` `{ "http://schemas.openid.net/event/backchannel-logout": {} }`, `jti` a fresh random
+  value. A given field replaces its default; `null` leaves the claim out; `nonce` and `sid` are sent
+  only when given. Times take the relative form of `tokens:` below.
+- Example: `logout-token: { sub: null, sid: s-1, jti: j-3 }` (a `sid` without `sub`).
+
+### Token times: `tokens:` with `iat` and `exp`
+
+- In the claims of `tokens:`, `iat` and `exp` may be a number (Unix seconds), a relative time `now`,
+  `now+<n>s` or `now-<n>s` (also `m`, `h`), or `null`.
+- The runner signs a token when a step sends it, not once per scenario. It keeps a given `iat` and
+  `exp` and adds them only when absent (`iat` now, `exp` `iat` plus one hour). A relative value is read
+  on the runner's clock. `null` leaves the claim out (a token without `iat`).
+- Example: `ann-old: { sub: p-1, roles: [member], iat: now-60s }`.
+
+### Services and the scanner: `service:`, `scanner: clamd`, the file kind `eicar`
+
+- **`service: { stop: <service> }`** or **`service: { start: <service> }`** stops or starts one service of
+  the run's compose project (`docker compose stop` or `start`). `start` returns once the container
+  runs, not once it is healthy.
+- **`scanner: clamd`** (scenario level) adds the service `clamd` (the image `clamav/clamav`, pinned by
+  digest in the runner, `StreamMaxLength` the model's largest `upload-max` plus 1 MB) to the compose
+  project, on the app's network, never published, and waits for its `PONG` before the first step (up
+  to 120 s, asked inside the container), since the app starts while its scanner is down. The image
+  carries its signatures and the updater is off (`CLAMAV_NO_FRESHCLAMD=true`), so the run needs no
+  network.
+- **`{ file: <name>, kind: eicar }`** in `multipart:` is a file part of exactly the 68 bytes of the
+  EICAR test string (`size` is ignored). It passes the 0012 kind check of `document` and `any` (valid
+  UTF-8 text) and fails `image`.
+- Example: `{ name: stop-scanner, service: { stop: clamd } }`, `brochure: { file: readme.txt, kind: eicar }`.
+
+### The production setup: `compose: prod`, `port-open:`, `store-open:`, `ops-service:`
+
+- **`compose: prod`** (scenario level): the runner starts `compose.prod.yaml` alone instead of the dev
+  files, with `APP_DOMAIN=localhost`, a fresh throwaway value for every `${NAME:?}` the file names,
+  and a fresh local folder as `RESTIC_REPOSITORY`. Ports 80 and 443 of the host must be free.
+  Requests go to `https://localhost` through the proxy; the runner trusts the proxy's own CA for that
+  name. A `get:` or `post:` path that starts with `http://` or `https://` is sent as that URL. There is
+  no dev console: `dev:` steps fail in such a scenario.
+- **`port-open:`** `<port>`, `{ port, proto: tcp | udp }` or a store name `api`, `postgres`, `mongo`,
+  `eventstore` (the container port that service listens on). `expect: true | false` is whether the
+  host answers on that port at `127.0.0.1` and at the host's outward address (a TCP connect; for UDP a
+  QUIC long-header packet of a reserved version, 1200 bytes, which a QUIC server answers with a version
+  negotiation). When only one of the two answers, the value is `mixed`, and both `true` and `false` miss.
+- **`store-open: mongo | postgres | eventstore`** connects from a throwaway container on the compose
+  network to that store without credentials (MongoDB: a `ping`, then `listDatabases`; PostgreSQL: the
+  user `postgres` without a password; EventSourcingDB: a read without the API token). `expect: false`
+  means every try was refused.
+- **`ops-service: <name>`** runs `docker compose --profile ops run --rm <name>` once. `expect` reads
+  `exit` and the JSON of its last output line, as for `ops:`.
+- Example: `{ port-open: 443, expect: true }`, `{ ops-service: restore-test, expect: { exit: 0, ok: true } }`.
+
+### Repeats and waits: `repeat:`, `within:`
+
+- **`repeat: <n>`** sends the step's request n times in sequence; `expect` must hold for each answer.
+- **`within: <duration>`** (`30s`, `2m`) on a GET re-reads every second until `expect` and `absent`
+  hold, and fails after the duration.
+
+### Expectations
+
+The keys of 0.4 stay; `field` and `rule` also read an issue with only a rule when no `field` is given.
+New keys:
+
+| key                       | meaning                                                                                                                                                                                |
+|---------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `headers`                 | each named header is present with exactly this value (names case-insensitive, values byte for byte after `$NAME` resolution; a header sent several times is its values joined by `, `) |
+| `no-headers`              | each named header is absent                                                                                                                                                            |
+| `body`                    | a map that is a subset of the JSON body (nested maps compared as subsets, lists and scalars exactly)                                                                                   |
+| `items`                   | each listed entry is a subset of the answer's `items` entry at the same position, and the answer has exactly as many entries                                                           |
+| `claims`                  | `{ <field>: { <claim>: <value> } }`: decodes the JWT payload of that string field of the answer, without checking it, and compares each claim exactly                                  |
+| `same-as`                 | the body is byte-equal to the body of the named earlier step of this run                                                                                                               |
+| `empty-body`              | `true`: the body has zero bytes                                                                                                                                                        |
+| `exit`, `output-contains` | for `ops:` and `ops-service:`, see above                                                                                                                                               |
+
+Example: `expect: { status: 200, headers: { X-Frame-Options: DENY }, no-headers: [Content-Disposition] }`.
+
+### Captures and values
+
+- The map form of `capture:` takes a dotted path: `capture: { CH1: details.challenge, RC1: recoveryCodes.0 }`
+  (a number is a list index). It also reads error answers (`details.challenge` of a 401).
+- A GET step with `poll`, `row_has` and `capture` takes `capture_field` from the row that matches
+  `row_has`, not from the first row.
+- `$NAME` resolves in paths, bodies and header values (`files/$LOGO`, `'attachment; filename="$PDF.pdf"'`).
+- `{ repeat, times }` is allowed anywhere in a `body:` or a `multipart:` text part of every scenario,
+  to build a body above a size limit.
+
+### `dev:` additions
+
+- `dev: advance-clock` also takes `seconds` (an integer from 1 to 86 400) beside `minutes` and `days`,
+  as the 1003 dev route does: a bucket refills one token per 30 s and a TOTP step is 30 s.
+- `dev: logs` takes `log-contains: <text or list>`: each must occur in the logs of the run
+  (case-insensitive). `absent:` works as before.
+
+### Order of reactions
+
+A policy handles the events of different keys side by side (1002 section 9), so a scenario counts the
+events of such a policy (`acknowledged: 3`) instead of listing them in order.
 
 ## The outbound mock (0010)
 

@@ -1,7 +1,8 @@
 # Generator Proposal 1002: The Runtime Contract
 
 - **Status:** Draft, written 2026-11-29, rules 10 to 17 added 2026-11-30 (not part of upstream
-  ESDM). All seventeen rules are implemented in all seven generators, see *Implementation status*
+  ESDM). All seventeen rules are implemented in all seven generators; the rate limits and framing
+  amendment (2026-12-15) is implemented in esdm-2-nimbus 0.5.0, see *Implementation status*
 - **Target:** a *runtime contract* every generated app keeps: how writes, subscriptions and the
   health surface behave under races, failures and restarts. **No schema change, no new kind**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -410,15 +411,15 @@ instance are applied once, in order, after its repair.
 Every app **must** ship one command-line tool, `ops`, in the image of its worker, with the same
 commands, arguments, JSON output and exit codes in every generator (1001 M16 fixes them):
 
-| Command | Does |
-|---|---|
-| `ops status` | prints every subscription and halted instance; exits 0 when nothing is halted or degraded, 1 otherwise |
-| `ops status --alive` | exits 0 while the worker process runs its feeds, even with halts |
-| `ops retry <subscription>` | clears the halt; the event is tried again |
-| `ops skip <subscription> <eventId>` | passes over the halted event on purpose, and over no other, logs at critical level |
-| `ops retry-instance <pm> <instance>` | clears the instance's halt; its failed command is sent again, then its inbox is applied |
+| Command                                         | Does                                                                                                              |
+|-------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `ops status`                                    | prints every subscription and halted instance; exits 0 when nothing is halted or degraded, 1 otherwise            |
+| `ops status --alive`                            | exits 0 while the worker process runs its feeds, even with halts                                                  |
+| `ops retry <subscription>`                      | clears the halt; the event is tried again                                                                         |
+| `ops skip <subscription> <eventId>`             | passes over the halted event on purpose, and over no other, logs at critical level                                |
+| `ops retry-instance <pm> <instance>`            | clears the instance's halt; its failed command is sent again, then its inbox is applied                           |
 | `ops skip-instance <pm> <instance> <commandId>` | drops the failed command (or, for an instance halted on an event, passes over that event), then applies the inbox |
-| `ops verify` | PostgreSQL only: checks the hash chain of the event table |
+| `ops verify`                                    | PostgreSQL only: checks the hash chain of the event table                                                         |
 
 - `ops` works on the stores only. The running worker picks up a cleared halt by itself, without a restart: within
   10 s, or when the calls that the feed had running at the halt have ended, whichever is later.
@@ -511,6 +512,384 @@ passed on them hid three of the bugs above.
 the wave reports run; 1001's structure check does not see tests, so this is a review item of each
 generator's report.
 
+## Amendment (2026-12-15): rate limits and framing
+
+Two runtime rules every generated app keeps, and two guards around them. No schema change. The
+example is [`examples/1002-rate-limits/`](../examples/1002-rate-limits/).
+
+A generated app serves every door as fast as callers ask. One script in a loop, or one tenant's
+bulk job, can take the app from everyone else. And an app that may be framed by any site is the
+setup of clickjacking. This amendment adds:
+
+1. **Rate limits.** A door may declare a rate, in the model or in the settings: a token bucket per
+   caller, per tenant or per client address. An empty bucket answers `429` with `Retry-After`. The
+   sign-in slow-down of 0004 section 10 stays as it is: it counts failures, not requests.
+2. **Framing.** Every answer forbids framing. Only when the settings name host origins may those
+   hosts frame the app.
+3. **The client address** behind a trusted proxy, IPv6 by /64, and **a cap on password hashing**,
+   **API answer headers, client aborts and timeouts** (sections 1, 7 and 8; these hold since
+   blueprint 0.4).
+4. **A proof of work** (ALTCHA) on chosen open doors.
+
+```yaml
+kind: domain
+name: directory
+metadata:
+  annotations:
+    esdm-extensions.io/rate-limit: 120/1m
+---
+kind: command
+name: send-inquiry
+metadata:
+  annotations:
+    esdm-extensions.io/actors: anonymous
+    esdm-extensions.io/rate-limit: 5/1h
+    esdm-extensions.io/rate-burst: "2"
+    esdm-extensions.io/rate-key: address
+```
+
+Every door takes 120 requests a minute per caller; `send-inquiry` takes 2 at once and then 5 an
+hour per client address. The third inquiry in a row answers:
+
+```
+HTTP/1.1 429 Too Many Requests
+Retry-After: 720
+RateLimit-Policy: "send-inquiry";q=5;w=3600
+RateLimit: "send-inquiry";r=0;t=720
+
+{"error":"TOO_MANY_REQUESTS","message":"send-inquiry: too many requests, retry in 720 s","details":{"errorCode":"RATE_LIMITED","door":"send-inquiry","retryAfter":720}}
+```
+
+With `FRAME_ANCESTORS=https://host.example.com`, the app runs inside that host's page and no other
+site can frame it.
+
+### 1. Declaring a rate limit
+
+On a `command` or `query`, or on the `domain` document as the default of every door that has none:
+
+| Annotation                      | Value                                                                                            |
+|---------------------------------|--------------------------------------------------------------------------------------------------|
+| `esdm-extensions.io/rate-limit` | `<count>/<window>`: a whole count of at least 1 and a window `1s`, `1m`, `1h` or `1d` (`120/1m`) |
+| `esdm-extensions.io/rate-burst` | the bucket size, a whole number of at least 1; default the count                                 |
+| `esdm-extensions.io/rate-key`   | a comma list of `caller`, `tenant`, `address`; default `caller`                                  |
+
+**Door names.** A model door is named after its command or query. The doors the app makes itself
+take the domain default under these names: `auth/<verb>` for each `/auth/*` route (`auth/sign-in`,
+`auth/sign-in/factor`, `auth/backchannel-logout`, ...), `files`, `audit`, `audit-callers`,
+`access/<command>` for the doors of roles and acting sessions, `custom-fields/<command>`,
+`inbound/<route>` for an inbound route of 0010, and `challenge` (section 9). A model without any
+rate annotation and without a settings file limits nothing.
+
+**The bucket.** A token bucket per door and key holds at most `rate-burst` tokens and starts full.
+It refills `count` tokens per `window`, evenly and continuously: the token count is fractional and
+is refilled at each look from the time since the last one. A request takes one token. With fewer
+than one token left the request is refused and takes none.
+
+**The key.** A bucket's key is `<door>|<kind>|<value>`:
+
+| Key       | Value                                                        |
+|-----------|--------------------------------------------------------------|
+| `caller`  | `caller.subject`; for an anonymous caller the client address |
+| `tenant`  | `caller.tenant`; without a tenant the `caller` key           |
+| `address` | the client address (below)                                   |
+
+With several keys each has its own bucket. A request needs a token from every one of them and
+takes one from each only when all have one (`caller, tenant`: one person cannot use up the tenant's
+share alone, and a tenant cannot exceed its share with many people).
+
+**The client address** is the address of the connection. `X-Forwarded-For` is read only when the
+connection comes from an address in `TRUSTED_PROXIES` (a comma list of CIDR ranges), and then the
+rightmost address that is not trusted is taken; when every entry is trusted, the leftmost one.
+Without `TRUSTED_PROXIES` (the default) the header is ignored, so a caller cannot pick their own
+key. An IPv6 address counts as its /64 prefix, and an IPv4-mapped IPv6 address as the IPv4
+address. Only `X-Forwarded-For` is read, never `Forwarded` or `X-Real-IP`. A bad entry exits 78 at
+boot. The sign-in slow-down and the mail limits of 0004 section 10 use the same address (blueprint
+R15-71).
+
+### 2. The settings
+
+The file `RATE_LIMITS_FILE` (default `rate-limits.yaml` in the app folder) sets or changes limits
+for a deployment. The generator copies it from `rate-limits.yaml` or `wiring/rate-limits.yaml`
+beside the model folder, as it copies `auth.yaml`.
+
+```yaml
+rate-limits:
+  default: 300/1m
+  doors:
+    send-inquiry: { limit: 10/1h, burst: 3 }
+    report-usage: { limit: off }
+  tenants:
+    t-42: { factor: 5 }
+  challenge:
+    doors: [register]
+```
+
+- `default` replaces the domain's limit and its burst (the burst is then its count); the domain's
+  `rate-key` stays.
+- An entry of `doors` wins over the door's annotations field by field: `limit`, `burst` and `key`
+  each win where given. A missing burst is the count of the limit that applies; a missing key is
+  the door's own, then the domain's, then `caller`. `limit: off` switches the door's limit off in
+  this deployment.
+- `factor` (a whole number of at least 1) multiplies the count and the burst of every bucket keyed
+  by that tenant, and of the `caller` buckets of callers of that tenant (a larger plan).
+- `challenge.doors` lists doors that take a proof of work (section 9).
+- With own sign-in the settings accept every `auth/*` door name, whether or not the part that
+  serves it is in the app.
+- An inbound route has no caller, so its only key is `address`; another key for it exits 78.
+- A door name the app does not have, an unknown key or a bad value exits 78 at boot (1002 section
+  11), naming the path of the bad entry.
+
+### 3. Where the check runs
+
+The refusal order of a door (blueprint R15-1) becomes: body size and JSON, flag gate (`501`, 0002),
+token (`401`, the not-before check of the 0011 early token end amendment included), **rate limit**
+(`429`), second factor (`401`, 0004 second factor amendment) or proof of work (`428`, `403`,
+section 9), actor list and custom roles (`403`), acting-as mode (`403`), confirmed account (`403`),
+field checks (`400`), on an upload door the scan of the 0012 amendment (`422`, `503`), access rule
+(`403`), then guards, invariants and boundaries (`409`). A door has a factor mark or a challenge,
+never both.
+
+The rate check needs the caller for its key, and it runs before any work the caller could make the
+app do. A refusal writes nothing, in no store. A request refused before the rate check takes no
+token; one refused after it keeps its token taken.
+
+- Never limited: `/health`, `/health/*`, `/openapi.json`, `/.well-known/*`, `/_dev/*`, and every
+  command sent by a policy, a process manager or a timer: the model sent it.
+- An inbound route (0010) may carry a limit in the settings; its key is `address`. The provider
+  sees `429` and tries again later, by its own rule.
+
+### 4. The answer
+
+| Case            | error             | details.errorCode, other details                                      | HTTP |
+|-----------------|-------------------|-----------------------------------------------------------------------|------|
+| an empty bucket | TOO_MANY_REQUESTS | RATE_LIMITED, `details.door`, `details.retryAfter` (s); `Retry-After` | 429  |
+
+- `Retry-After` and `details.retryAfter` hold the whole seconds until one token is back, rounded
+  up, at least 1. The message is `<door>: too many requests, retry in <n> s`.
+- Every answer of a limited door, refused or not, carries
+  `RateLimit-Policy: "<door>";q=<count>;w=<window in s>` and
+  `RateLimit: "<door>";r=<whole tokens left after this request>;t=<s until the next token>`, in
+  the form of the IETF draft "RateLimit header fields for HTTP". `t` is 0 when the bucket is full,
+  and at least 1 while it is not, so on a refusal `t` equals `Retry-After`. With several keys the
+  headers name the bucket with the fewest tokens.
+- A refusal logs one line at info level with the door and the key kinds, never a key value.
+- The sign-in slow-down (0004 section 10) keeps its own code, `TOO_MANY_ATTEMPTS`: it counts
+  failures per sign-in name, a rate limit on `auth/sign-in` counts requests. Both may apply; the
+  slow-down runs inside the door, after the rate check.
+- The client contract (1004) lists `429` with `Retry-After`, `RateLimit` and `RateLimit-Policy` on
+  every limited operation, puts the two `RateLimit` headers on its success answer, and carries
+  `x-rate-limit {door, count, windowS, burst, key}` as the model and the generator's settings
+  file give it (a deployment's own settings file may differ).
+
+### 5. Where buckets live
+
+- The buckets of one API process live in its main isolate (or main thread); every HTTP isolate of
+  the process asks it, so the process counts as one. This costs one message round trip per limited
+  request.
+- Processes do not share buckets: with several API processes behind one balancer the real limit is
+  the count times the number of processes. `RATE_LIMIT_STORE` takes `memory` only; any other value
+  exits 78.
+- Buckets are memory only, never in a store and never events. A restart gives every caller a full
+  bucket. A bucket that has been full for one window is dropped.
+- The catalog of 1003 (`GET /_dev/catalog`) adds `limits`: one entry per door, sorted by door,
+  `{door, limit: {count, window, burst, key, store: "per process"} | null, challenge: {replay:
+  "per process"} | null}`, with the settings file applied.
+
+### 6. Framing
+
+**Default.** Without `FRAME_ANCESTORS`, every answer of the app (JSON, files, errors, `/health`)
+carries `X-Frame-Options: DENY` and a `Content-Security-Policy` whose `frame-ancestors` directive
+is `'none'` (the API policy of section 8). The app sets `DENY`, never the `SAMEORIGIN` of a
+framework default.
+
+**Allowed hosts.** `FRAME_ANCESTORS` is a space list of origins: `https://host` (an optional port),
+a host with one leading wildcard label (`https://*.host.example`), or `'self'`. When it is set,
+every answer except `/_dev/*` carries `frame-ancestors <the list>` in its policy (the API policy
+becomes `default-src 'none'; frame-ancestors <list>`) and no `X-Frame-Options`, which cannot name a
+list.
+
+- An entry that is not `https` (except `http://localhost` with an optional port while
+  `DEV_CONSOLE=true`), a bare `*`, a path, a query, or `'none'` beside other entries exits 78
+  before any store opens. `'none'` alone, or an empty value, counts as unset.
+- `/_dev/*` always answers `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
+- The setting is deployment, never model: which host runs the app is not a domain fact. It is
+  named in the generated `.env.example` and compose file.
+- A policy that a proxy in front adds is the deployment's; two policies both apply, so a proxy's
+  `frame-ancestors 'none'` still denies the host.
+- The app keeps no cookies of its own (0004 reads the token from the `Authorization` header only),
+  so the cookie rules of browsers inside a frame do not affect sign-in.
+- These rules hold in every app that uses a runtime part of this release: rate limits, the key
+  ring (every app with personal data), the audit log, a second factor or own sign-in, passkeys,
+  early token end, or uploads. An app with none of them answers as before.
+
+### 7. Password hashing is capped
+
+Argon2id (0004 section 10, 19 MiB per run) is the most expensive thing an anonymous caller can make
+the app do: a register, a sign-in, a password reset.
+
+- At most ARGON2_MAX_INFLIGHT runs at once per process (blueprint R15-73). A request above the cap
+  waits for a slot up to ARGON2_QUEUE_MS, then answers `503 SERVICE_UNAVAILABLE` with
+  `details.errorCode` `BUSY` and `Retry-After`.
+- The cap counts every Argon2id run, the dummy hash of an unknown name included, so the answer
+  time does not tell a known name.
+- The cap protects memory; it does not stop a flood. The rate limits of section 1 (`address` on
+  the register command and on `auth/*`) and the proof of work of section 9 do that.
+
+### 8. API answer headers, aborted clients and timeouts
+
+**A strict policy.** Every API answer carries `Content-Security-Policy: default-src 'none';
+frame-ancestors 'none'` (blueprint R15-78), with the `FRAME_ANCESTORS` list in place of `'none'`
+when it is set (section 6). The app answers JSON and never a page, so no source is needed. A file
+answer (`/files/<id>`) carries its own policy (0012 safe downloads amendment).
+
+**A client abort is not an error.** When a client closes the connection while its body is read or
+its answer is written, the app logs one line at info level (route, the bytes read) and writes
+nothing. No 500 line, no `CRITICAL`.
+
+**Timeouts.** The server ends a connection whose body stalls longer than the limits of blueprint
+R15-78, where the runtime offers the setting. The proxy of 1009 is the main guard against slow
+clients.
+
+### 9. Open doors may ask for a proof of work
+
+A rate limit by address does not stop a bot network, and a public form cannot ask for a token. A
+proof of work makes each request cost the caller CPU time, without a puzzle and without a call to a
+third party. The check is ALTCHA: it runs inside the app, no data leaves it, no cookie is set. It
+slows a bot farm; it does not stop one.
+
+1. **Which doors.** A door takes a challenge when it carries `esdm-extensions.io/challenge: "true"`
+   or is named in `rate-limits.challenge.doors`. Only doors without a token may: a model command or
+   query without `actors` (open, or `actors: [anonymous]`), the register command, `auth/sign-in`,
+   `auth/sign-in/factor`, `auth/reset-request`, `auth/passkey/sign-in`. The mark on a gated door is
+   E5; such a name in the settings exits 78.
+2. **The challenge.** `GET /challenge?door=<name>` answers `200` with `Cache-Control: no-store` and
+   `{algorithm: "SHA-256", challenge, maxnumber, salt, signature}`: `salt` is 12 random bytes as
+   hex followed by `?door=<name>&expires=<unix seconds>` (now plus CHALLENGE_MS); `maxnumber` is
+   CHALLENGE_COST; a secret number in `[0, maxnumber]` is drawn; `challenge` is the hex SHA-256 of
+   `salt` followed by the number as decimal text; `signature` is the hex HMAC-SHA256 of `challenge`
+   under `CHALLENGE_HMAC_SECRET`. A door that takes no challenge is `400 INVALID_PARAMETER`. The
+   route has its own limit CHALLENGE_RATE by `address`, which `rate-limits.doors.challenge` may
+   change.
+3. **The solution** travels in the header `X-Challenge`: base64 of the JSON `{algorithm, challenge,
+   number, salt, signature}`. Never in the body, so the command's schema stays untouched and a
+   multipart door works the same.
+4. **The check.** It passes when the signature is the HMAC of `challenge` (compared in constant
+   time), `challenge` is the SHA-256 of `salt` and `number`, `number` is at most CHALLENGE_COST,
+   the salt's `door` is this door, its `expires` is after now, and its id (the SHA-256 of
+   `challenge`) was not used before.
+5. **Answers.**
+
+   | Case                                                    | error                 | details.errorCode, other details  | HTTP |
+   |---------------------------------------------------------|-----------------------|-----------------------------------|------|
+   | no `X-Challenge`, or not decodable                      | PRECONDITION_REQUIRED | CHALLENGE_REQUIRED, `details.door` | 428  |
+   | bad signature, other door, expired, wrong or used       | FORBIDDEN             | CHALLENGE_FAILED, `details.door`   | 403  |
+   | the used-challenge map of the process is full           | SERVICE_UNAVAILABLE   | BUSY; `Retry-After: 1`            | 503  |
+
+6. **Replay.** A used id is kept until its `expires`, in a map of the API process's main isolate
+   (as the buckets, section 5), at most USED_CHALLENGES_MAX ids. The map never evicts an unexpired
+   id: when it is full the request answers `503 BUSY` and the solution is not used up. The catalog
+   says `"replay": "per process"`.
+7. **The settings.** A door that takes a challenge needs `CHALLENGE_HMAC_SECRET`: at least 32
+   bytes, hex when it is an even run of at least 64 hex digits, else base64 (standard or URL-safe).
+   Without it boot exits 78. `CHALLENGE_COST` may be set from 1 to 1 000 000, below
+   CHALLENGE_COST_MIN only with `DEV_CONSOLE=true`; it is checked at boot in every app with a limit
+   or a challenge.
+8. **Tests.** No bypass header and no test token. Tests set a low `CHALLENGE_COST` in dev mode and
+   the conformance kit solves the challenge, so tests pass the real check.
+
+### 10. Conformance
+
+Four C4 scenarios on both targets, with the test clock of 1003:
+
+- [`rate-limits.yaml`](../conformance/scenarios/rate-limits.yaml): with `2/1m` two requests pass and
+  the third answers `429 RATE_LIMITED` with `Retry-After` and both `RateLimit` headers; after the
+  test clock moves 30 s one passes; two callers of one tenant share the tenant bucket; a forged
+  `X-Forwarded-For` without `TRUSTED_PROXIES` does not change the key; the settings raise a door
+  and a tenant's factor; a policy's commands and `/health` are never limited; an unknown door in
+  the settings exits 78.
+- [`framing.yaml`](../conformance/scenarios/framing.yaml): the deny headers on an answer, an error
+  and `/health`; with `FRAME_ANCESTORS` the list and no `X-Frame-Options`; `/_dev` still denies; a
+  bad entry exits 78.
+- [`challenge.yaml`](../conformance/scenarios/challenge.yaml): `428` without the header; a solved
+  challenge passes; the same solution again `403`; a challenge for another door `403`; an expired
+  one `403`.
+- The client address, the hashing cap, the API policy and the timeouts of sections 1, 7 and 8 are
+  covered by the C4 scenario [`sign-in.yaml`](../conformance/scenarios/sign-in.yaml) and by the
+  security test set of [1008](1008-security-test-set.md).
+
+### Validation of rate limits and challenges
+
+Errors:
+
+| Code | Rule                                                                                                                 |
+|------|----------------------------------------------------------------------------------------------------------------------|
+| E1   | `rate-limit` is not `<count>/<window>` with a whole count of at least 1 and a window of `1s`, `1m`, `1h`, `1d`.      |
+| E2   | `rate-burst` is not a whole number of at least 1, or is set without `rate-limit` on the same document or the domain. |
+| E3   | `rate-key` names something other than `caller`, `tenant`, `address`, or is empty.                                    |
+| E4   | A rate annotation on a document that is no door and not the domain.                                                  |
+| E5   | `challenge` on a door that needs a token, or a value other than `"true"` or `"false"`.                               |
+
+Warnings:
+
+| Code | Rule                                                                                           |
+|------|------------------------------------------------------------------------------------------------|
+| W1   | A public command without a rate limit while the model limits other doors.                      |
+| W2   | `rate-key: tenant` on a door that anonymous callers can use: they share one bucket by address. |
+
+The generator refuses a model with an error and prints the codes with the prefix `1002-`.
+
+### Constants of rate limits and framing
+
+| Name                                  | Value                                                                       |
+|---------------------------------------|-----------------------------------------------------------------------------|
+| RATE_WINDOWS                          | `1s` = 1, `1m` = 60, `1h` = 3 600, `1d` = 86 400 seconds                    |
+| RATE_LIMITS_FILE                      | `rate-limits.yaml`                                                          |
+| RATE_LIMIT_STORE                      | `memory` only, per API process                                              |
+| API_CSP                               | `default-src 'none'; frame-ancestors 'none'`, or the `FRAME_ANCESTORS` list |
+| X_FRAME_OPTIONS                       | `DENY` without `FRAME_ANCESTORS`, absent with it                            |
+| ARGON2_MAX_INFLIGHT / ARGON2_QUEUE_MS | 4 / 2 000                                                                   |
+| CHALLENGE_COST / CHALLENGE_COST_MIN   | 50 000 / 1 000 (below only in dev mode)                                     |
+| CHALLENGE_MS                          | 300 000 (5 min)                                                             |
+| CHALLENGE_RATE                        | `30/1m`, burst 30, key `address`                                            |
+| USED_CHALLENGES_MAX                   | 100 000 ids per API process                                                 |
+
+### How rate limits and framing compose
+
+- **0004.** The key reads the caller; the sign-in slow-down stays its own rule. A public command
+  may say `actors: [anonymous]` to be open on purpose.
+- **0003, 0004, 0011, 0012 amendments.** Their doors (audit, factor, passkeys, back-channel
+  logout, files) are doors like any other and take the domain default.
+- **1003.** The catalog lists each door's limit, key and store mode.
+- **1004.** Every limited operation and every challenge door lists its new answers.
+- **1009.** The production proxy sets `TRUSTED_PROXIES` to its own address and holds the main
+  timeouts.
+
+### Backwards compatibility of rate limits and framing
+
+A model without rate annotations and without a settings file is not limited. The framing headers
+are new: a deployment that framed the app before sets `FRAME_ANCESTORS` first. This is the one
+change that can break a running setup.
+
+### Out of scope for rate limits and framing
+
+- **A shared bucket store** and a shared replay store across API processes. Each process counts on
+  its own.
+- **Other challenge providers.** The built-in ALTCHA check is the only one.
+- **Limits on bandwidth or on concurrent requests**, reputation lists and a WAF: the proxy's job,
+  optional profiles of 1009.
+- **HSTS.** The proxy of 1009 sets it with TLS.
+
+### Prior art for rate limits and framing
+
+- **The token bucket**, as in traffic shaping and most API gateways.
+- **IETF draft "RateLimit header fields for HTTP"**, **RFC 6585** (`429`, `428`), **RFC 9110**
+  (`Retry-After`).
+- **CSP Level 3 `frame-ancestors`**, **RFC 7034** (`X-Frame-Options`), the OWASP clickjacking and
+  REST security cheat sheets.
+- **`X-Forwarded-For` handling** of reverse proxies: the rightmost untrusted address.
+- **ALTCHA** (MIT): a proof of work checked by the server with HMAC-signed challenges; **Hashcash**
+  as the idea behind it.
+
 ## How it is checked
 
 - **C4 (level 1)** holds what a serial replay can see deterministically: the
@@ -563,6 +942,16 @@ All seventeen rules are implemented in all seven generators, on both event store
 [blueprint](../blueprint/BLUEPRINT.md)). Every generator has a test for each, and black-box checks run against the
 generated apps with races, failures and restarts.
 
+The [rate limits and framing amendment](#amendment-2026-12-15-rate-limits-and-framing) is
+implemented in esdm-2-nimbus 0.5.0 (blueprint 0.5), on both event stores, with all codes; the other
+generators stay at blueprint 0.3 for now (see the repository [README](../README.md)). Sections 1
+(the client address), 7 and 8 hold since blueprint 0.4 (R15-71, R15-73, R15-78). The example
+[`examples/1002-rate-limits/`](../examples/1002-rate-limits/) and the C4 scenarios
+[`rate-limits.yaml`](../conformance/scenarios/rate-limits.yaml),
+[`framing.yaml`](../conformance/scenarios/framing.yaml) and
+[`challenge.yaml`](../conformance/scenarios/challenge.yaml) cover its section 10. The rules are
+R16-1, R16-2 and R16-5 to R16-19 of the blueprint.
+
 ## Prior art
 
 - **Optimistic concurrency with re-decision** is the decider pattern's command loop (Jérémie
@@ -583,3 +972,8 @@ generated apps with races, failures and restarts.
   gets.
 - [0010](0010-external-systems.md): outbound handlers.
 - [1001](1001-runtime-module-map.md): where each rule lives in a generated app, the `ops` CLI.
+- Rate limits and framing: [RFC 6585](https://www.rfc-editor.org/rfc/rfc6585), the
+  [IETF draft RateLimit header fields](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/),
+  [CSP Level 3](https://www.w3.org/TR/CSP3/), [ALTCHA](https://altcha.org/);
+  [0004](0004-actors-and-access.md), [1004](1004-client-contract.md),
+  [1008](1008-security-test-set.md), [1009](1009-production-setup.md).

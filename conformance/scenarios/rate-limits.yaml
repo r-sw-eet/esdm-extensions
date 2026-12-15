@@ -1,0 +1,126 @@
+# C4 scenario: rate limits - the 1002 amendment on rate limits and framing, sections 1 to 5 (blueprint
+# 0.5, R16-1 to R16-12). The runner signs test tokens as in actors.yaml. The settings file
+# wiring/rate-limits.yaml raises list-companies to 3/1m, switches list-company off and gives tenant
+# c-b the factor 2. Every request of the runner comes from one client address. A bucket refills
+# evenly, so 2/1m gives one token back every 30 s; the requests of one block run within a second,
+# so every `t` and `Retry-After` below is the full 30. Step keys of 0.5: ../README.md.
+app: directory
+model: esdm-extensions/examples/1002-rate-limits/model
+wiring: esdm-extensions/examples/1002-rate-limits/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  support:  { sub: u-sup, roles: [support-agent] }
+  admin-a:  { sub: u-ann, tenant: c-a, roles: [company-admin] }
+  admin-a2: { sub: u-al, tenant: c-a, roles: [company-admin] }
+  admin-b:  { sub: u-bob, tenant: c-b, roles: [company-admin] }
+
+steps:
+  # R16-9.settings-file: `limit: off` switches the 1/1m of list-company off.
+  - { name: list-a, post: companies/list-company, body: { id: c-a, name: "Alpha" }, as: support, expect: 200 }
+  - { name: list-b, post: companies/list-company, body: { id: c-b, name: "Beta" }, as: support, expect: 200 }
+  - { name: list-c, post: companies/list-company, body: { id: c-c, name: "Gamma" }, as: support, expect: 200 }
+
+checkpoints:
+  # R16-9.settings-file, R16-5.rate-annotations: the settings raise list-companies from 1/1m to 3/1m.
+  - name: companies-1
+    get: companies/list-companies
+    expect: { status: 200, headers: { RateLimit-Policy: '"list-companies";q=3;w=60', RateLimit: '"list-companies";r=2;t=20' } }
+  - { name: companies-2, get: companies/list-companies, expect: 200 }
+  - { name: companies-3, get: companies/list-companies, expect: 200 }
+  - { name: companies-4, get: companies/list-companies, expect: { status: 429, code: RATE_LIMITED } }
+
+  # R16-1.order-of-refusals: a body above MAX_BODY_BYTES is refused before the rate check and takes
+  # no token, so the two requests after it still pass.
+  - { name: too-large-1, post: inquiries/send-inquiry, body: { id: i-9, companyId: c-a, message: { repeat: "x", times: 1048577 } }, expect: 413 }
+  - { name: too-large-2, post: inquiries/send-inquiry, body: { id: i-9, companyId: c-a, message: { repeat: "x", times: 1048577 } }, expect: 413 }
+  - { name: too-large-3, post: inquiries/send-inquiry, body: { id: i-9, companyId: c-a, message: { repeat: "x", times: 1048577 } }, expect: 413 }
+
+  # R16-11.rate-limited: 2/1m by address; two pass, the third is 429 with its headers and body.
+  - name: ask-1
+    post: inquiries/send-inquiry
+    body: { id: i-1, companyId: c-a, message: "Hello 1" }
+    expect: { status: 200, headers: { RateLimit-Policy: '"send-inquiry";q=2;w=60', RateLimit: '"send-inquiry";r=1;t=30' } }
+  - name: ask-2
+    post: inquiries/send-inquiry
+    body: { id: i-2, companyId: c-a, message: "Hello 2" }
+    expect: { status: 200, headers: { RateLimit: '"send-inquiry";r=0;t=30' } }
+  - name: ask-3
+    post: inquiries/send-inquiry
+    body: { id: i-3, companyId: c-a, message: "Hello 3" }
+    expect:
+      status: 429
+      code: RATE_LIMITED
+      headers: { Retry-After: "30", RateLimit-Policy: '"send-inquiry";q=2;w=60', RateLimit: '"send-inquiry";r=0;t=30' }
+      body: { error: TOO_MANY_REQUESTS, message: "send-inquiry: too many requests, retry in 30 s", details: { door: send-inquiry, retryAfter: 30 } }
+  # R16-7.anonymous-by-address: without TRUSTED_PROXIES a forged X-Forwarded-For changes nothing.
+  - name: ask-3-forged
+    post: inquiries/send-inquiry
+    headers: { X-Forwarded-For: "203.0.113.7" }
+    body: { id: i-3, companyId: c-a, message: "Hello 3" }
+    expect: { status: 429, code: RATE_LIMITED }
+  # R16-11.rate-limited: 30 s on the test clock bring one token back.
+  - { name: half-window, dev: advance-clock, seconds: 30 }
+  - { name: ask-3-again, post: inquiries/send-inquiry, body: { id: i-3, companyId: c-a, message: "Hello 3" }, expect: 200 }
+  - { name: ask-4, post: inquiries/send-inquiry, body: { id: i-4, companyId: c-a, message: "Hello 4" }, expect: { status: 429, code: RATE_LIMITED } }
+
+  # R16-10.never-limited: the policy sends acknowledge-inquiry (1/1m at the door) for all three
+  # inquiries; a reaction is never limited.
+  - name: third-acknowledged
+    get: inquiries/list-my-inquiries
+    as: admin-a
+    poll: true
+    min_rows: 3
+    row_has: { id: i-3, status: acknowledged }
+  # The policy handles inquiries side by side (one key per inquiry), so the order of the three is free.
+  - name: three-acknowledged
+    get: _dev/events
+    contains: acknowledged
+    expect: { acknowledged: 3 }
+  # R16-10.never-limited: /health and /openapi.json take no token, however often they are read.
+  - { name: health-many, get: health, repeat: 130, expect: 200 }
+  - { name: openapi-many, get: openapi.json, repeat: 130, expect: 200 }
+
+  # R16-7.several-keys: `caller, tenant` 2/1m. Two callers of tenant c-a share the tenant bucket.
+  - { name: ann-1, post: companies/change-company-profile, body: { id: c-a, name: "Alpha 1" }, as: admin-a, expect: 200 }
+  - { name: ann-2, post: companies/change-company-profile, body: { id: c-a, name: "Alpha 2" }, as: admin-a, expect: 200 }
+  - { name: al-tenant-empty, post: companies/change-company-profile, body: { id: c-a, name: "Alpha 3" }, as: admin-a2, expect: { status: 429, code: RATE_LIMITED } }
+  # R16-9.settings-file: the factor 2 of tenant c-b doubles count and burst of its tenant bucket and
+  # of the caller buckets of its callers: four pass, the fifth is 429.
+  - name: bob-1
+    post: companies/change-company-profile
+    body: { id: c-b, name: "Beta 1" }
+    as: admin-b
+    expect: { status: 200, headers: { RateLimit-Policy: '"change-company-profile";q=4;w=60', RateLimit: '"change-company-profile";r=3;t=15' } }
+  - { name: bob-2, post: companies/change-company-profile, body: { id: c-b, name: "Beta 2" }, as: admin-b, expect: 200 }
+  - { name: bob-3, post: companies/change-company-profile, body: { id: c-b, name: "Beta 3" }, as: admin-b, expect: 200 }
+  - { name: bob-4, post: companies/change-company-profile, body: { id: c-b, name: "Beta 4" }, as: admin-b, expect: 200 }
+  - { name: bob-5, post: companies/change-company-profile, body: { id: c-b, name: "Beta 5" }, as: admin-b, expect: { status: 429, code: RATE_LIMITED } }
+
+  # R16-12.no-key-in-log: the refusals above were logged with door and key kinds, never a key value
+  # (a bucket key is `<door>|<kind>|<value>`).
+  - name: no-key-in-log
+    dev: logs
+    log-contains: ["change-company-profile", "caller", "tenant"]
+    absent: ["|caller|u-al", "|tenant|c-a", "|tenant|c-b", "|caller|u-bob", "|address|", "203.0.113.7"]
+
+  # R16-8.one-process-one-count: with four HTTP isolates, 2/1m still lets exactly two requests pass.
+  # The restart empties every bucket (memory only).
+  - { name: four-workers, boot: { env: { HTTP_WORKERS: "4" } } }
+  - { name: worker-ask-1, post: inquiries/send-inquiry, body: { id: i-5, companyId: c-a, message: "Hello 5" }, expect: 200 }
+  - { name: worker-ask-2, post: inquiries/send-inquiry, body: { id: i-6, companyId: c-a, message: "Hello 6" }, expect: 200 }
+  - { name: worker-ask-3, post: inquiries/send-inquiry, body: { id: i-7, companyId: c-a, message: "Hello 7" }, expect: { status: 429, code: RATE_LIMITED } }
+  - { name: worker-ask-4, post: inquiries/send-inquiry, body: { id: i-7, companyId: c-a, message: "Hello 7" }, expect: { status: 429, code: RATE_LIMITED } }
+
+  # R16-8.store-setting: a shared bucket store is not in 0.5.
+  - { name: store-postgres, boot: { env: { RATE_LIMIT_STORE: postgres }, expect-exit: 78, log-contains: RATE_LIMIT_STORE } }
+  # R16-9.settings-file: a door the app does not have exits 78 with the path of the bad entry.
+  - name: unknown-door
+    boot:
+      files:
+        rate-limits.yaml: |
+          rate-limits:
+            doors:
+              no-such-door: { limit: 5/1m }
+      expect-exit: 78
+      log-contains: rate-limits.doors.no-such-door
+  - { name: back-to-normal, boot: {} }

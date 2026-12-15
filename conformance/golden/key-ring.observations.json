@@ -1,0 +1,234 @@
+{
+  "steps": [
+    {
+      "step": "start-with-k1",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "step": "register",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "all-current",
+      "endpoint": "OPS rekey",
+      "status": 200,
+      "body": {
+        "verb": "rekey",
+        "check": true,
+        "left": {},
+        "leftByTable": {
+          "secrets": {},
+          "personalLookup": {}
+        }
+      }
+    },
+    {
+      "checkpoint": "rotate-to-k2",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "old-secret-opens",
+      "endpoint": "DEV verify-secret",
+      "status": 200,
+      "body": {
+        "value": true
+      }
+    },
+    {
+      "checkpoint": "hash-still-verifies",
+      "endpoint": "DEV verify-secret",
+      "status": 200,
+      "body": {
+        "value": true
+      }
+    },
+    {
+      "checkpoint": "duplicate-refused",
+      "endpoint": "POST customers/register-customer",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "register-customer breaks one-customer-per-email of one-customer-per-email",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "register-customer",
+          "boundary": "one-customer-per-email",
+          "invariant": "one-customer-per-email"
+        }
+      }
+    },
+    {
+      "checkpoint": "register-under-k2",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-under-k2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "k1-rows-left",
+      "endpoint": "OPS rekey",
+      "status": 200,
+      "body": {
+        "verb": "rekey",
+        "check": true,
+        "left": {
+          "c208b4afadf1a4cb": 2
+        },
+        "leftByTable": {
+          "secrets": {
+            "c208b4afadf1a4cb": 1
+          },
+          "personalLookup": {
+            "c208b4afadf1a4cb": 1
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "drop-old-key",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "short-old-key",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "doubled-key",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "exit": 78
+      }
+    },
+    {
+      "checkpoint": "ring-again",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "rekey",
+      "endpoint": "OPS rekey",
+      "status": 200,
+      "body": {
+        "verb": "rekey",
+        "moved": {
+          "secrets": 1,
+          "lookups": 1
+        },
+        "left": {},
+        "leftByTable": {
+          "secrets": {},
+          "personalLookup": {}
+        }
+      }
+    },
+    {
+      "checkpoint": "rekey-again",
+      "endpoint": "OPS rekey",
+      "status": 200,
+      "body": {
+        "verb": "rekey",
+        "moved": {
+          "secrets": 0,
+          "lookups": 0
+        },
+        "left": {},
+        "leftByTable": {
+          "secrets": {},
+          "personalLookup": {}
+        }
+      }
+    },
+    {
+      "checkpoint": "check-after",
+      "endpoint": "OPS rekey",
+      "status": 200,
+      "body": {
+        "verb": "rekey",
+        "check": true,
+        "left": {},
+        "leftByTable": {
+          "secrets": {},
+          "personalLookup": {}
+        }
+      }
+    },
+    {
+      "checkpoint": "k2-only",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "moved-secret-opens",
+      "endpoint": "DEV verify-secret",
+      "status": 200,
+      "body": {
+        "value": true
+      }
+    },
+    {
+      "checkpoint": "still-unique",
+      "endpoint": "POST customers/register-customer",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "register-customer breaks one-customer-per-email of one-customer-per-email",
+        "details": {
+          "errorCode": "INVARIANT_VIOLATION",
+          "command": "register-customer",
+          "boundary": "one-customer-per-email",
+          "invariant": "one-customer-per-email"
+        }
+      }
+    },
+    {
+      "checkpoint": "chains-intact",
+      "endpoint": "DEV verify-hashes",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "intact": true,
+        "brokenAt": null,
+        "checked": 2,
+        "unchecked": 0,
+        "personalChains": 2,
+        "personalBroken": []
+      }
+    },
+    {
+      "checkpoint": "no-key-in-logs",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N2DS2XCQQ0T4WGDNPZEF) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N2DS2XCQQ0T4WGDNPZEF) :: RES: [GET] /health - 48ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N35XCPZDWHHY5CP3H1FE) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N35XCPZDWHHY5CP3H1FE) :: RES: [GET] /health/ready - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N38ECGMTQPCTETEKF4J6) :: REQ: [POST] /_dev/verify-secret\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N38ECGMTQPCTETEKF4J6) :: RES: [POST] /_dev/verify-secret - 6ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | \u001b[34m[API] INFO (01M9W2N38N02HKYF156KB9TMEM) :: REQ: [POST] /customers/register-customer\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N38N02HKYF156KB9TMEM) :: RES: [POST] /customers/register-customer - 12ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N393QXRDN1YS04149DVX) :: REQ: [POST] /_dev/verify-hashes\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9W2N393QXRDN1YS04149DVX) :: RES: [POST] /_dev/verify-hashes - 7ms\u001b[39m\n"
+    }
+  ]
+}

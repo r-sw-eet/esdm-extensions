@@ -1,0 +1,181 @@
+# C4 scenario: second factor - the 0004 second factor amendment with the app's own tokens (blueprint
+# 0.5, R16-35 to R16-42). TOTP enrollment, the two-step sign-in, recovery codes, and failures that
+# count into the sign-in slow-down of 0.4 (5 failures, then 429). `$totp:T` is the current code of
+# the captured otpauth URI at the app's test clock; a code is accepted once per 30 s step, so the
+# scenario moves the clock 30 s before it needs a fresh code. Every block keeps the failure count
+# below five until the counting block at the end. Runner tokens (key mode, amr and acr claims) are
+# in factor-claims.yaml. Step keys of 0.5: ../README.md.
+app: notes
+model: esdm-extensions/examples/0004-second-factor/model
+wiring: esdm-extensions/examples/0004-second-factor/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - { name: register, post: accounts/register, body: { id: a-1, email: "ann@example.test", password: "long enough 1", team: t-1 }, expect: 200 }
+  - { name: confirm-token, dev: last-token, account: a-1, purpose: confirm, capture: C }
+  - { name: confirm, post: auth/confirm, body: { token: $C }, expect: 200 }
+  # R16-41.amr-kept-on-refresh: a password sign-in claims amr ["pwd"].
+  - name: sign-in
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { A1: accessToken, R1: refreshToken }
+    expect: { status: 200, claims: { accessToken: { amr: [pwd] } } }
+  - name: sign-in-other-device
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { R1b: refreshToken }
+    expect: 200
+  - { name: write, post: notebook/write-note, body: { id: n-1, owner: a-1, text: "hi" }, bearer: $A1, expect: 200 }
+  - { name: write-2, post: notebook/write-note, body: { id: n-2, owner: a-1, text: "ho" }, bearer: $A1, expect: 200 }
+
+checkpoints:
+  # R16-35.factor-required: a password-only token is refused with the RFC 9470 header.
+  - name: delete-needs-factor
+    post: notebook/delete-note
+    body: { id: n-1 }
+    bearer: $A1
+    expect:
+      status: 401
+      code: FACTOR_REQUIRED
+      headers: { WWW-Authenticate: 'Bearer error="insufficient_user_authentication", error_description="A second factor is required"' }
+      body: { details: { door: delete-note } }
+
+  # R16-37.totp-enroll: confirm and remove need TOTP pending or on.
+  - { name: confirm-without-start, post: auth/factor/totp/confirm, body: { code: "123456" }, bearer: $A1, expect: { status: 409, code: FACTOR_OFF } }
+  - { name: remove-while-off, post: auth/factor/totp/remove, body: { code: "123456" }, bearer: $A1, expect: { status: 409, code: FACTOR_OFF } }
+  - name: start
+    post: auth/factor/totp/start
+    bearer: $A1
+    capture: { T: uri }
+    expect: 200
+  # A wrong code is 400 with the issue rule `code` and counts as one failure of the name (count 1).
+  - { name: confirm-wrong, post: auth/factor/totp/confirm, body: { code: "000000" }, bearer: $A1, expect: { status: 400, code: INVALID_INPUT, field: code, rule: code } }
+  - name: confirm-right
+    post: auth/factor/totp/confirm
+    body: { code: $totp:T }
+    bearer: $A1
+    capture: { RC1: recoveryCodes.0, RC2: recoveryCodes.1 }
+    expect: 200
+  # R16-37.confirm-ends-other-sessions: the other device's family ended; the confirming one lives.
+  - { name: other-device-ended, post: auth/refresh, body: { refreshToken: $R1b }, expect: 401 }
+
+  # R16-42.enrollment-needs-mfa: the account has a factor now; a token without mfa cannot enroll.
+  - { name: renew-without-mfa, post: auth/factor/recovery/renew, body: { code: "123456" }, bearer: $A1, expect: { status: 401, code: FACTOR_REQUIRED, header: WWW-Authenticate } }
+  - { name: passkey-without-mfa, post: auth/passkey/register-options, bearer: $A1, expect: { status: 401, code: FACTOR_REQUIRED } }
+  - { name: start-without-mfa, post: auth/factor/totp/start, bearer: $A1, expect: { status: 401, code: FACTOR_REQUIRED } }
+
+  # R16-39.two-step-sign-in: the right password answers FACTOR_REQUIRED with a challenge.
+  - { name: step-1, dev: advance-clock, seconds: 30 }
+  - name: password-only
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH1: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED, body: { details: { methods: [totp, recovery] } } }
+  # A right code finishes the sign-in and clears the failure count (count 0).
+  - name: with-code
+    post: auth/sign-in/factor
+    body: { challenge: $CH1, code: $totp:T }
+    capture: { A2: accessToken, R2: refreshToken }
+    expect: { status: 200, claims: { accessToken: { amr: [pwd, otp, mfa] } } }
+  # R16-35.factor-required: with mfa the door passes.
+  - { name: delete-with-factor, post: notebook/delete-note, body: { id: n-1 }, bearer: $A2, expect: 200 }
+  # R16-41.amr-kept-on-refresh: a refresh issues the family's amr.
+  - name: refresh-keeps-amr
+    post: auth/refresh
+    body: { refreshToken: $R2 }
+    capture: { A3: accessToken }
+    expect: { status: 200, claims: { accessToken: { amr: [pwd, otp, mfa] } } }
+
+  # R16-38.code-once: the same code (same step) again is refused (count 1); the challenge is used
+  # up by that try, so a fresh code on it is refused too (count 2).
+  - name: password-again
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH2: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED }
+  - { name: same-code-twice, post: auth/sign-in/factor, body: { challenge: $CH2, code: $totp:T }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: step-2, dev: advance-clock, seconds: 30 }
+  - { name: used-challenge, post: auth/sign-in/factor, body: { challenge: $CH2, code: $totp:T }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: unknown-challenge, post: auth/sign-in/factor, body: { challenge: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", code: $totp:T }, expect: { status: 401, code: SIGN_IN_FAILED, same-as: used-challenge } }
+  # (count 3, then the right code clears it)
+  - name: password-3
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH3: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED }
+  - { name: fresh-code, post: auth/sign-in/factor, body: { challenge: $CH3, code: $totp:T }, capture: { A4: accessToken }, expect: 200 }
+
+  # R16-40.recovery-codes: a recovery code signs in once, with amr ["pwd","mfa"].
+  - name: password-4
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH4: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED }
+  - name: with-recovery
+    post: auth/sign-in/factor
+    body: { challenge: $CH4, recoveryCode: $RC1 }
+    expect: { status: 200, claims: { accessToken: { amr: [pwd, mfa] } } }
+  - name: password-5
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH5: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED }
+  - { name: recovery-twice, post: auth/sign-in/factor, body: { challenge: $CH5, recoveryCode: $RC1 }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  # A renewed set voids the old one (count 1 in the new window, then cleared).
+  - { name: step-3, dev: advance-clock, seconds: 30 }
+  - name: renew
+    post: auth/factor/recovery/renew
+    body: { code: $totp:T }
+    bearer: $A4
+    capture: { NRC1: recoveryCodes.0 }
+    expect: 200
+  # The address counts every failure of the factor step too (R16-39); a new window starts the counting block clean.
+  - { name: new-window, dev: advance-clock, minutes: 16 }
+  - name: password-6
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH6: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED }
+  - { name: old-set-void, post: auth/sign-in/factor, body: { challenge: $CH6, recoveryCode: $RC2 }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - name: password-7
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH7: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED }
+  - { name: new-set-works, post: auth/sign-in/factor, body: { challenge: $CH7, recoveryCode: $NRC1 }, capture: { A5: accessToken }, expect: 200 }
+  # R16-37.totp-enroll: start while TOTP is on.
+  - { name: start-while-on, post: auth/factor/totp/start, bearer: $A5, expect: { status: 409, code: FACTOR_ON } }
+
+  # R16-37.totp-enroll, R16-39.two-step-sign-in: a wrong code on remove (400) and wrong codes on the
+  # factor step count per name; at five failures the next sign-in is slowed down.
+  - { name: remove-wrong, post: auth/factor/totp/remove, body: { code: "000000" }, bearer: $A5, expect: { status: 400, field: code, rule: code } }
+  - { name: password-8, post: auth/sign-in, body: { name: "ann@example.test", password: "long enough 1" }, capture: { CH8: details.challenge }, expect: 401 }
+  - { name: wrong-8, post: auth/sign-in/factor, body: { challenge: $CH8, code: "000000" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: password-9, post: auth/sign-in, body: { name: "ann@example.test", password: "long enough 1" }, capture: { CH9: details.challenge }, expect: 401 }
+  - { name: wrong-9, post: auth/sign-in/factor, body: { challenge: $CH9, code: "000000" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: password-10, post: auth/sign-in, body: { name: "ann@example.test", password: "long enough 1" }, capture: { CH10: details.challenge }, expect: 401 }
+  - { name: wrong-10, post: auth/sign-in/factor, body: { challenge: $CH10, code: "000000" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: password-11, post: auth/sign-in, body: { name: "ann@example.test", password: "long enough 1" }, capture: { CH11: details.challenge }, expect: 401 }
+  - { name: wrong-11, post: auth/sign-in/factor, body: { challenge: $CH11, code: "000000" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - { name: slowed-down, post: auth/sign-in, body: { name: "ann@example.test", password: "long enough 1" }, expect: { status: 429, header: Retry-After } }
+
+  # R16-37.totp-enroll: remove with a current code; then a password alone signs in again.
+  - { name: wait-out, dev: advance-clock, minutes: 61 }
+  - name: password-12
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    capture: { CH12: details.challenge }
+    expect: { status: 401, code: FACTOR_REQUIRED }
+  - { name: code-12, post: auth/sign-in/factor, body: { challenge: $CH12, code: $totp:T }, capture: { A6: accessToken }, expect: 200 }
+  - { name: step-4, dev: advance-clock, seconds: 30 }
+  - { name: remove, post: auth/factor/totp/remove, body: { code: $totp:T }, bearer: $A6, expect: 200 }
+  - name: password-alone
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    expect: { status: 200, claims: { accessToken: { amr: [pwd] } } }
+
+  # No event was written by any factor door, and nothing secret leaks.
+  - name: no-factor-events
+    get: _dev/events
+    expect: { registered: [ { id: a-1 } ], written: [ { id: n-1 }, { id: n-2 } ], deleted: [ { id: n-1 } ] }
+  - { name: no-secrets-in-logs, dev: logs, absent: [$T, $RC1, $RC2, $NRC1, $CH1, "long enough 1"] }

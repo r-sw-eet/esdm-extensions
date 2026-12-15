@@ -3,9 +3,11 @@
 Real documents from the reference generator's example applications — each is consumed by
 the generator to produce a running event-sourced app.
 
-The examples of the proposals new in blueprint 0.4 (0002 flags, 0003, 0004, 0012 and 0017) are built by
-esdm-2-nimbus only; the generators that stay at blueprint 0.3.1 read this repository at the tag `v0.3.1`, which
-does not hold them.
+The examples of the proposals new in blueprint 0.4 (0002 flags, 0003, 0004, 0012 and 0017) and of the
+amendments of blueprint 0.5 (0003 key ring and audit log, 0004 second factor, 0011 early token end, 0012 safe
+downloads, 1002 rate limits) are built by esdm-2-nimbus only; the generators that stay at blueprint 0.3.1 read
+this repository at the tag `v0.3.1`, which does not hold them. A 0.5 example sits beside its 0.4 example when its
+model changes what the 0.4 scenarios rely on.
 
 ## [`0001-state-machine/`](0001-state-machine/)
 
@@ -36,6 +38,22 @@ event. The actor `account-manager` defines the custom fields of a tenant (0003 s
 [`customer.statemachine.yaml`](0003-data-classes/model/customer.statemachine.yaml) makes a forgotten customer
 final (0001), and [`wiring/auth.yaml`](0003-data-classes/wiring/auth.yaml) holds the test key.
 
+## [`0003-key-ring/`](0003-key-ring/)
+
+[`crm.esdm.yaml`](0003-key-ring/model/crm.esdm.yaml): the customer register of `0003-data-classes/` for the
+key ring and restore amendment of 0003 (blueprint 0.5). The bank account is a secret kept encrypted, and the
+boundary `one-customer-per-email` (0007) finds a personal e-mail address by its keyed hash, so a key rotation
+must keep both readable. The scenarios [`key-ring.yaml`](../conformance/scenarios/key-ring.yaml),
+[`forget-after-restore.yaml`](../conformance/scenarios/forget-after-restore.yaml) and
+[`production-setup.yaml`](../conformance/scenarios/production-setup.yaml) run on it.
+
+## [`0003-audit-log/`](0003-audit-log/)
+
+[`directory.esdm.yaml`](0003-audit-log/model/directory.esdm.yaml): the audit log amendment of 0003 (blueprint
+0.5). A company directory whose `company` aggregate carries `audit`, `audit-access` and `audit-personal`, with a
+personal phone number, a secret bank account and acting as another user; the domain carries `audit-callers`.
+[`wiring/auth.yaml`](0003-audit-log/wiring/auth.yaml) holds the test key.
+
 ## [`0004-actors/`](0004-actors/)
 
 [`directory.esdm.yaml`](0004-actors/model/directory.esdm.yaml): a company directory with the actor
@@ -47,6 +65,20 @@ final (0001), and [`wiring/auth.yaml`](0003-data-classes/wiring/auth.yaml) holds
 [`notes.esdm.yaml`](0004-sign-in/model/notes.esdm.yaml): notes behind the app's own sign-in of 0004 section 10:
 register, sign-in, refresh, reset and confirmation. [`wiring/auth.yaml`](0004-sign-in/wiring/auth.yaml) issues
 the tokens.
+
+## [`0004-factor-claims/`](0004-factor-claims/)
+
+[`directory.esdm.yaml`](0004-factor-claims/model/directory.esdm.yaml): the directory of `0004-actors/` where
+`delist-company` carries `needs-factor` (the second factor amendment of 0004, blueprint 0.5);
+[`wiring/auth.yaml`](0004-factor-claims/wiring/auth.yaml) says which tokens show a second factor
+(`claims.factor: {amr: [mfa]}`).
+
+## [`0004-second-factor/`](0004-second-factor/)
+
+[`notes.esdm.yaml`](0004-second-factor/model/notes.esdm.yaml): the notes of `0004-sign-in/` with a second
+factor (blueprint 0.5). Deleting a note needs TOTP, a recovery code or a passkey; each account belongs to a
+team (the tenant), and the writers of a team may lock and unlock its accounts.
+[`wiring/auth.yaml`](0004-second-factor/wiring/auth.yaml) issues the tokens and switches passkeys on.
 
 ## [`0006-process-manager/`](0006-process-manager/)
 
@@ -113,10 +145,22 @@ into the `settle-payment` command). The conformance scenario
 [`external-systems.yaml`](../conformance/scenarios/external-systems.yaml) posts the webhook with a
 good and a bad token and watches the outbound mail retry once on the mock provider.
 
+## [`0011-early-token-end/`](0011-early-token-end/)
+
+[`people.esdm.yaml`](0011-early-token-end/model/people.esdm.yaml): the early token end amendment of 0011
+(blueprint 0.5). Members with a personal e-mail address who may be forgotten; tokens come from an OIDC issuer,
+and [`wiring/auth.yaml`](0011-early-token-end/wiring/auth.yaml) switches on the back-channel logout door.
+
 ## [`0012-uploads/`](0012-uploads/)
 
 [`portal.esdm.yaml`](0012-uploads/model/portal.esdm.yaml): a portal where each listed company can set its logo.
 The field `logo` is an image upload into the local file store, and the event carries the file id.
+
+## [`0012-safe-downloads/`](0012-safe-downloads/)
+
+[`portal.esdm.yaml`](0012-safe-downloads/model/portal.esdm.yaml): the portal of `0012-uploads/` with a
+`brochure` document beside the logo (the safe downloads and scan amendment of 0012, blueprint 0.5). A logo
+shows inline, a brochure downloads as an attachment, and an upload scanner may refuse either.
 
 ## [`0017-field-types/`](0017-field-types/)
 
@@ -124,6 +168,15 @@ The field `logo` is an image upload into the local file store, and the event car
 types in [`sites.fieldtypes.yaml`](0017-field-types/model/sites.fieldtypes.yaml). The actor `site-admin` defines
 the custom fields and named types of a tenant; [`wiring/auth.yaml`](0017-field-types/wiring/auth.yaml) holds
 the test key.
+
+## [`1002-rate-limits/`](1002-rate-limits/)
+
+[`directory.esdm.yaml`](1002-rate-limits/model/directory.esdm.yaml): the rate limits and framing amendment of
+1002 (blueprint 0.5). A company directory with a domain default of `120/1m`, a public inquiry limited by
+address, a gated command keyed by caller and tenant, a newsletter whose doors take a proof of work, and a policy
+whose commands are never limited. [`wiring/rate-limits.yaml`](1002-rate-limits/wiring/rate-limits.yaml) raises
+one door, switches one off, gives a tenant a factor and adds a challenge door;
+[`wiring/auth.yaml`](1002-rate-limits/wiring/auth.yaml) holds the test key.
 
 ## [`1003-console-contract/`](1003-console-contract/)
 

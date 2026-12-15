@@ -1,0 +1,75 @@
+# C4 scenario: upload scan - the 0012 safe downloads and scan amendment, section 2 (blueprint 0.5,
+# R16-1, R16-51, R16-52). The runner starts a clamd container as the compose service `clamd`
+# (`scanner: clamd`) and boots the app with UPLOAD_SCAN pointing at it. The brochure field takes
+# documents, so the EICAR test string passes the kind check (plain text) and reaches the scan.
+# Step keys of 0.5: ../README.md.
+app: portal
+model: esdm-extensions/examples/0012-safe-downloads/model
+targets: [nimbus-esdb, nimbus-postgres]
+scanner: clamd
+
+steps:
+  # The logo and the brochure change a listed company.
+  - { name: list-com-1, post: listing/list-company, body: { id: com-1, name: "Company one" }, expect: 200 }
+  - { name: list-com-2, post: listing/list-company, body: { id: com-2, name: "Company two" }, expect: 200 }
+  - { name: scan-on, boot: { env: { UPLOAD_SCAN: "clamd://clamd:3310" } } }
+  - { name: scanner-up, get: health, within: 90s, expect: { status: 200, body: { status: { uploads: ok } } } }
+
+checkpoints:
+  # R16-51.scan-verdicts: EICAR is 422 FILE_INFECTED naming the field; nothing is stored.
+  - name: eicar
+    post: listing/set-company-brochure
+    multipart:
+      id: com-1
+      brochure: { file: readme.txt, kind: eicar }
+    expect: { status: 422, code: FILE_INFECTED, body: { details: { field: brochure } } }
+  - { name: eicar-left-no-file, files: pending, expect: 0 }
+  - { name: eicar-in-log, dev: logs, log-contains: [brochure, eicar] }
+  # R16-1.scan-before-id: a bad normal field is refused (400) before the scan; no file is pending.
+  - name: eicar-with-bad-field
+    post: listing/set-company-brochure
+    multipart:
+      brochure: { file: readme.txt, kind: eicar }
+    expect: { status: 400, field: id }
+  - { name: bad-field-left-no-file, files: pending, expect: 0 }
+  # R16-51.scan-verdicts: a clean file is stored.
+  - name: clean
+    post: listing/set-company-brochure
+    multipart:
+      id: com-1
+      brochure: { file: brochure.pdf, kind: pdf, size: 20KB }
+    expect: 200
+  - name: clean-stored
+    get: _dev/events
+    contains: brochure-set
+    field-is-id: brochure
+
+  # R16-51.scan-verdicts: with the scanner stopped and UPLOAD_SCAN_FAIL closed (the default), an
+  # upload is 503 SCAN_UNAVAILABLE and nothing is stored.
+  - { name: stop-scanner, service: { stop: clamd } }
+  - name: closed
+    post: listing/set-company-brochure
+    multipart:
+      id: com-2
+      brochure: { file: brochure.pdf, kind: pdf, size: 20KB }
+    expect: { status: 503, code: SCAN_UNAVAILABLE, headers: { Retry-After: "5" } }
+  - { name: closed-left-no-file, files: pending, expect: 0 }
+
+  # R16-52.degraded-until-ping: the app starts while the scanner is down and says so on /health.
+  # R16-51.scan-verdicts: with UPLOAD_SCAN_FAIL=open the file is stored and a warning logged.
+  - { name: fail-open, boot: { env: { UPLOAD_SCAN: "clamd://clamd:3310", UPLOAD_SCAN_FAIL: open } } }
+  - { name: degraded, get: health, expect: { status: 200, body: { status: { uploads: degraded } } } }
+  - name: open
+    post: listing/set-company-brochure
+    multipart:
+      id: com-2
+      brochure: { file: brochure.pdf, kind: pdf, size: 20KB }
+    expect: 200
+  - { name: open-warning, dev: logs, log-contains: [warn, scan] }
+  - { name: start-scanner, service: { start: clamd } }
+  - { name: healthy-after-ping, get: health, within: 90s, expect: { status: 200, body: { status: { uploads: ok } } } }
+
+  # R16-51.scan-settings: a bad UPLOAD_SCAN or UPLOAD_SCAN_FAIL exits 78.
+  - { name: bad-scheme, boot: { env: { UPLOAD_SCAN: "http://clamd:3310" }, expect-exit: 78, log-contains: UPLOAD_SCAN } }
+  - { name: bad-fail-mode, boot: { env: { UPLOAD_SCAN: "clamd://clamd:3310", UPLOAD_SCAN_FAIL: maybe }, expect-exit: 78, log-contains: UPLOAD_SCAN_FAIL } }
+  - { name: back-to-normal, boot: {} }

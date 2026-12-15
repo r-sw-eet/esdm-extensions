@@ -218,6 +218,21 @@ FEEL error classes (a generator maps its own error to the class in its runner):
 A null result of a predicate is false there (0002), so a case whose whole expression is a predicate that gives null expects
 `false`: an order with a null operand, a comparison between two types, and the `not(...)` of either.
 
+### The files of 0.5
+
+The folder [0.5/](0.5/) holds the vectors of blueprint 0.5. They are not suites of the runner below: each file has a shape
+of its own, and the unit test named after its rule reads it. A generator at 0.4 or older skips the folder. The values were
+computed with an independent tool (Python `hashlib`, `hmac` and `struct`, cross-checked with `openssl`), never with the code
+under test.
+
+| File                                     | Test                     | Holds                                                                                                                                                       |
+|------------------------------------------|--------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [rate-bucket.json](0.5/rate-bucket.json) | `R16-6.bucket-refill`    | `cases`: `count`, `windowS`, `burst` and `steps` of `atMs` with `passed`, `remaining`, `reset` and `retryAfter` after each request (R16-6, R16-11)          |
+| [challenge.json](0.5/challenge.json)     | `R16-16.challenge-shape` | `cases`: `door`, `expires`, `saltRandom`, `number`, `maxnumber`, `secret` and the expected challenge, its `X-Challenge` payload and its id (R16-16, R16-17) |
+| [key-ring.json](0.5/key-ring.json)       | `R16-21.subkeys`         | the HKDF labels and lengths, and per root key (hex and base64) its `aead`, `lookup` and `keyId` subkeys, its 0.4 `legacyLookup` key and `lookupOf` hashes   |
+| [totp.json](0.5/totp.json)               | `R16-38.totp-vectors`    | the RFC 6238 appendix B SHA-1 times with their 6-digit codes, the drift window around one time, base32 pairs and recovery code folding (R16-38, R16-40)     |
+| [clamd.json](0.5/clamd.json)             | `R16-52.clamd-protocol`  | `zPING`, the `zINSTREAM` frames of inputs around SCAN_CHUNK_BYTES, and answers with their verdict `clean`, `infected` (with the signature) or `error`       |
+
 ## The runner
 
 Each generator has one runner, with the marker `blueprint-test: V.<suite>` above the test of each suite. The runner

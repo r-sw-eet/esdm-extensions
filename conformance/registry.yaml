@@ -43,6 +43,12 @@ divergences:
       event store.
 
   # ---- values a run makes: never equal between two runs, on any target ------
+  - endpoint: "GET openapi.json#*"
+    field: "body.info.version"
+    reason: >-
+      The contract's version is the generator's version plus a hash of the
+      document (1004), so every release changes it; the paths, parameters and
+      answers stay checked.
   - endpoint: "GET _dev/events#*"
     field: "*.payload.logo"
     reason: >-
@@ -87,3 +93,111 @@ divergences:
     reason: >-
       The log text of a run holds its request ids and times; the scenario
       checks it with `absent:` only.
+
+  # ---- values a run makes in the scenarios of 0.5 -----------------------------
+  - endpoint: "POST auth/*"
+    field: "body.refreshToken"
+    reason: >-
+      A refresh token is random (blueprint R15-24); a scenario that uses one
+      reads it through a capture.
+  - endpoint: "POST auth/sign-in#*"
+    field: "body.details.challenge"
+    reason: >-
+      The factor challenge of a two-step sign-in is 32 random bytes (blueprint
+      R16-39); the scenario captures it.
+  - endpoint: "POST auth/factor/totp/start#*"
+    field: "body.uri"
+    reason: >-
+      The otpauth URI holds a fresh random TOTP secret (blueprint R16-37); the
+      scenario captures it and computes codes from it.
+  - endpoint: "POST auth/factor/*"
+    field: "body.recoveryCodes*"
+    reason: >-
+      Recovery codes are 80 random bits each (blueprint R16-40); the scenario
+      captures the ones it uses.
+  - endpoint: "POST auth/passkey/*"
+    field: "body.challenge"
+    reason: >-
+      A passkey ceremony's challenge is 32 random bytes (blueprint R16-43).
+  - endpoint: "POST auth/passkey/*"
+    field: "body.excludeCredentials*"
+    reason: >-
+      The credential ids of the run's software authenticator are random.
+  - endpoint: "PASSKEY *"
+    field: "body.challenge"
+    reason: >-
+      A passkey ceremony's challenge is 32 random bytes (blueprint R16-43).
+  - endpoint: "PASSKEY *"
+    field: "body.excludeCredentials*"
+    reason: >-
+      The credential ids of the run's software authenticator are random.
+  - endpoint: "PASSKEY *"
+    field: "body.credentialId"
+    reason: >-
+      The credential id the run's software authenticator makes is random.
+  - endpoint: "PASSKEY *"
+    field: "body.*Token"
+    reason: >-
+      A passkey sign-in answers a fresh token pair (blueprint R16-43); the
+      scenario checks its `amr` with `claims`.
+  - endpoint: "GET challenge*"
+    field: "body.challenge"
+    reason: >-
+      A proof of work challenge holds a random secret number and salt
+      (blueprint R16-16); the scenario solves it.
+  - endpoint: "GET challenge*"
+    field: "body.salt"
+    reason: >-
+      The salt is 12 random bytes plus the door and the expiry time.
+  - endpoint: "GET challenge*"
+    field: "body.signature"
+    reason: >-
+      The HMAC of the random challenge.
+  - endpoint: "CHALLENGE *"
+    field: "body.challenge"
+    reason: >-
+      A proof of work challenge holds a random secret number and salt
+      (blueprint R16-16); the runner solves it.
+  - endpoint: "CHALLENGE *"
+    field: "body.salt"
+    reason: >-
+      The salt is 12 random bytes plus the door and the expiry time.
+  - endpoint: "CHALLENGE *"
+    field: "body.signature"
+    reason: >-
+      The HMAC of the random challenge.
+  - endpoint: "GET audit/*"
+    field: "body.items*.event"
+    reason: >-
+      The store event id of an audit entry (blueprint R16-30): a UUID on
+      EventSourcingDB, the event store id on PostgreSQL.
+  - endpoint: "GET audit/*"
+    field: "body.items*.time"
+    reason: >-
+      The time of the event an audit entry shows.
+  - endpoint: "GET _dev/events#*"
+    field: "*.payload.brochure"
+    reason: >-
+      An upload field holds the id of the stored file (0012), minted when the
+      request arrives.
+  - endpoint: "GET listing/list-companies*"
+    field: "*brochure"
+    reason: >-
+      The file id of an upload field (0012), minted when the request arrives.
+  - endpoint: "GET listing/list-companies*"
+    field: "*logo"
+    reason: >-
+      The file id of an upload field (0012), minted when the request arrives.
+  - endpoint: "OPS token-end#*"
+    field: "body.notBefore"
+    reason: >-
+      The not-before time is the next whole second after the write (blueprint
+      R16-48).
+  - endpoint: "OPS-SERVICE *"
+    field: "body.snapshot"
+    reason: >-
+      The restic snapshot id of the run's backup (blueprint R16-59).
+  - endpoint: "OPS-SERVICE *"
+    field: "body.parts*.bytes"
+    reason: >-
+      The size of each backed up part depends on the store's own files.

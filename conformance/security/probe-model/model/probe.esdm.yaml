@@ -1,0 +1,415 @@
+apiVersion: schema.esdm.io/core/v1
+kind: domain
+name: probe
+description: >-
+  The probe model of the 1008 Security Test Set in `generate` mode, own sign-in. It holds one of
+  each door the set attacks: a register door, personal and secret fields, a forget command, a
+  gated write with an access rule, a door that needs a second factor, upload doors for an image and
+  a document, a public door with a rate limit, a public door with a proof of work, and an aggregate
+  with an audit log. Teams are tenants.
+metadata:
+  annotations:
+    esdm-extensions.io/lang: feel
+    esdm-extensions.io/role-admins: member
+---
+apiVersion: schema.esdm.io/core/v1
+kind: bounded-context
+name: accounts
+scope:
+  domain: probe
+---
+apiVersion: schema.esdm.io/core/v1
+kind: actor
+name: member
+description: A registered person in one team.
+scope:
+  domain: probe
+  boundedContext: accounts
+type: human
+responsibilities:
+  - keep the projects of the own team
+  - read the history of the own team's projects
+---
+apiVersion: schema.esdm.io/core/v1
+kind: aggregate
+name: account
+scope:
+  domain: probe
+  boundedContext: accounts
+identifiedBy:
+  source: state
+  field: id
+state:
+  type: object
+  properties:
+    id: { type: string }
+    email: { type: string }
+    team: { type: string }
+    status: { type: string, default: active }
+  required: [id, email, team, status]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: registered
+scope:
+  domain: probe
+  boundedContext: accounts
+  aggregate: account
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    email: { type: string, x-data-class: personal, x-sign-in: name }
+    password: { type: string, x-data-class: secret, x-secret: hash, x-sign-in: password }
+    team: { type: string, x-data-class: none, x-sign-in: tenant }
+  required: [id, email, password, team]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: account-forgotten
+scope:
+  domain: probe
+  boundedContext: accounts
+  aggregate: account
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+  required: [id]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: register
+scope:
+  domain: probe
+  boundedContext: accounts
+  aggregate: account
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: create
+    esdm-extensions.io/sign-in: register
+    esdm-extensions.io/sign-in-actors: member
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    email: { type: string, x-data-class: personal, x-sign-in: name }
+    password: { type: string, x-data-class: secret, x-secret: hash, x-sign-in: password }
+    team: { type: string, x-data-class: none, x-sign-in: tenant }
+  required: [id, email, password, team]
+publishes: [registered]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: forget-me
+scope:
+  domain: probe
+  boundedContext: accounts
+  aggregate: account
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: mutate
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/access: state.id = caller.subject
+    esdm-extensions.io/forget: "true"
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+  required: [id]
+publishes: [account-forgotten]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: bounded-context
+name: work
+scope:
+  domain: probe
+---
+apiVersion: schema.esdm.io/core/v1
+kind: aggregate
+name: project
+scope:
+  domain: probe
+  boundedContext: work
+metadata:
+  annotations:
+    esdm-extensions.io/audit: member
+    esdm-extensions.io/audit-access: record.team = caller.tenant
+identifiedBy:
+  source: state
+  field: id
+state:
+  type: object
+  properties:
+    id: { type: string }
+    team: { type: string }
+    name: { type: string }
+    contact: { type: string }
+    budgetCode: { type: string }
+    logo: { type: string }
+    plan: { type: string }
+    status: { type: string, default: open }
+  required: [id, team, name, status]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: project-started
+scope:
+  domain: probe
+  boundedContext: work
+  aggregate: project
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    team: { type: string, x-data-class: none }
+    name: { type: string, x-data-class: none }
+    contact: { type: string, x-data-class: personal }
+    budgetCode: { type: string, x-data-class: secret, x-secret: encrypt }
+  required: [id, team, name, contact, budgetCode]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: files-set
+scope:
+  domain: probe
+  boundedContext: work
+  aggregate: project
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    logo: { type: string, x-data-class: none }
+    plan: { type: string, x-data-class: none }
+  required: [id, logo, plan]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: project-closed
+scope:
+  domain: probe
+  boundedContext: work
+  aggregate: project
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+  required: [id]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: start-project
+scope:
+  domain: probe
+  boundedContext: work
+  aggregate: project
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: create
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/needs-confirmed: "true"
+    esdm-extensions.io/access: data.team = caller.tenant
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    team: { type: string, x-data-class: none }
+    name: { type: string, x-data-class: none }
+    contact: { type: string, x-data-class: personal }
+    budgetCode: { type: string, x-data-class: secret, x-secret: encrypt }
+  required: [id, team, name, contact, budgetCode]
+publishes: [project-started]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: set-project-files
+scope:
+  domain: probe
+  boundedContext: work
+  aggregate: project
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: mutate
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/access: state.team = caller.tenant
+    esdm-extensions.io/upload-store: local
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    logo:
+      type: string
+      x-data-class: none
+      metadata:
+        annotations:
+          esdm-extensions.io/upload: image
+          esdm-extensions.io/upload-max: 2MB
+    plan:
+      type: string
+      x-data-class: none
+      metadata:
+        annotations:
+          esdm-extensions.io/upload: document
+          esdm-extensions.io/upload-max: 5MB
+  required: [id, logo, plan]
+publishes: [files-set]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: close-project
+description: Closing needs a token that shows a second factor.
+scope:
+  domain: probe
+  boundedContext: work
+  aggregate: project
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: mutate
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/access: state.team = caller.tenant
+    esdm-extensions.io/needs-factor: "true"
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+  required: [id]
+publishes: [project-closed]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: read-model
+name: projects
+scope:
+  domain: probe
+  boundedContext: work
+paradigm: tabular
+schema:
+  type: object
+  properties:
+    id: { type: string }
+    team: { type: string }
+    name: { type: string }
+    contact: { type: string }
+    logo: { type: string, metadata: { annotations: { esdm-extensions.io/file: "true" } } }
+    plan: { type: string, metadata: { annotations: { esdm-extensions.io/file: "true" } } }
+    status: { type: string }
+  required: [id, team, name, status]
+projections:
+  - boundedContext: work
+    aggregate: project
+    event: project-started
+    rule: Insert a row with id, team, name and status open; contact is joined from its chain at read time.
+  - boundedContext: work
+    aggregate: project
+    event: files-set
+    rule: Set logo and plan.
+  - boundedContext: work
+    aggregate: project
+    event: project-closed
+    rule: Set status to closed.
+---
+apiVersion: schema.esdm.io/core/v1
+kind: query
+name: team-projects
+scope:
+  domain: probe
+  boundedContext: work
+readModel: projects
+metadata:
+  annotations:
+    esdm-extensions.io/actors: member
+    esdm-extensions.io/rows: row.team = caller.tenant
+result:
+  type: array
+  items:
+    type: object
+---
+apiVersion: schema.esdm.io/core/v1
+kind: bounded-context
+name: front
+scope:
+  domain: probe
+---
+apiVersion: schema.esdm.io/core/v1
+kind: aggregate
+name: message
+scope:
+  domain: probe
+  boundedContext: front
+identifiedBy:
+  source: state
+  field: id
+state:
+  type: object
+  properties:
+    id: { type: string }
+    text: { type: string }
+  required: [id, text]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: feedback-sent
+scope:
+  domain: probe
+  boundedContext: front
+  aggregate: message
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    text: { type: string, x-data-class: none }
+  required: [id, text]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: contact-requested
+scope:
+  domain: probe
+  boundedContext: front
+  aggregate: message
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    text: { type: string, x-data-class: none }
+  required: [id, text]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: send-feedback
+description: Public, limited to two a minute per client address.
+scope:
+  domain: probe
+  boundedContext: front
+  aggregate: message
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: create
+    esdm-extensions.io/rate-limit: 2/1m
+    esdm-extensions.io/rate-key: address
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    text: { type: string, x-data-class: none }
+  required: [id, text]
+publishes: [feedback-sent]
+---
+apiVersion: schema.esdm.io/core/v1
+kind: command
+name: request-contact
+description: Public, behind a proof of work.
+scope:
+  domain: probe
+  boundedContext: front
+  aggregate: message
+metadata:
+  annotations:
+    esdm-extensions.io/lifecycle: create
+    esdm-extensions.io/challenge: "true"
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    text: { type: string, x-data-class: none }
+  required: [id, text]
+publishes: [contact-requested]

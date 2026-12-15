@@ -1,0 +1,107 @@
+# C4 scenario: factor claims - the 0004 second factor amendment, section 1, with runner tokens in
+# key mode (blueprint 0.5, R16-1, R16-35, R16-36). wiring/auth.yaml holds `claims.factor: {amr:
+# [mfa]}`; delist-company carries `needs-factor`. The acr rule is tried by booting with another
+# auth.yaml. Companion of second-factor.yaml, which covers the app's own tokens. Step keys of 0.5:
+# ../README.md.
+app: directory
+model: esdm-extensions/examples/0004-factor-claims/model
+wiring: esdm-extensions/examples/0004-factor-claims/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  support:    { sub: u-sup, roles: [support-agent] }
+  admin-pwd:  { sub: u-ann, tenant: c-a, roles: [company-admin], amr: [pwd] }
+  admin-none: { sub: u-ann, tenant: c-a, roles: [company-admin] }
+  admin-mfa:  { sub: u-ann, tenant: c-a, roles: [company-admin], amr: [pwd, mfa] }
+  admin-b-mfa: { sub: u-bob, tenant: c-b, roles: [company-admin], amr: [pwd, otp, mfa] }
+  editor-pwd: { sub: u-eve, tenant: c-a, roles: [], amr: [pwd] }
+  acting-mfa: { sub: u-ann, tenant: c-a, roles: [company-admin], amr: [mfa], act: { sub: u-sup } }
+  admin-loa1: { sub: u-ann, tenant: c-a, roles: [company-admin], acr: "urn:example:loa:1" }
+  admin-loa2: { sub: u-bob, tenant: c-b, roles: [company-admin], acr: "urn:example:loa:2" }
+
+steps:
+  - { name: list-a, post: companies/list-company, body: { id: c-a, name: "Alpha" }, as: support, expect: 200 }
+  - { name: list-b, post: companies/list-company, body: { id: c-b, name: "Beta" }, as: support, expect: 200 }
+  - { name: start-acting, post: access/start-acting, body: { subject: u-ann, tenant: c-a, reason: "ticket 42" }, as: support, expect: 200 }
+
+checkpoints:
+  # R16-35.factor-required: amr ["pwd"] and no amr at all are refused with the RFC 9470 header.
+  - name: pwd-only
+    post: companies/delist-company
+    body: { id: c-a }
+    as: admin-pwd
+    expect:
+      status: 401
+      code: FACTOR_REQUIRED
+      headers: { WWW-Authenticate: 'Bearer error="insufficient_user_authentication", error_description="A second factor is required"' }
+      body: { details: { door: delist-company } }
+  - { name: no-amr, post: companies/delist-company, body: { id: c-a }, as: admin-none, expect: { status: 401, code: FACTOR_REQUIRED } }
+  # R16-1.order-of-refusals: the factor check comes before the actor list, so a wrong actor without
+  # a factor hears about the factor first.
+  - { name: factor-before-actors, post: companies/delist-company, body: { id: c-a }, as: editor-pwd, expect: { status: 401, code: FACTOR_REQUIRED } }
+  # R16-35.factor-required: an acting token that shows a factor still meets the door's acting rule
+  # (refuse), which comes after the factor check.
+  - { name: acting-with-factor, post: companies/delist-company, body: { id: c-a }, as: acting-mfa, expect: 403 }
+  # R16-35.factor-required: ["pwd","mfa"] passes.
+  - { name: with-mfa, post: companies/delist-company, body: { id: c-a }, as: admin-mfa, expect: 200 }
+  # A door without the mark does not ask for a factor.
+  - { name: other-door-no-factor, post: companies/change-company-profile, body: { id: c-b, name: "Beta 2" }, as: admin-b-mfa, expect: 200 }
+  - name: only-mfa-delist
+    get: _dev/events
+    expect: { delisted: [ { id: c-a, caller: { subject: u-ann, tenant: c-a } } ] }
+
+  # R16-35.acr-values: with an acr rule the header names acr_values; a matching acr passes.
+  - name: acr-rule
+    boot:
+      files:
+        auth.yaml: |
+          auth:
+            key: ${AUTH_PUBLIC_KEY}
+            audience: directory-test
+            claims:
+              subject: sub
+              tenant: tenant
+              actors: roles
+              factor: { acr: ["urn:example:loa:2", "urn:example:loa:3"] }
+  - name: acr-too-low
+    post: companies/delist-company
+    body: { id: c-b }
+    as: admin-loa1
+    expect:
+      status: 401
+      code: FACTOR_REQUIRED
+      headers: { WWW-Authenticate: 'Bearer error="insufficient_user_authentication", error_description="A second factor is required", acr_values="urn:example:loa:2 urn:example:loa:3"' }
+  - { name: amr-not-enough-now, post: companies/delist-company, body: { id: c-b }, as: admin-b-mfa, expect: { status: 401, code: FACTOR_REQUIRED } }
+  - { name: acr-matches, post: companies/delist-company, body: { id: c-b }, as: admin-loa2, expect: 200 }
+
+  # R16-36.factor-config: both keys, an empty list, or a value that is not a string exit 78.
+  - name: both-keys
+    boot:
+      files:
+        auth.yaml: |
+          auth:
+            key: ${AUTH_PUBLIC_KEY}
+            audience: directory-test
+            claims: { subject: sub, tenant: tenant, actors: roles, factor: { amr: [mfa], acr: ["urn:example:loa:2"] } }
+      expect-exit: 78
+      log-contains: claims.factor
+  - name: empty-list
+    boot:
+      files:
+        auth.yaml: |
+          auth:
+            key: ${AUTH_PUBLIC_KEY}
+            audience: directory-test
+            claims: { subject: sub, tenant: tenant, actors: roles, factor: { amr: [] } }
+      expect-exit: 78
+      log-contains: claims.factor
+  - name: not-a-string
+    boot:
+      files:
+        auth.yaml: |
+          auth:
+            key: ${AUTH_PUBLIC_KEY}
+            audience: directory-test
+            claims: { subject: sub, tenant: tenant, actors: roles, factor: { amr: [2] } }
+      expect-exit: 78
+      log-contains: claims.factor
+  - { name: back-to-normal, boot: {} }

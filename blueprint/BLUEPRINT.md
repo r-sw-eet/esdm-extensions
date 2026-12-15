@@ -1,6 +1,6 @@
 # ESDM generator family blueprint
 
-Version: **0.4.0**, released on 2026-12-15 (change rule 8; history in [CHANGELOG.md](CHANGELOG.md)). It is built by
+Version: **0.5.0**, released on 2026-12-15 (change rule 8; history in [CHANGELOG.md](CHANGELOG.md)). It is built by
 esdm-2-nimbus only; the other six generators stay at 0.3.1 (change rules 2 and 8).
 
 The seven generators (esdm-2-nimbus, esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs, esdm-2-golang, esdm-2-csharp) emit apps that behave the
@@ -18,12 +18,18 @@ that counts towards a halt (1002 §2).
 blueprint 0.4. A generator at 0.3 implements none of them; where an R15 rule replaces an older one, the older one still holds
 for it.
 
-| Section                                                                                                                                        | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-|------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [0](#0-kinds), [1](#1-types), [2](#2-errors)                                                                                                   | kinds, types, error codes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| [3](#3-modules)                                                                                                                                | [HTTP](#http), [write](#write), [store](#store), [failure](#failure), [registry](#registry), [cursor](#cursor), [subscription](#subscription), [reaction](#reaction), [process](#process), [rows](#rows), [query](#query), [boundary](#boundary), [external](#external), [app](#app), [telemetry](#telemetry), [compose](#compose), [FEEL](#feel), [generator](#generator); from 0.4 [auth](#auth), [caller](#caller), [access](#access), [sign-in](#sign-in), [data classes](#data-classes), [custom fields](#custom-fields-and-field-types), [files](#files), [flags](#flags), [dev console](#dev-console), [client contract](#client-contract) |
-| [4](#4-constants), [5](#5-tricks), [6](#6-known-limit)                                                                                         | constants, speed, one known limit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| [7](#7-process-manager-document), [8](#8-process-manager-writes), [9](#9-hash-chain), [10](#10-telemetry-names), [11](#11-stored-shapes-of-04) | stored shapes, writes, hash formula, names, the tables of 0.4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+**Rules of 0.5.** The rules with the prefix R16, the rows marked "0.5" in sections 2 and 4 and section 12 belong to
+blueprint 0.5. A generator at 0.4 implements none of them; where an R16 rule replaces or widens an older one, the older one
+still holds for it. A rule of 0.5 that says "an app with a runtime part of 0.5" means an app that uses one of the rule groups
+of 0.5 other than the SBOM and the production setup, which every app gets as files only (R16-63): an app without such a
+part keeps the runtime behaviour of 0.4.
+
+| Section                                                                                                                                                                       | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [0](#0-kinds), [1](#1-types), [2](#2-errors)                                                                                                                                  | kinds, types, error codes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| [3](#3-modules)                                                                                                                                                               | [HTTP](#http), [write](#write), [store](#store), [failure](#failure), [registry](#registry), [cursor](#cursor), [subscription](#subscription), [reaction](#reaction), [process](#process), [rows](#rows), [query](#query), [boundary](#boundary), [external](#external), [app](#app), [telemetry](#telemetry), [compose](#compose), [FEEL](#feel), [generator](#generator); from 0.4 [auth](#auth), [caller](#caller), [access](#access), [sign-in](#sign-in), [data classes](#data-classes), [custom fields](#custom-fields-and-field-types), [files](#files), [flags](#flags), [dev console](#dev-console), [client contract](#client-contract); from 0.5 [rate limits](#rate-limits), [framing](#framing), [challenge](#challenge), [key ring](#key-ring), [audit](#audit), [second factor](#second-factor), [passkeys](#passkeys), [token end](#token-end), [file scan](#file-scan), [security set](#security-set), [production setup](#production-setup) |
+| [4](#4-constants), [5](#5-tricks), [6](#6-known-limit)                                                                                                                        | constants, speed, one known limit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| [7](#7-process-manager-document), [8](#8-process-manager-writes), [9](#9-hash-chain), [10](#10-telemetry-names), [11](#11-stored-shapes-of-04), [12](#12-stored-shapes-of-05) | stored shapes, writes, hash formula, names, the tables of 0.4 and 0.5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## Change rules
 
@@ -36,10 +42,11 @@ These rules keep the seven generators from drifting apart. They apply to every c
 2. **All seven, then commit.** A rule goes into every generator, on both of its targets. No generator commits a family change
    while another one still lacks it; the commits land as one wave.
 
-   **Exemption for 0.4.** On 2026-12-07 the owner froze esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs,
-   esdm-2-golang and esdm-2-csharp at 0.3.1. For 0.4 "all seven" in rules 2, 3 and 8 reads "every generator that is not
-   frozen", which is esdm-2-nimbus. The frozen generators keep blueprint 0.3.1 in their `modules.json` and get no R15 rule
-   until they are unfrozen; then each one takes up 0.4 as a whole. They read this repository at the tag `v0.3.1`.
+   **Exemption for 0.4 and 0.5.** On 2026-12-07 the owner froze esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs,
+   esdm-2-golang and esdm-2-csharp at 0.3.1. For 0.4 and 0.5 "all seven" in rules 2, 3 and 8 reads "every generator that is
+   not frozen", which is esdm-2-nimbus. The frozen generators keep blueprint 0.3.1 in their `modules.json` and get no R15 or
+   R16 rule until they are unfrozen; then each one takes up 0.4 and 0.5 as a whole. They read this repository at the tag
+   `v0.3.1`.
 3. **Same tests, same IDs.** [tests.md](tests.md) lists the family tests. Every generator has a test for each ID of level
    unit, live and vector, with the same cases, inputs and results, marked `blueprint-test: <ID>`. Pure logic is tested from the
    shared [vectors/](vectors/README.md). `conformance/blueprint_tests.py check <repo> --mode enforce` fails on a missing or
@@ -62,7 +69,8 @@ These rules keep the seven generators from drifting apart. They apply to every c
    both tiers, `core` and `full`. Until then it is marked "not released" here and in the changelog, and no generator
    publishes it. For 0.4 (see the exemption under rule 2) the gate is: every unit, live and vector ID of 0.3.1 and 0.4 in
    esdm-2-nimbus, the black-box checks of esdm-bench on `nimbus-esdb` and `nimbus-postgres`, and the suite of esdm-2-nimbus
-   green in `core` and `full`.
+   green in `core` and `full`. For 0.5 the gate is the same with every ID of 0.5 added, plus the security test set of
+   [1008](../proposals/1008-security-test-set.md) in `generate` mode on both nimbus targets (R16-55).
 
 ## 0. Kinds
 
@@ -183,6 +191,35 @@ process manager) 401 and 403 cannot happen (no token, R15-9), 501 is a skip that
 | a flag-gated door before the first read of the `url` flag source              | SERVICE_UNAVAILABLE    | STARTING                                                             | 503  |
 | a request body that does not arrive in time (R15-78)                          | REQUEST_TIMEOUT        | REQUEST_TIMEOUT                                                      | 408  |
 
+**From 0.5.** The refusals of the R16 rules, in the same envelope. In a reaction (a command sent by a policy, a process
+manager or a timer) 428, 429 and the factor 401 cannot happen: a reaction is never limited, challenged or checked for a
+factor (R16-10, R16-17, R16-35). 422 FILE_INFECTED cannot happen either, since a reaction carries no files (R15-49).
+
+| Case                                                                                                                               | error                 | details.errorCode, other details                                             | HTTP |
+|------------------------------------------------------------------------------------------------------------------------------------|-----------------------|------------------------------------------------------------------------------|------|
+| an empty rate bucket (R16-11)                                                                                                      | TOO_MANY_REQUESTS     | RATE_LIMITED, details.door, details.retryAfter (s); header `Retry-After`     | 429  |
+| a challenge door without `X-Challenge`, or one that does not decode (R16-17)                                                       | PRECONDITION_REQUIRED | CHALLENGE_REQUIRED, details.door                                             | 428  |
+| a challenge with a bad signature, another door, expired, wrong or used (R16-17)                                                    | FORBIDDEN             | CHALLENGE_FAILED, details.door                                               | 403  |
+| the used-challenge map of the process is full (R16-18)                                                                             | SERVICE_UNAVAILABLE   | BUSY, header `Retry-After: 1`                                                | 503  |
+| `GET /challenge` for a door that takes no challenge (R16-16)                                                                       | INVALID_INPUT         | INVALID_PARAMETER, details.parameter `door`                                  | 400  |
+| a `needs-factor` door, or an enrollment of R16-42, with a token that shows no factor (R16-35)                                      | UNAUTHORIZED          | FACTOR_REQUIRED, details.door; header `WWW-Authenticate` (RFC 9470)          | 401  |
+| a right password of an account with TOTP on (R16-39)                                                                               | UNAUTHORIZED          | FACTOR_REQUIRED, details.challenge, details.methods                          | 401  |
+| a wrong code, an unknown or used factor challenge, a failed passkey sign-in                                                        | UNAUTHORIZED          | SIGN_IN_FAILED                                                               | 401  |
+| a wrong code on TOTP confirm, remove or recovery renew (R16-37, R16-40)                                                            | INVALID_INPUT         | INVALID_INPUT, issue rule `code`                                             | 400  |
+| a failed passkey registration (R16-43)                                                                                             | INVALID_INPUT         | INVALID_INPUT, issue rule `passkey`                                          | 400  |
+| an empty `reason` of a lock door (R16-45)                                                                                          | INVALID_INPUT         | INVALID_INPUT, issue rule `minLength`                                        | 400  |
+| TOTP start while TOTP is on                                                                                                        | CONFLICT              | FACTOR_ON                                                                    | 409  |
+| TOTP confirm without a start, remove or renew while TOTP is off                                                                    | CONFLICT              | FACTOR_OFF                                                                   | 409  |
+| `lock-account` or `unlock-account` for an unknown account or one of another tenant                                                 | FORBIDDEN             | ACCESS_DENIED, details.door `lock-account` or `unlock-account`               | 403  |
+| an audit door whose actor list or access rule refuses, or a record without events (R16-29, R16-31)                                 | FORBIDDEN             | ACCESS_DENIED, details.door `audit` or `audit-callers`                       | 403  |
+| the caller audit door with an acting token, open or closed (R16-31)                                                                | FORBIDDEN             | ACTING_AS_REFUSED, details.door `audit-callers`                              | 403  |
+| a bad audit parameter (R16-29)                                                                                                     | INVALID_INPUT         | INVALID_PARAMETER, details.query `audit`, details.parameter                  | 400  |
+| a token whose `iat` is before its subject's not-before row (R16-47)                                                                | UNAUTHORIZED          | TOKEN_INVALID (the one body of R15-3)                                        | 401  |
+| a logout token that fails a check, is replayed, holds `nonce` or names `sid` only; a body that is no form or above 16 KiB (R16-49) | INVALID_INPUT         | LOGOUT_TOKEN_INVALID (the reason in the log only); `Cache-Control: no-store` | 400  |
+| the back-channel door before the issuer keys are loaded (R16-49)                                                                   | SERVICE_UNAVAILABLE   | STARTING                                                                     | 503  |
+| an infected upload (R16-51)                                                                                                        | UNPROCESSABLE         | FILE_INFECTED, details.field, details.signature                              | 422  |
+| a scan that fails while UPLOAD_SCAN_FAIL is `closed` (R16-51)                                                                      | SERVICE_UNAVAILABLE   | SCAN_UNAVAILABLE, header `Retry-After`                                       | 503  |
+
 ## 3. Modules
 
 The functions are those of the module map (1001 §2). A function is kind Fn unless its row says Service.
@@ -249,6 +286,16 @@ The functions are those of the module map (1001 §2). A function is kind Fn unle
   the body stalls longer than BODY_IDLE_TIMEOUT_MS, with 408 REQUEST_TIMEOUT. A header timeout is set
   where the runtime offers it; the README of the app names what the runtime does not offer, which a
   reverse proxy in front of the app then covers.
+- **R16-1:** From 0.5 the order of R15-1 is: body size and JSON (R11-20, R4-5), flag gate (501),
+  token (401, the not-before check of R16-47 included), rate limit (429), second factor (401,
+  R16-35) or challenge (428, 403, R16-17), actor list and custom roles (403), acting-as mode (403),
+  confirmed account (403), field checks (400), on an upload door the scan of R16-51 (422, 503),
+  access rule (403), then guards, invariants and boundaries (409). A door has a factor mark or a
+  challenge, never both (1002-E5, 0004-E15). On an upload door the body is still read only after
+  the confirmed check (R15-1, R15-47); the door checks the command's input schema (each file field
+  holding a file id) with the router's own 400 body before it scans, and each file part is scanned
+  after its size and kind check and before any file id is minted. A refusal writes nothing, in no
+  store, and a request refused before the rate check takes no token from a bucket.
 
 ### write
 
@@ -998,6 +1045,25 @@ invariants and policy mappings.
   (0004-W3): no account can be made.
 - **R15-55:** `modules.json` names blueprint 0.4.0 and lists the new modules `auth`, `access`,
   `personal`, `secrets`, `files`, `customFields`, `openapi`.
+- **R16-4:** The generator runs the lints of 0.5 and refuses a model with an error, with the
+  prefixed codes: 1002-E1 to E5 (rate annotations, challenge), 0003-E10 to E12 (audit), 0004-E5 (a
+  bad `claims.factor` shape), 0004-E15 to E17 (factor, passkeys), 0011-E8 and E9 (back-channel). It
+  warns 1002-W1 and W2, 0003-W4 and W5, 0004-W4 and W5.
+- **R16-46:** Only in a model that uses 0004 (an actor, a gated door or `actors: [anonymous]`), the
+  lint raises 0004-W4 for a command whose event ends a record (a forget command, an event named in
+  `endEvents`, or an event a state machine (0001) leads into a final state) that is public, or whose
+  actor list holds every actor of the domain while it has no access rule; and 0004-W5 for a command
+  that writes events and has neither an actors annotation nor a caller of its own (no route, no
+  reaction, no timer). A model without 0004 gets neither: all its doors are open, and `--strict`
+  keeps generating it as before. A command that lists `actors: [anonymous]` is open
+  on purpose (`anonymous` matches every caller, with or without a token) and gets no 0004-W5; the
+  register command of own sign-in is open by design and gets none either.
+- **R16-63:** `modules.json` names blueprint 0.5.0 and lists the new modules `rateLimit`,
+  `framing`, `challenge`, `keyRing`, `audit`, `factor`, `passkeys`, `tokenEnd`, `fileScan`, `sbom`,
+  `prodSetup`. A module of 0.5 the app does not use is listed as `{"files": [], "functions": {}}`,
+  the shape of 0.4; a module lists only the functions one of its files exports. `sbom` and
+  `prodSetup` are used in every app (R16-53, R16-56) but are files only: they do not turn the
+  runtime parts of 0.5 on, so an app without another part of 0.5 keeps the runtime of 0.4.
 - **R15-68:** Every name in a model is checked at load, on every target and also with
   `--skip-lint`: a kind name, a reference to one and a state machine state name match
   `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`; a field name (a property key of `data`, `state`, a read model
@@ -1204,7 +1270,9 @@ From 0.4: [0003](../proposals/0003-data-classes.md). The tables and the two data
   (`ops migrate`, run with the owner's credentials). The app role gets only what it needs: SELECT
   and INSERT on `eventstore`, no UPDATE, DELETE or TRUNCATE there, and it cannot GRANT itself more;
   it keeps CREATE on the schema for its runtime tables, and has DELETE on `personal_events`,
-  `secrets`, `outbox`, `sessions` and the custom field index.
+  `secrets`, `outbox`, `sessions` and the custom field index. From 0.5 `ops migrate` only changes
+  the schema: it skips the SECRETS_KEY check and the migrate service gets no key, while the api,
+  the worker and every other verb still exit 78 (or 3 MISCONFIGURED) without one.
 - **R15-59:** A 0007 boundary that compares a personal field finds the value by a keyed hash, never
   in the event payload (which holds only a reference). Each write of such a value also writes a row
   to `personal_lookup` (section D): the scope `<event type>/<field>`, the HMAC-SHA256 of the value,
@@ -1229,6 +1297,12 @@ From 0.4: [0003](../proposals/0003-data-classes.md). The tables and the two data
   event, so two records of one data subject keep their own values. A write of personal fields counts
   per data subject; above PERSONAL_WRITES_PER_MIN in a minute the door answers 429
   PERSONAL_WRITE_LIMIT and writes nothing; a reaction waits instead.
+
+- **R16-3:** From 0.5, on the EventSourcingDB target the app needs PostgreSQL also when the model has
+  an `audit` or `audit-callers` annotation (R16-28), or `auth.yaml` sets `logout.backChannel`
+  (R16-49). Boot exits 78 without `PG_URL` then, as in 0.4. An app with `audit` and no personal data
+  opens its own PostgreSQL connection for the index in each process that needs it, and its boot
+  step `audit index` exits 78 without `PG_URL`.
 
 ### custom fields and field types
 
@@ -1373,6 +1447,13 @@ From 0.4: additions to [1003](../proposals/1003-domain-console-contract.md).
   `sign_in_accounts`) back by the same span, so waits, windows and token and session lifetimes run
   out as if that time had passed. An access token already issued keeps its `exp`.
 
+From 0.5, an app with a runtime part of 0.5 has one app clock: every rule that measures time (buckets, challenges, codes,
+not-before rows) reads it, and while `DEV_CONSOLE=true` so do the token checks of `iat`, `exp` and `nbf`. In production it is
+the system clock. Such an app serves `POST /_dev/advance-clock` also without personal data; the body may also be
+`{seconds}`, a whole number from 1 to 86 400 (never beside `minutes` or `days`), and the step moves the app clock of every
+isolate of the process through its main isolate. The answer is `{ok, now}`, with `erased` where R15-84 sweeps. A restart
+sets the app clock back to the system clock.
+
 ### client contract
 
 From 0.4: [1004](../proposals/1004-client-contract.md).
@@ -1385,6 +1466,504 @@ From 0.4: [1004](../proposals/1004-client-contract.md).
 - **R15-53:** Every operation lists exactly the answers of section A that its door can give. In an
   app with `auth.yaml` every operation lists 401 (an invalid token fails on any door); every command
   lists 413 (R11-20).
+- **R16-2:** From 0.5 every operation also lists the answers of 0.5 its door can give: a limited
+  operation 429 with `Retry-After`, `RateLimit` and `RateLimit-Policy`, the two `RateLimit` headers
+  on its success answer, and the extension `x-rate-limit` `{door, count, windowS, burst, key}` as the
+  model and the generator's settings file give it (a deployment's own RATE_LIMITS_FILE may differ);
+  a challenge door 428 CHALLENGE_REQUIRED, 403 CHALLENGE_FAILED and the header parameter
+  `X-Challenge`; a `needs-factor` operation 401 FACTOR_REQUIRED; an upload operation 422
+  FILE_INFECTED and 503 SCAN_UNAVAILABLE (the scan is a deployment switch, so always); the audit,
+  factor, passkey, challenge, lock and back-channel doors with their answers of section 2 and the
+  schema components `AuditEntry`, `AuditPage`, `TokenPair`, `FactorChallenge`. A code that shares
+  its status with an older answer (FACTOR_REQUIRED, CHALLENGE_FAILED, BUSY, SCAN_UNAVAILABLE) widens
+  that answer's description and headers; `/auth/sign-in` answers 401 as `anyOf [Error,
+  FactorChallenge]`.
+
+### rate limits
+
+From 0.5: the rate limits of the [1002 rate limits and framing amendment](../proposals/1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing) (§1 to §5).
+
+- **R16-5:** A `command` or `query` may carry `esdm-extensions.io/rate-limit` (`<count>/<window>`,
+  a whole count of at least 1 and a window of RATE_WINDOWS), `esdm-extensions.io/rate-burst` (a
+  whole number of at least 1, default the count) and `esdm-extensions.io/rate-key` (a comma list of
+  `caller`, `tenant`, `address`, default `caller`). The same three on the `domain` document are the
+  default of every door that has none. The generated doors take the domain default under these door
+  names: `auth/<verb>` for each `/auth/*` route (`auth/sign-in`, `auth/sign-in/factor`, ...),
+  `files`, `audit`, `audit-callers`, `access/<command>` (the doors of roles and acting sessions),
+  `custom-fields/<command>`. A model without any rate annotation and without a settings file
+  (R16-9) limits nothing.
+- **R16-6:** A bucket holds at most `burst` tokens and starts full. It refills `count` tokens per
+  window, evenly and continuously (a fractional token count, refilled at each look from the time
+  since the last one, on the app clock). A request takes one token. With fewer than one token left
+  the request is refused (R16-11) and takes none.
+- **R16-7:** The key of a bucket is `<door>|<kind>|<value>`: `caller` is `caller.subject`, or the
+  client address (R15-71) for an anonymous caller; `tenant` is `caller.tenant`, or the `caller` key
+  without a tenant; `address` is the client address. With several kinds the request needs a token
+  from each bucket and takes one from each only when all have one.
+- **R16-8:** The buckets of one API process live in its main isolate; every HTTP isolate of the
+  process asks the main one by message, so the process counts as one. Processes do not share
+  buckets: the real limit is the count times the number of API processes. Buckets are memory only,
+  lost on a restart, never in a store; `RATE_LIMIT_STORE` set to anything but `memory` exits 78.
+  The main isolate drops a bucket that has been full for one window. With limits, `GET
+  /_dev/catalog` (1003) adds `limits`: one entry per door, sorted by door, `{door, limit: {count,
+  window, burst, key, store: "per process"} | null, challenge: {replay: "per process"} | null}`,
+  with the settings file applied.
+- **R16-9:** The settings file is `RATE_LIMITS_FILE`, default `rate-limits.yaml` in the app folder;
+  the generator copies it from `<model>/../rate-limits.yaml` or `<model>/../wiring/rate-limits.yaml`
+  as it copies `auth.yaml`. Its keys: `rate-limits.default` (`<count>/<window>`; it replaces the
+  domain limit and its burst, which becomes its count, while the domain's `rate-key` stays),
+  `rate-limits.doors.<door>` (`{limit, burst, key}`, or `limit: off`, which switches that door's
+  limit off), `rate-limits.tenants.<tenant>.factor` (a whole number of at least 1 that multiplies
+  count and burst of every bucket keyed by that tenant, and of `caller` buckets of callers of that
+  tenant), and `rate-limits.challenge.doors` (a list, R16-15). A door entry wins field by field over
+  the door's annotations: a missing burst is the count of the limit that applies, a missing key is
+  the door's own, then the domain's, then `caller`. With own sign-in the file accepts every `auth/*`
+  door name of 0.5, whether or not the app serves that door. A door name the app does not have, an
+  unknown key or a bad value exits 78 with the path of the bad entry.
+- **R16-10:** The rate check runs after the token check (R16-1). Never limited: `/health`,
+  `/health/*`, `/openapi.json`, `/.well-known/*`, `/_dev/*`, and every command sent by a policy, a
+  process manager or a timer. An inbound route (0010) is the door `inbound/<route>`; it has no rate
+  annotations in the model and gets a limit from the settings file only, whose only key for it is
+  `address`: any other key there exits 78.
+- **R16-11:** An empty bucket answers 429 RATE_LIMITED (section 2) with `Retry-After` and
+  `details.retryAfter`, both the whole seconds until one token is back, rounded up, at least 1, and
+  the message `<door>: too many requests, retry in <n> s`. Every answer of a limited door, refused
+  or not, carries `RateLimit-Policy: "<door>";q=<count>;w=<window in s>` and
+  `RateLimit: "<door>";r=<whole tokens left after this request>;t=<s until the next token>`, for
+  the bucket with the fewest tokens when there are several; `t` is 0 when the bucket is full and
+  else the whole seconds until the next token, rounded up, at least 1.
+- **R16-12:** A refusal logs one line at info level with the door and the key kinds, never a key
+  value.
+
+### framing
+
+From 0.5: §6 of the [1002 rate limits and framing amendment](../proposals/1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing).
+
+- **R16-13:** In an app with a runtime part of 0.5, without `FRAME_ANCESTORS`, every answer of the
+  app (JSON, files, errors, `/health`) carries `X-Frame-Options: DENY` and a
+  `Content-Security-Policy` whose `frame-ancestors` directive is `'none'` (API_CSP of R15-78,
+  unchanged). The app sets `DENY`, never the `SAMEORIGIN` of a framework default. `FRAME_ANCESTORS`
+  is in `.env.example` and in the compose file of every such app.
+- **R16-14:** `FRAME_ANCESTORS` is a space list of origins: `https://host` (an optional port), a
+  host with one leading wildcard label (`https://*.host.example`), or `'self'`. Set, every answer
+  except `/_dev/*` carries `frame-ancestors <the list>` in its policy (API_CSP becomes
+  `default-src 'none'; frame-ancestors <list>`) and no `X-Frame-Options`. An empty value or
+  `'none'` alone counts as unset. An entry that is not `https` (except `http://localhost` with an
+  optional port while `DEV_CONSOLE=true`), a bare `*`, a path, a query, or `'none'` beside other
+  entries exits 78 when the HTTP module loads, before any store opens. `/_dev/*` always answers
+  `frame-ancestors 'none'` and `X-Frame-Options: DENY`.
+
+### challenge
+
+From 0.5: the proof of work of §9 of the [1002 rate limits and framing amendment](../proposals/1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing).
+
+- **R16-15:** A door takes a challenge when it carries `esdm-extensions.io/challenge: "true"` or is
+  named in `rate-limits.challenge.doors` (R16-9). Only doors without a token: a model command or
+  query without `actors` (open, or `actors: [anonymous]`), the register command, `auth/sign-in`,
+  `auth/sign-in/factor`, `auth/reset-request`, `auth/passkey/sign-in`. The mark on a gated door is
+  1002-E5; a gated door named in the settings exits 78.
+- **R16-16:** `GET /challenge?door=<name>` answers 200 with `Cache-Control: no-store` and the ALTCHA
+  challenge `{algorithm: "SHA-256", challenge, maxnumber, salt, signature}`: `salt` is 12 random
+  bytes as hex followed by `?door=<name>&expires=<unix seconds>`, `expires` now plus CHALLENGE_MS;
+  `maxnumber` is CHALLENGE_COST; a secret number in `[0, maxnumber]` is drawn; `challenge` is the hex
+  SHA-256 of `salt` + the number as decimal text; `signature` the hex HMAC-SHA256 of `challenge`
+  under CHALLENGE_HMAC_SECRET. A door that takes no challenge is 400 INVALID_PARAMETER. The route
+  is the door `challenge`, limited by CHALLENGE_RATE unless `rate-limits.doors.challenge` says
+  otherwise.
+- **R16-17:** On a challenge door the header `X-Challenge` holds base64 of the JSON
+  `{algorithm, challenge, number, salt, signature}`. Missing or not decodable: 428
+  CHALLENGE_REQUIRED. It passes when the signature is the HMAC of `challenge`, `challenge` is the
+  SHA-256 of `salt` + `number`, `number` is at most CHALLENGE_COST, the salt's `door` is this door
+  and its `expires` is after now (app clock), and its id (the SHA-256 of `challenge`) was not used
+  before; else 403 CHALLENGE_FAILED. The comparison of the signature is constant time. The solution
+  never travels in the body, so a multipart door works the same. A reaction is never challenged.
+- **R16-18:** A used id is kept until its `expires`, in a map of the API process's main isolate
+  (as the buckets, R16-8), at most USED_CHALLENGES_MAX ids. When the map is full of unexpired ids,
+  the request answers 503 BUSY with `Retry-After: 1` and the id is not used up.
+- **R16-19:** CHALLENGE_COST may be set from 1 to 1 000 000; below CHALLENGE_COST_MIN only with
+  `DEV_CONSOLE=true`. It is checked at boot in every app with a limit or a challenge, and a bad
+  value exits 78. An app with a challenge door needs `CHALLENGE_HMAC_SECRET`, at least 32 bytes:
+  hex when it is an even run of at least 64 hex digits, else base64 (standard or URL-safe); without
+  it boot exits 78. There is no bypass header and no test token.
+
+### key ring
+
+From 0.5: the [0003 key ring and restore amendment](../proposals/0003-data-classes.md#amendment-2026-12-15-key-ring-and-restore). Every app with the personal store (0003: secrets, `forgotten`) gets the key ids, the boot check of R16-24, the forget replay of R16-26 and the `ops` verbs `rekey`, `forgotten-export` and `forgotten-import`.
+
+- **R16-20:** `SECRETS_KEY` is the current key and `SECRETS_KEYS_OLD` an optional comma list of
+  earlier keys; each is 32 bytes given as 64 hex digits or as strict base64 (padded and canonical:
+  a character outside the alphabet, a wrong padding or unused bits that are not zero is an error).
+  Spaces around a key and around a list entry are trimmed. A key that does not decode to 32 bytes,
+  an empty list entry, or the same key twice in the ring exits 78, naming the setting, never a key.
+- **R16-21:** Every root key gives three subkeys by HKDF-SHA256 (RFC 5869) with an empty salt:
+  the AES-256-GCM key of `encrypt` secrets (info `esdm/aead/v1`, 32 bytes), the HMAC-SHA256 key of
+  `personal_lookup` (info `esdm/lookup/v1`, 32 bytes), and the key id (info `esdm/key-id/v1`,
+  KEY_ID_BYTES, written as lower case hex). The root key is used directly only to read rows of the
+  0.4 format: there the AES key is the root key and the lookup key is HMAC-SHA256(root,
+  `personal-lookup`).
+- **R16-22:** `secrets` and `personal_lookup` get a nullable column `key_id`. Every new `encrypt`
+  row and every new lookup row is written under the current key's subkeys with its key id; a
+  `hash` row has none. Null means the 0.4 format. AES-GCM keeps a fresh 12-byte nonce per seal and
+  the storage key as additional data (R15-34). The database functions that write lookups and
+  secrets get a new version (R8-3), so a 0.4 process keeps calling the old ones during a rolling
+  update.
+- **R16-23:** A row with a key id opens under the ring key of that id. A 0.4 row is tried with the
+  root key of each ring key, the current one first. A boundary over a personal field (R15-59)
+  asks `personal_lookup` by scope and hash for every hash the ring gives (each ring key's lookup
+  subkey and its 0.4 lookup key); it does not compare `key_id`, since hashes under different keys
+  do not collide. So a known value is still found during a rotation.
+- **R16-24:** Before ready, boot counts the rows per `key_id` in `secrets` (kind `encrypt`) and in
+  `personal_lookup`; rows of the 0.4 format count under `legacy`. A key id that no ring key has
+  exits 78 with the message `no key of the ring has the key id <id> (<n> rows)`, `<n>` the sum over
+  both tables. When 0.4 rows exist, boot opens one 0.4 `encrypt` row, and recomputes one 0.4 lookup
+  row from its personal value (the `personal_events` row of the same subject and `event_id`, the
+  field of its `scope`, normalised as R15-59); when no ring key opens or matches it, boot exits 78
+  with `no key of the ring opens the rows of the 0.4 format`.
+- **R16-25:** `ops rekey` moves rows to the current key in batches of REKEY_BATCH: it opens and
+  seals each `encrypt` secret again, and recomputes each lookup hash from its personal value. A
+  row is updated only while its key id and its old value (secrets) or old hash (lookups) are
+  unchanged (compare and set), so a row a live write changed in the meantime, also under an old key
+  during a rolling update, is skipped and taken by a later batch. A secret no ring key opens, or a
+  lookup row whose personal row is gone, stays where it is. It can stop at any point; a second run
+  moves only what is left. Its answer is `{"verb":"rekey","moved":{"secrets":<n>,"lookups":<n>},
+  "left":{"<key id or legacy>":<n>},"left_by_table":{"secrets":{"<id>":<n>},"personal_lookup":{"<id>":<n>}}}`,
+  where `left` sums both tables and leaves out the current key; exit 0 when nothing of another key
+  is left, else 1. `ops rekey --check` changes nothing and answers `{"verb":"rekey","check":true,
+  "left":{...},"left_by_table":{...}}`, exit 0. Neither the event store nor the chain hashes of
+  `personal_events` change.
+- **R16-26:** Before ready, after R15-33, every role reads every event of the model's forget events
+  (the events of commands marked `esdm-extensions.io/forget`) from the event store: on PostgreSQL
+  one query on `eventstore` by `type`, on EventSourcingDB one EventQL query by type. The data
+  subject is the last part of the event's subject (`aggregate_id` on PostgreSQL). For every subject
+  not in `forgotten` it runs the erasure of R15-33 (chain, newest rows, secrets, lookups, files,
+  sign-in account with its sessions, tokens and passkeys, and the not-before row of R16-48 where
+  that table exists) and adds the id to `forgotten`. No event is written.
+- **R16-27:** `ops forgotten-export <file>` writes `{"exportedAt": <ISO>, "forgotten":
+  [{"subject", "at"}]}` with every row of `forgotten`, sorted by subject, and answers
+  `{"exported": <n>}`. `ops forgotten-import <file>` adds each subject to `forgotten` (an existing
+  row keeps its earlier `at`, a new row takes the list's `at`), runs the erasure of R16-26 for each,
+  writes no event, and answers `{"imported": <n>, "new": <n>}`, `imported` counting the distinct
+  subjects of the list. Both verbs read and write one folder only, `OPS_FILES_DIR` (default
+  `/app/ops-files`, made in the image); the api and the worker never get that right. A path outside
+  it, or an unreadable list, exits 1 with `BAD_FORGET_LIST` before any store opens, nothing
+  imported.
+
+### audit
+
+From 0.5: the [0003 audit log amendment](../proposals/0003-data-classes.md#amendment-2026-12-15-audit-log). The index table is in [section 12](#12-stored-shapes-of-05).
+
+- **R16-28:** An aggregate with `esdm-extensions.io/audit` (an actor list) gets the record audit door;
+  `audit-access` (a boolean FEEL rule over `record` and `caller`, default `true`) and
+  `audit-personal` (a boolean FEEL rule over `subject` and `caller`, default
+  `subject = caller.subject`) refine it. The domain with `esdm-extensions.io/audit-callers` (an
+  actor list) gets the caller audit door; `audit-callers-access` (over `subject` and `caller`,
+  default `subject = caller.subject`) refines it. Without them there is no door and no
+  `audit_index`. Each audited aggregate is listed in the door list of custom roles as
+  `audit:<aggregate>` with its `audit` actors and `grantable: true`, so a role may open it.
+- **R16-29:** `GET /audit/<context>/<aggregate>/<id>` takes `page` (default 1), `pageSize` (default
+  AUDIT_PAGE_DEFAULT, maximum AUDIT_PAGE_MAX), `sort` (`-time` default, or `time`), `types` (one
+  comma list of the aggregate's event names, as in the model), `from` and `to`
+  (`YYYY-MM-DDThh:mm:ss[.fraction]Z` only; `from` inclusive, `to` exclusive). Any other parameter,
+  a repeated one (`takes one value`), a value out of range or an unknown type is 400
+  INVALID_PARAMETER with the message of a 0008 parameter. Checks in the order of R16-1: token, rate
+  limit, actor list (`audit` actors or the custom role door), acting-as (allowed: the acted-for
+  user's rights), the parameters, then `audit-access` with the record's state loaded as a command
+  loads it (personal values joined). A refused actor list, a false rule, and a record without
+  events (refused before the rule runs, whatever the rule says) are all the same 403 ACCESS_DENIED
+  with `details.door` `audit`, so a wrong actor, an unknown id and a foreign id answer the same
+  bytes; a FEEL error or a non-boolean answer is a 500 (R15-14). The answer is `{items, total}` read
+  from the record's own stream in the event store, so a write is in it once its command answered.
+  `Cache-Control: private, no-store`.
+- **R16-30:** An entry is `{event, time, type, version, caller, changes}`: the store event id, its
+  time, the event's name in the model (`profile-changed`, without the domain prefix of the stored
+  type), `version` 1, the stored `caller` metadata (`subject`, `tenant`, and `realSubject` or
+  `system` when set), and one `{field, value}` per data field of the event, in schema order. The
+  value: a `none` field as stored; a `secret` field `{"secret": true}` always; a `personal` field
+  whose `personal_events` row is gone `{"erased": true}`; a `personal` field the reader may see
+  (`audit-personal` true for its data subject) the value this event wrote, never the newest value;
+  else `{"masked": true}`. The row of the value is the one whose `event_id` belongs to the event:
+  on PostgreSQL `personal_events.event_id` is `eventstore.id`; on EventSourcingDB it is the outbox
+  id that every event of the write carries in its metadata. Per data subject an event takes the
+  first row of its id, stored type and subject that no earlier event of the same write took, in
+  stream order, so two events of one write never share a row. A custom field is listed as
+  `customFields.<name>` and follows the personal rule with the record id as its subject. A file id
+  is shown as the id.
+- **R16-31:** `GET /audit/callers/<subject>` takes the same parameters (`types` over every event of
+  the model) and answers the same entries plus `record` (`{context, aggregate, id}`), for the
+  events whose `caller.subject` or `caller.realSubject` is `<subject>`, read from `audit_index`.
+  Checks: token, rate limit, the `audit-callers` actors (a refusal is 403 ACCESS_DENIED with
+  `details.door` `audit-callers`), an acting token refused with 403 ACTING_AS_REFUSED whether its
+  acting session is open or closed, then the parameters and `audit-callers-access` (false: 403
+  ACCESS_DENIED). Unless `<subject>` is the reader's own subject, only entries whose
+  `caller_tenant` is the reader's tenant are listed; a reader without a tenant sees only their own
+  entries. An entry of an aggregate without `audit` lists every field that is not `none` as
+  `{"masked": true}`.
+- **R16-32:** `audit_index` is fed on both targets by the subscription `audit-index`, which starts at
+  the beginning, takes every event type of the model's aggregates, keys its lanes by store subject
+  and has the durable cursor of every subscription (1002 §7). Each row is inserted with
+  `ON CONFLICT (event_id) DO NOTHING`, so a replay writes nothing twice. Every column comes from the
+  event store (`data_subjects` from the `$personal` references of the stored data), never from a
+  chain: `type` is the stored type, `position` the store event id as a number, and `record_tenant`
+  the caller tenant of the subject's first indexed event, else the row's own. It holds ids only and
+  `forget` does not touch it. The caller door answers what the subscription has applied.
+- **R16-33:** `ops rebuild-audit-index` deletes every row of `audit_index` and refills it in one pass
+  over the event store with the same inserts as R16-32, while the subscription may write beside it;
+  it answers `{"rebuilt": "audit-index", "rows": <n>}`, `rows` counting the model events the pass
+  read. Before the table exists (the app never started) it exits 2 with `NO_AUDIT_INDEX`; an app
+  without `audit` has no such verb (usage, exit 64).
+- **R16-34:** After `forget` the entries of the subject stay with their time, type, caller and
+  `none` values; its personal values answer `{"erased": true}` for every reader.
+
+### second factor
+
+From 0.5: the [0004 second factor amendment](../proposals/0004-actors-and-access.md#amendment-2026-12-15-second-factor). The new columns are in [section 12](#12-stored-shapes-of-05).
+
+- **R16-35:** `esdm-extensions.io/needs-factor: "true"` on a gated command or query: after the rate
+  check (R16-1), a token that does not pass `claims.factor` (R16-36) answers 401 FACTOR_REQUIRED
+  with `WWW-Authenticate: ` FACTOR_HEADER, plus `, acr_values="<the acr values, space separated>"`
+  when the rule names `acr`. An acting token passes only when the token itself shows the factor (it
+  was issued to the real person). A reaction is not checked.
+- **R16-36:** `auth.yaml` `claims.factor` is `{amr: [values]}` (passes when the token's `amr` list
+  holds one of them) or `{acr: [values]}` (passes when the token's `acr` string is one of them).
+  Both keys, an empty list or a value that is not a string is 0004-E5 and exits 78. In `issue`
+  mode the default is `{amr: [mfa]}`; in `key` and `issuer` mode there is none, and a model with a
+  `needs-factor` door and no `claims.factor` is 0004-E16.
+- **R16-37:** In `issue` mode, with an own token: `POST /auth/factor/totp/start` (no body) stores a
+  new 20-byte secret as the `encrypt` secret `<aggregate>/<account>/totp-pending` and answers
+  `{"uri": "otpauth://totp/<audience>:<sign-in name>?secret=<base32, no padding>&issuer=<audience>&algorithm=SHA1&digits=6&period=30"}`
+  (409 FACTOR_ON when TOTP is on). `POST /auth/factor/totp/confirm {code}` checks the code against
+  the pending secret, moves it to `<aggregate>/<account>/totp`, sets `sign_in_accounts.totp_step`
+  to the step of the code, answers `{"recoveryCodes": [...]}` (R16-40) and ends every other session
+  family of the account (409 FACTOR_OFF without a pending secret). `POST /auth/factor/totp/remove
+  {code}` with a current code deletes the secret, the recovery codes and `totp_step`, and ends every
+  other session family. A wrong code on confirm, remove or recovery renew is 400 INVALID_INPUT rule
+  `code` and counts one failure of the account's name key only (R15-23, R15-70). No event is
+  written. These doors check the token, the rate limit, the `mfa` need of R16-42, an acting token
+  (403), then the body fields, then the state (409), so a token without `mfa` on an account that
+  has a factor answers 401 FACTOR_REQUIRED before FACTOR_ON. An app in `issue` mode boots only with
+  a `SECRETS_KEY` that decodes (exit 78 otherwise), also when the model keeps no `encrypt` secret.
+- **R16-38:** TOTP follows RFC 6238 with TOTP_PARAMS: HMAC-SHA1, 6 digits, a 30 s step from the
+  Unix epoch, one step of drift either way, on the app clock. A code is accepted only for a step
+  above `sign_in_accounts.totp_step`, which is then set to that step in the same statement (compare
+  and set), so a code is never accepted twice, also not by two parallel requests.
+- **R16-39:** `POST /auth/sign-in` with the right password for an account with TOTP on answers 401
+  FACTOR_REQUIRED with `details.challenge` (32 random bytes as base64url, stored as SHA-256 in
+  `sign_in_tokens` with purpose `factor`, valid FACTOR_CHALLENGE_MS, single use) and
+  `details.methods` `["totp", "recovery"]`; that try gives its count back on the name and the
+  address key but does not clear the name's counter. `POST /auth/sign-in/factor {challenge, code}`
+  or `{challenge, recoveryCode}` uses the challenge up on any try and counts like a sign-in (check
+  and count first). Right: the token pair of a sign-in, the name's counter is cleared and the
+  address gets its try back. Wrong, used or expired: 401 SIGN_IN_FAILED, counted per name and per
+  address (R15-23); an unknown challenge counts under the address only. The Argon2id cap (R15-73)
+  is not touched by this step.
+- **R16-40:** Confirm and `POST /auth/factor/recovery/renew {code}` (a current TOTP code) answer
+  RECOVERY_CODES new codes, once: each 80 random bits as 16 lower case base32 characters (RFC 4648
+  alphabet) in four groups of four joined by `-`. They are stored as the SHA-256 of the code
+  without `-`, spaces and case, in `sign_in_tokens` with purpose `recovery` and `expires_at`
+  `infinity`, single use. A new set deletes the old one. A recovery code is compared after the same
+  folding.
+- **R16-41:** An own access token carries `amr` (RFC 8176): `["pwd"]` after a password only,
+  `["pwd", "otp", "mfa"]` after a TOTP code, `["pwd", "mfa"]` after a recovery code, `["swk",
+  "mfa"]` after a passkey. `sessions.amr` is written on the first row of a family, and a refresh
+  issues the family's `amr`; a family started before 0.5 has none and issues `["pwd"]`. The
+  default factor rule (R16-36) passes every value list that holds `mfa`.
+- **R16-42:** On an account that has a factor (TOTP on or a passkey), TOTP start, passkey
+  registration and recovery renew need an own token whose `amr` holds `mfa`; otherwise 401
+  FACTOR_REQUIRED with the header of R16-35. The doors of R16-37 to R16-43 refuse an acting token
+  (403 ACTING_AS_REFUSED).
+- **R16-45:** In `issue` mode with `role-admins`, the `access` context gets `lock-account` and
+  `unlock-account` (`POST /access/lock-account {account, reason}`, `POST /access/unlock-account
+  {account, reason}`; `reason` 1 to 500 characters, an empty one 400 rule `minLength`), open to the
+  role-admin actors, refusing an acting token. The account must be in `sign_in_accounts` with the
+  caller's tenant; else 403 ACCESS_DENIED with the same body for an unknown and a foreign account.
+  `lock-account` writes `account-locked {account, reason}` on the tenant's stream of the `access`
+  context (one subject per tenant, as roles), then sets `locked_at` and ends every session family
+  of the account; the check of R15-80 refuses its tokens on their next request. `unlock-account`
+  writes `account-unlocked {account, reason}` and clears `locked_at`. Both answer `{"account":
+  <id>}`. In `key` and `issuer` mode there is no lock door: the provider locks accounts, and R16-48
+  ends live tokens.
+
+### passkeys
+
+From 0.5: §4 of the [0004 second factor amendment](../proposals/0004-actors-and-access.md#amendment-2026-12-15-second-factor).
+
+- **R16-43:** Passkeys exist only with `issue.passkeys: {rpId, origins}` in `auth.yaml`; a missing
+  `rpId`, an empty `origins` list, or an origin that is not a bare origin with `https` (or
+  `http://localhost` with any port) is 0004-E17, and at boot an `http://localhost` origin without
+  `DEV_CONSOLE=true` exits 78. Doors: `POST /auth/passkey/register-options` and
+  `/auth/passkey/register` (own token), `POST /auth/passkey/sign-in-options` and
+  `/auth/passkey/sign-in` (open). They follow the WebAuthn Level 3 ceremonies with attestation
+  `none`, `userVerification: "required"`, resident keys preferred, the algorithms ES256 and RS256.
+  `register-options` answers the creation options JSON itself: `rp {id, name}` (the name is the
+  audience), `user {id, name, displayName}` (`id` the base64url SHA-256 of the account id, the names
+  the sign-in name), `challenge`, `pubKeyCredParams` ES256 then RS256, `timeout`
+  FACTOR_CHALLENGE_MS, `excludeCredentials`, `authenticatorSelection {residentKey: preferred,
+  requireResidentKey: false, userVerification: required}`, `attestation: none`;
+  `sign-in-options` answers `{challenge, rpId, timeout, userVerification: required,
+  allowCredentials: []}`; the options doors take the body `{}`. `register` and `sign-in` take the
+  credential's Level 3 JSON (`id`, `rawId`, `type`, `response`, `clientExtensionResults`) as the
+  whole body; `register` answers `{"credentialId": <base64url>}`. A challenge is 32 random bytes,
+  stored as SHA-256 in `sign_in_tokens` with purpose `passkey`, single use (any try uses it up),
+  valid FACTOR_CHALLENGE_MS; a registration challenge belongs to its account, a sign-in challenge
+  is a row with the account `''`, and one kind never passes for the other. Registration takes only
+  `fmt: none` with an empty `attStmt` and a COSE key of ES256 (P-256) or RS256 of at least 2048
+  bits; anything else is 400 INVALID_INPUT rule `passkey` (issue path `response`). A sign-in checks
+  the origin, the `rpId` hash, the UV flag, the signature, a sent `userHandle` against the
+  credential's account, and that the signature counter rose (or both are 0); the new counter is
+  written with compare and set on the old one, so of two parallel assertions with one counter
+  value only one passes. It answers the token pair with `amr` `["swk", "mfa"]`. A passkey sign-in
+  counts one try under the address key before its checks (R15-70) and a success gives it back; a
+  failure is 401 SIGN_IN_FAILED. A new passkey ends no other session.
+- **R16-44:** A passkey is a row of `sign_in_passkeys` (section 12), never an event; the table is
+  made with the other sign-in tables in every 0.5 app with own sign-in. `forget` of the account,
+  and so the forget replay of R16-26, deletes its passkeys, its `totp` and `totp-pending` secrets,
+  `totp_step` and its `factor`, `recovery` and `passkey` tokens with the account (R15-33).
+
+### token end
+
+From 0.5: the [0011 early token end amendment](../proposals/0011-oidc-verification.md#amendment-2026-12-15-early-token-end).
+
+- **R16-47:** In `key` and `issuer` mode, in an app that has PostgreSQL (R15-29, R16-3), the gate
+  reads `token_not_before` for the token's `sub` after the signature and claims checks, and for an
+  acting token also for `act.sub`. A token whose `iat` is before the row's `not_before` (whole
+  seconds), or that has no `iat` while a row exists, is 401 TOKEN_INVALID with the body of R15-3.
+  The read is one indexed lookup per request, with no cache; a table that does not exist reads as
+  no row. An `issue` app has no such table: it ends tokens by their session family.
+- **R16-48:** A row is written with `not_before` = the next whole second after the write
+  (`floor(now) + 1`, on the app clock), so a token issued in the same second ends too, keeping the
+  later time on a conflict, by: `forget` (after the forget write, retried until done, repeated at
+  boot for every forgotten id), the back-channel door (R16-49), and `ops token-end <subject>`
+  (answers `{"ended": <subject>, "notBefore": <ISO>}`; exit 2 with `NO_TOKEN_TABLE` in an app
+  without the table). In dev mode `ops token-end` takes the app clock of the running api, and the
+  system clock when no api answers. Rows are never swept.
+- **R16-49:** With `logout.backChannel: true` (needs `issuer`, 0011-E8, and `logout.clientId`,
+  0011-E9; the door exists only in `issuer` mode) the app serves `POST /auth/backchannel-logout`
+  with an `application/x-www-form-urlencoded` body `logout_token=<JWT>` of at most 16 KiB. The
+  logout token passes when its signature verifies with the issuer's key set (R15-10), `iss` is the
+  issuer, `aud` holds `logout.clientId`, `iat` and `exp` are there and `exp` is not past
+  (CLOCK_SKEW_S), `events` holds the key BACKCHANNEL_EVENT, `sub` is there, `nonce` is not, and its
+  `jti` was not seen before (kept in `logout_jti` until its `exp`; spent rows are swept on each
+  logout write). Then the row of R16-48 is written for `sub`, also for a subject the app does not
+  know, so the answer tells nothing about which subjects exist, and the answer is 200 with an empty
+  body and `Cache-Control: no-store`. Every failure, a body that is no form or too large and a
+  `sid` without `sub` included, is 400 INVALID_INPUT LOGOUT_TOKEN_INVALID with `Cache-Control:
+  no-store`; the reason is logged at info level. Before the issuer keys are loaded the door answers
+  503 STARTING. The door takes the rate limit of `auth/backchannel-logout`.
+
+### file scan
+
+From 0.5: the [0012 safe downloads and scan amendment](../proposals/0012-uploads.md#amendment-2026-12-15-safe-downloads-and-scan).
+
+- **R16-50:** Every answer of `GET /files/<id>` carries `Content-Security-Policy:` FILE_CSP,
+  `X-Content-Type-Options: nosniff`, and, unless the stored type is one of INLINE_IMAGE_TYPES,
+  `Content-Disposition: attachment; filename="<file id>.<ext>"` with the extension of
+  FILE_EXTENSIONS for the stored type. It carries `Cross-Origin-Resource-Policy: same-origin`, and
+  `cross-origin` only for a public file while `FILES_CORP=cross-origin`, also in dev mode; a value
+  of `FILES_CORP` other than empty, `same-origin` or `cross-origin` exits 78.
+- **R16-51:** With `UPLOAD_SCAN` set, each file part is scanned after its size and kind check and
+  before its id is minted, within UPLOAD_SCAN_MS. Infected: 422 FILE_INFECTED naming the field and
+  the signature; nothing is stored and the log line names the field, the signature and the caller,
+  never the bytes. A scan error or timeout: with `UPLOAD_SCAN_FAIL=closed` (the default) 503
+  SCAN_UNAVAILABLE with `Retry-After: <SCAN_RETRY_AFTER_S>` and nothing stored; with `open` the file
+  is accepted and a warning logged. Unset, uploads behave as in 0.4. A value of `UPLOAD_SCAN` that is
+  not `clamd://<host>:<port>` or `unix:///<path>`, or of `UPLOAD_SCAN_FAIL` other than `closed` or
+  `open`, exits 78 before any store opens.
+- **R16-52:** The built-in adapter speaks clamd `zINSTREAM`: chunks of at most SCAN_CHUNK_BYTES, each
+  after a 4-byte big-endian length, then a zero length. `stream: OK` is clean, `stream: <name> FOUND`
+  is infected with `<name>`, anything else (`INSTREAM size limit exceeded` included) is an error.
+  The app starts while the scanner is down. `/health` keeps its shape and adds `uploads: "ok" |
+  "degraded"` under `status`: `ok` when the scanner answered `PONG` to a `zPING` within SCAN_FRESH_MS
+  or no scanner is set; the app pings every SCAN_PING_MS.
+
+### security set
+
+From 0.5: [1008](../proposals/1008-security-test-set.md).
+
+- **R16-53:** Every app has a software bill of materials, `sbom.cdx.json` (CycloneDX 1.6 JSON). Since
+  the generator writes no lock file, it is made in the image build: a build stage installs the
+  dependencies and runs `deno task sbom`, which writes `/app/sbom.cdx.json` from the lock: one
+  component per package of the lock (jsr and npm) and per module that `deno info` reaches from the
+  entry points, each with its purl (jsr packages with the purl type `jsr`), its version and, where
+  the registry gives one, its licence (npm packages from their `package.json`); plus the base image
+  as one `container` component with its digest. It is checked with cyclonedx-cli.
+- **R16-54:** The app has `deno task audit`: it runs osv-scanner, its version pinned by digest,
+  over the SBOM (`scan source -L sbom.cdx.json`), offline with a local database folder
+  (`OSV_OFFLINE_DB=<dir>`). A finding with a CVSS base score of at least AUDIT_FAIL_CVSS, or with no
+  score, fails unless `security-waivers.yaml` in the app folder (or the file of `--waivers`) lists
+  its id or an alias with a non-empty `reason` and an `until` date that is not past; an expired
+  waiver fails again. Findings below the bar are listed in the report. A generator's own tests use a
+  recorded scanner output, never the network. A waiver for a dependency the generator cannot raise
+  ships with every app, with its reason and an `until` date.
+- **R16-55:** The 1008 runner, which ships with the reference generator until a second generator
+  needs it, passes every check in `generate` mode on the kit's two probe models (one in `issue`
+  mode, one in `key` mode; each check names the one it runs on), on both targets. The set of 0.5 is
+  the list of 1008 §3 plus these checks, each named after the test ID that proves it inside the
+  generator: `R16-11.rate-limited`, `R16-13.frame-deny`, `R16-17.challenge-replay`,
+  `R16-35.factor-required`, `R16-47.forget-ends-token`, `R16-50.download-headers`,
+  `R16-29.foreign-record-403`. Limits of the runner: at most SECURITY_MAX_CONNECTIONS at once and
+  SECURITY_CHECK_MS per check; a timing bound is checked on the 95th percentile.
+
+### production setup
+
+From 0.5: [1009](../proposals/1009-production-setup.md).
+
+- **R16-56:** The generator writes for every app, beside the dev `compose.yaml`: `compose.prod.yaml`,
+  `Caddyfile`, `ops/backup.sh`, `ops/restore-test.sh`, `ops/mongo-init.js`, `ops/clamd.conf`,
+  `ops/caddy.Dockerfile`, and a section "Production" in the README with the restore runbook
+  (R16-61) and the host timer lines of R16-59 and R16-60. Every password, token and key the file
+  uses is named in its header and read as `${NAME:?}`; it needs `APP_DOMAIN` when it starts, not when
+  it is generated (the app gets `APP_BASE_URL=https://${APP_DOMAIN}`).
+- **R16-57:** The proxy is the official Caddy image pinned by digest, without plugins, on a network
+  `edge` with the subnet PROXY_SUBNET and the fixed address PROXY_ADDRESS; the API container gets
+  `TRUSTED_PROXIES=<PROXY_ADDRESS>/32`, never the whole subnet. Only the proxy publishes ports:
+  80/tcp, 443/tcp, 443/udp. It redirects HTTP to HTTPS, gets certificates for `APP_DOMAIN` by ACME,
+  sets `Strict-Transport-Security: max-age=<HSTS_MAX_AGE>`, takes no incoming `X-Forwarded-For` as
+  trusted, sets `request_body max_size` per route (MAX_BODY_BYTES, or for an upload door the sum of
+  its fields' limits plus MAX_BODY_BYTES), the server timeouts `read_header` PROXY_READ_HEADER_S,
+  `read_body` PROXY_READ_BODY_S and `idle` PROXY_IDLE_S, and answers 404 itself for `/health`,
+  `/health/subscriptions`, every other `/health/*` path except `/health/ready`, and `/_dev` with
+  `/_dev/*`. Proxy and API get `ulimits.nofile` PROXY_NOFILE.
+- **R16-58:** In `compose.prod.yaml` no store publishes a port. MongoDB starts with the root user
+  `root` and `MONGO_INITDB_ROOT_PASSWORD`; `ops/mongo-init.js` makes the user `MONGO_USER` with
+  `readWrite` on the app's database only, and the user `backup` with the built-in role `backup` and
+  the password `MONGO_BACKUP_PASSWORD`. PostgreSQL has the owner and app roles of R15-35;
+  EventSourcingDB its API token. Each store's data is on a named volume; the files of 0012 on
+  `files-data`.
+- **R16-59:** The service `backup` (profile `ops`, run by a host timer at BACKUP_SCHEDULE) runs in
+  this order and stops at the first failure with a non-zero exit: (1) `mongodump --archive --gzip`
+  of the app database as `backup`; (2) the event store: `pg_dump -Fc` of the event store database on
+  the PostgreSQL target, or on EventSourcingDB its backup API (`create-backup`): a full backup on
+  Sundays or when there is no chain yet, else an increment after the last backed up event, the
+  chain kept in a `backup-state` volume, and an increment the store refuses starting a new chain
+  with a full backup; (3) on EventSourcingDB, `pg_dump -Fc` of the PostgreSQL database; (4) `ops
+  forgotten-export` (R16-27); (5) the `files-data` volume; (6) `restic backup` of all of it as one
+  snapshot to `RESTIC_REPOSITORY` with `RESTIC_PASSWORD`, every snapshot holding the whole chain,
+  then `restic forget --prune` with BACKUP_KEEP, and on Sundays `restic check`. It ends with one
+  JSON line `{"ok", "snapshot", "parts": [{name, kind, bytes}]}`, `name` one of `eventstore`,
+  `postgres`, `mongo`, `files` (the parts the target has), `kind` `full` or `incremental`. No key
+  (`SECRETS_KEY`, `SECRETS_KEYS_OLD`, the signing key) is in a backup.
+- **R16-60:** The service `restore-test` (profile `ops`, run by a host timer at
+  RESTORE_TEST_SCHEDULE) restores the newest snapshot into a throwaway compose project
+  `<project>-restore-test` made from `compose.prod.yaml` without ports, on a network of its own,
+  runs `ops forgotten-import` of the snapshot's list and `ops verify`, boots the app against it until
+  `/health/ready` is 200 (at most RESTORE_READY_S), prints one JSON line `{"ok", "snapshot",
+  "verify": {"broken", "personalBroken"}}`, removes everything, and exits 0 only when `ok`. Both
+  `backup` and `restore-test` are compose services with the Docker CLI and the Docker socket; restic
+  runs in a helper container.
+- **R16-61:** The runbook in the README orders a restore: stop the app; restore MongoDB, the event
+  store, PostgreSQL and the files from one snapshot; `ops forgotten-import` of the newest forget
+  list (which may be newer than the snapshot); end every session (`UPDATE sessions SET ended_at =
+  now() WHERE ended_at IS NULL`, as the owner); boot. It names how long a retired key must stay in
+  the secret store: as long as a kept snapshot holds rows of its key id.
+- **R16-62:** The profiles `crowdsec`, `ratelimit`, `waf`, `scan` and `pitr` are off by default.
+  `scan` (always present) adds `clamav/clamav` pinned by digest on the compose network, never
+  published, with `ops/clamd.conf` setting `StreamMaxLength` to the largest upload limit of the model
+  plus 1 MB, rounded up to whole MB, and sets `UPLOAD_SCAN=clamd://clamd:3310` on the API.
+  `crowdsec`, `ratelimit` and `waf` build the Caddy image of `ops/caddy.Dockerfile` (one `xcaddy
+  build` with the CrowdSec bouncer, a rate limit plugin and Coraza with the OWASP Core Rule Set, each
+  plugin pinned to a tag that builds with the others); `PROXY_IMAGE` and the switches
+  `PROXY_CROWDSEC`, `PROXY_RATELIMIT` and `PROXY_WAF` pick the snippets the Caddyfile imports.
+  `pitr` adds pgBackRest with WAL archiving on the PostgreSQL target.
 
 ## 4. Constants
 
@@ -1480,14 +2059,53 @@ One value each, in every generator. Times are in milliseconds unless a unit is n
 | Compose healthcheck                                          | every 1 s while starting (start period 120 s), every 30 s after, timeout 5 s, 3 retries                                                                                                                                                                                                       |                      |
 | App container limit                                          | cpus 2, memory 1 GiB for every app container (api, worker); HTTP threads = APP_CPUS when handlers do not block, up to 10 request threads when they do; the CPU limit is the same for both                                                                                                     |                      |
 
-| Exit code | App                                                                                                                                        | `ops`                                                                                                                                                                                       |
-|-----------|--------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 0         | ok                                                                                                                                         | ok                                                                                                                                                                                          |
-| 1         | failure: a part that ended or cannot start (R11-30), the third failure of a boot step (R11-27), a loop that stood still (R11-29, also 137) | halted, degraded, a refused repair (NOT_HALTED, WRONG_EVENT), or a broken hash chain (`verify`)                                                                                             |
-| 2         |                                                                                                                                            | unknown id (UNKNOWN_SUBSCRIPTION, UNKNOWN_PROCESS, UNKNOWN_INSTANCE); from 0.4 also UNKNOWN_READ_MODEL (`rebuild-index`), an unknown name and NO_SIGN_IN (`lock-account`, `unlock-account`) |
-| 3         |                                                                                                                                            | store (STORE_UNAVAILABLE, MISCONFIGURED)                                                                                                                                                    |
-| 64        | bad APP_ROLE                                                                                                                               | usage: nothing on stdout, the usage on stderr                                                                                                                                               |
-| 78        | configuration: what the table under [failure](#failure) calls misconfigured, at boot; never a crash loop                                   |                                                                                                                                                                                             |
+**From 0.5.**
+
+| Name                                                   | Value                                                                                              | Proposal                  |
+|--------------------------------------------------------|----------------------------------------------------------------------------------------------------|---------------------------|
+| RATE_WINDOWS                                           | `1s` = 1, `1m` = 60, `1h` = 3 600, `1d` = 86 400 seconds                                           | 1002 rate limits §1       |
+| RATE_LIMITS_FILE                                       | `rate-limits.yaml` (R16-9)                                                                         | 1002 rate limits §2       |
+| RATE_LIMIT_STORE                                       | `memory` only, per API process (R16-8)                                                             | 1002 rate limits §5       |
+| X_FRAME_OPTIONS                                        | `DENY` without FRAME_ANCESTORS, absent with it (R16-13)                                            | 1002 rate limits §6       |
+| CHALLENGE_COST / CHALLENGE_COST_MIN                    | 50 000 / 1 000 (below only in dev mode) (R16-19)                                                   | 1002 rate limits §9       |
+| CHALLENGE_MS                                           | 300 000 (5 min)                                                                                    | 1002 rate limits §9       |
+| CHALLENGE_RATE                                         | 30/1m, burst 30, key `address` (R16-16)                                                            | 1002 rate limits §9       |
+| USED_CHALLENGES_MAX                                    | 100 000 ids per API process (R16-18)                                                               | 1002 rate limits §9       |
+| HKDF labels                                            | `esdm/aead/v1`, `esdm/lookup/v1`, `esdm/key-id/v1`; 0.4 lookup label `personal-lookup`             | 0003 key ring §2          |
+| KEY_ID_BYTES                                           | 8 (16 hex digits)                                                                                  | 0003 key ring §3          |
+| REKEY_BATCH                                            | 500 rows                                                                                           | 0003 key ring §6          |
+| AUDIT_PAGE_DEFAULT / AUDIT_PAGE_MAX                    | 50 / 200                                                                                           | 0003 audit log §2         |
+| TOTP_PARAMS                                            | HMAC-SHA1, 6 digits, 30 s step, drift 1 step, secret 20 bytes                                      | 0004 second factor §3     |
+| FACTOR_CHALLENGE_MS                                    | 300 000 (5 min), also the passkey ceremony                                                         | 0004 second factor §3, §4 |
+| RECOVERY_CODES                                         | 10 codes of 80 bits, 16 base32 characters each                                                     | 0004 second factor §3     |
+| FACTOR_HEADER                                          | `Bearer error="insufficient_user_authentication", error_description="A second factor is required"` | 0004 second factor §1     |
+| BACKCHANNEL_EVENT                                      | `http://schemas.openid.net/event/backchannel-logout`                                               | 0011 early token end §3   |
+| LOGOUT_BODY_MAX_BYTES                                  | 16 384 (R16-49)                                                                                    | 0011 early token end §3   |
+| FILE_CSP                                               | `default-src 'none'; frame-ancestors <'none' or FRAME_ANCESTORS>; sandbox`                         | 0012 safe downloads §1    |
+| INLINE_IMAGE_TYPES                                     | `image/png`, `image/jpeg`, `image/gif`, `image/webp`                                               | 0012 safe downloads §1    |
+| FILE_EXTENSIONS                                        | png, jpg, gif, webp, pdf, odt, ods, odp, docx, xlsx, pptx, txt; any other type `bin`               | 0012 safe downloads §1    |
+| UPLOAD_SCAN_MS / SCAN_RETRY_AFTER_S                    | 30 000 / 5                                                                                         | 0012 safe downloads §2    |
+| SCAN_CHUNK_BYTES / SCAN_PING_MS                        | 65 536 / 10 000                                                                                    | 0012 safe downloads §2    |
+| SCAN_FRESH_MS                                          | 30 000: `uploads` is `ok` while the last `PONG` is this recent (R16-52)                            | 0012 safe downloads §2    |
+| AUDIT_FAIL_CVSS                                        | 7.0 (high); a finding without a score counts as high                                               | 1008 §4                   |
+| SECURITY_MAX_CONNECTIONS / SECURITY_CHECK_MS           | 200 / 60 000                                                                                       | 1008 §1                   |
+| PROXY_READ_HEADER_S / PROXY_READ_BODY_S / PROXY_IDLE_S | 10 / 60 / 120                                                                                      | 1009 §1                   |
+| PROXY_NOFILE                                           | 65 536                                                                                             | 1009 §1                   |
+| HSTS_MAX_AGE                                           | 31 536 000                                                                                         | 1009 §1                   |
+| PROXY_SUBNET / PROXY_ADDRESS                           | `172.31.250.0/24` / `172.31.250.2`                                                                 | 1009 §1                   |
+| BACKUP_SCHEDULE / RESTORE_TEST_SCHEDULE                | daily 02:30 / Sundays 04:00, host local time                                                       | 1009 §3, §4               |
+| BACKUP_KEEP                                            | `--keep-daily 7 --keep-weekly 4 --keep-monthly 6`                                                  | 1009 §3                   |
+| RESTORE_READY_S                                        | 300                                                                                                | 1009 §4                   |
+| CLOCK_STEP_MAX_S                                       | 86 400, the largest `seconds` of one `advance-clock` call                                          | 1003                      |
+
+| Exit code | App                                                                                                                                        | `ops`                                                                                                                                                                                                                                                                              |
+|-----------|--------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 0         | ok                                                                                                                                         | ok                                                                                                                                                                                                                                                                                 |
+| 1         | failure: a part that ended or cannot start (R11-30), the third failure of a boot step (R11-27), a loop that stood still (R11-29, also 137) | halted, degraded, a refused repair (NOT_HALTED, WRONG_EVENT), or a broken hash chain (`verify`); from 0.5 also rows of another key left (`rekey`) and BAD_FORGET_LIST (`forgotten-export`, `forgotten-import`)                                                                     |
+| 2         |                                                                                                                                            | unknown id (UNKNOWN_SUBSCRIPTION, UNKNOWN_PROCESS, UNKNOWN_INSTANCE); from 0.4 also UNKNOWN_READ_MODEL (`rebuild-index`), an unknown name and NO_SIGN_IN (`lock-account`, `unlock-account`); from 0.5 also NO_TOKEN_TABLE (`token-end`) and NO_AUDIT_INDEX (`rebuild-audit-index`) |
+| 3         |                                                                                                                                            | store (STORE_UNAVAILABLE, MISCONFIGURED)                                                                                                                                                                                                                                           |
+| 64        | bad APP_ROLE                                                                                                                               | usage: nothing on stdout, the usage on stderr                                                                                                                                                                                                                                      |
+| 78        | configuration: what the table under [failure](#failure) calls misconfigured, at boot; never a crash loop                                   |                                                                                                                                                                                                                                                                                    |
 
 ## 5. Tricks
 
@@ -1676,3 +2294,26 @@ refuses to start without it.
 
 The init script of a new volume makes both roles and removes the password of the image's
 superuser. An existing volume from 0.3 is moved by a dump and a restore as the owner.
+
+## 12. Stored shapes of 0.5
+
+PostgreSQL tables of the R16 rules, on every target that has PostgreSQL (R15-29, R16-3).
+
+| Table              | Columns                                                                                                                                                                                                                                                                        | Written by             |
+|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------|
+| `secrets`          | as 0.4 plus `key_id` (text, null for `hash` rows and the 0.4 format)                                                                                                                                                                                                           | R16-22, R16-25         |
+| `personal_lookup`  | as 0.4 plus `key_id` (text, null for the 0.4 format); index (`scope`, `key_id`, `hash`)                                                                                                                                                                                        | R16-22, R16-25         |
+| `audit_index`      | `event_id` (key), `position`, `store_subject`, `context`, `aggregate`, `record_id`, `type` (the stored type), `time`, `caller_subject`, `caller_real`, `caller_tenant`, `data_subjects` (text[]), `record_tenant`; indexes (`caller_subject`, `time`), (`caller_real`, `time`) | R16-32, R16-33         |
+| `sign_in_accounts` | as 0.4 plus `totp_step` (bigint, null while TOTP is off)                                                                                                                                                                                                                       | R16-37, R16-38         |
+| `sessions`         | as 0.4 plus `amr` (jsonb, on the first row of a family: the list of the sign-in that started it)                                                                                                                                                                               | R16-41                 |
+| `sign_in_tokens`   | as 0.4; new purposes `factor`, `recovery`, `passkey` (a sign-in challenge has the account `''`)                                                                                                                                                                                | R16-39, R16-40, R16-43 |
+| `sign_in_passkeys` | `credential_id` (key, base64url), `account`, `public_key` (COSE, base64url), `counter` (bigint), `transports` (jsonb), `created_at`                                                                                                                                            | R16-43, R16-44         |
+| `token_not_before` | `subject` (key), `not_before` (timestamptz, whole seconds); only in `key` and `issuer` apps                                                                                                                                                                                    | R16-48                 |
+| `logout_jti`       | `jti_hash` (key, SHA-256 hex), `expires_at`                                                                                                                                                                                                                                    | R16-49                 |
+
+Secrets keys new in 0.5: `<aggregate>/<account>/totp` and `<aggregate>/<account>/totp-pending` (`encrypt`). The app role of
+R15-35 gets DELETE on `sign_in_passkeys` and `logout_jti`, and on `audit_index` (for R16-33, which the owner runs); it never
+gets DELETE on `token_not_before`.
+
+The forget list of `forgotten-export` (R16-27) and the restic snapshot of R16-59 are not tables but fixed shapes of their own
+rule. Rate buckets (R16-8) and used challenges (R16-18) live in the memory of the API process and are never stored.

@@ -1,6 +1,7 @@
 # ESDM Extension Proposal 0004: Actors and Access
 
-- **Status:** Accepted in esdm-extensions on 2026-12-14 (not part of upstream ESDM), see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-12-14 (not part of upstream ESDM); the second
+  factor amendment added 2026-12-15, see *Implementation status*
 - **Target:** a *convention* over the core `actor` kind: a command or query names who may run it,
   the generated app checks the caller's token, knows who the caller is, keeps each caller to their
   own rows, lets a customer define roles of their own, and lets a person act for another user.
@@ -462,6 +463,257 @@ needed. It checks:
 
 The lint vectors cover E1 to E14, including a query parameter on a row-rule field (E6).
 
+## Amendment (2026-12-15): second factor
+
+A door can require a second factor in every token mode; own sign-in offers TOTP with recovery
+codes, and passkeys as an option; an admin door locks an account; `actors: [anonymous]` marks a
+door open on purpose; and two lint warnings flag doors that allow too much. No schema change. The
+examples are [`examples/0004-second-factor/`](../examples/0004-second-factor/) (own sign-in) and
+[`examples/0004-factor-claims/`](../examples/0004-factor-claims/) (`key` mode).
+
+Without this amendment the gate reads no `amr` or `acr` claim, so a token from a password-only
+login passes every door, and own sign-in has no second factor at all.
+
+```yaml
+kind: command
+name: change-payout-account
+metadata:
+  annotations:
+    esdm-extensions.io/actors: company-admin
+    esdm-extensions.io/needs-factor: "true"
+```
+
+```yaml
+auth:
+  issuer: ${AUTH_ISSUER}
+  audience: directory
+  claims:
+    factor: { acr: [urn:example:loa:2] }    # or amr: [mfa]
+```
+
+A token without that `acr` answers:
+
+```
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer error="insufficient_user_authentication",
+  error_description="A second factor is required", acr_values="urn:example:loa:2"
+
+{"error":"UNAUTHORIZED","message":"change-payout-account needs a second factor","details":{"errorCode":"FACTOR_REQUIRED","door":"change-payout-account"}}
+```
+
+### 1. The door mark
+
+- `esdm-extensions.io/needs-factor: "true"` on a gated command or query (E15 on a public door).
+- The check runs after the rate check (1002 rate limits amendment section 3). A token that does not
+  pass `claims.factor` (section 2) answers `401 FACTOR_REQUIRED` (`details.door`) with
+  `WWW-Authenticate: Bearer error="insufficient_user_authentication", error_description="A second
+  factor is required"`, plus `, acr_values="<the acr values, space separated>"` when the rule names
+  `acr` (RFC 9470).
+- An acting token (section 7) passes only when the token itself shows the factor: it was issued to
+  the real person.
+- A reaction has no token and is not checked.
+- A door has a factor mark or a proof of work (1002), never both.
+
+### 2. What counts as a factor
+
+`claims.factor` in `auth.yaml` names one rule:
+
+| Form              | Passes when                                    |
+|-------------------|------------------------------------------------|
+| `{amr: [values]}` | the token's `amr` list holds one of the values |
+| `{acr: [values]}` | the token's `acr` string is one of the values  |
+
+- Both keys, an empty list or a value that is not a string is E5.
+- Default in `issue` mode: `{amr: [mfa]}`, because the app writes `amr` itself (section 3). In
+  `key` and `issuer` mode there is none: a model with a `needs-factor` door and no `claims.factor`
+  is E16. Providers differ in which claim they put into access tokens; the product picks the one
+  its provider sends.
+- Step-up by age (`max_age` and `auth_time` of RFC 9470) is not part of this amendment.
+
+### 3. TOTP and recovery codes (own sign-in)
+
+Every app with own sign-in serves these doors; TOTP is switched on per account. Each needs an own
+token and refuses an acting token (`403 ACTING_AS_REFUSED`). Their checks run in this order: the
+token, the rate limit, the `mfa` need of an enrollment (below), the acting token, the body fields,
+then the state (`409`).
+
+- `POST /auth/factor/totp/start` (no body) stores a new 20-byte secret as the `encrypt` secret
+  `<aggregate>/<account>/totp-pending` and answers
+  `{"uri": "otpauth://totp/<audience>:<sign-in name>?secret=<base32, no padding>&issuer=<audience>&algorithm=SHA1&digits=6&period=30"}`.
+  While TOTP is on it is `409 FACTOR_ON`.
+- `POST /auth/factor/totp/confirm {code}` checks the code against the pending secret, moves it to
+  `<aggregate>/<account>/totp`, sets `sign_in_accounts.totp_step` to the step of the code, answers
+  `{"recoveryCodes": [...]}` and ends every other session family of the account. Without a pending
+  secret it is `409 FACTOR_OFF`.
+- `POST /auth/factor/totp/remove {code}` with a current code deletes the secret, the recovery
+  codes and `totp_step`, and ends every other session family (`409 FACTOR_OFF` while TOTP is off).
+- `POST /auth/factor/recovery/renew {code}` with a current TOTP code answers a new set of recovery
+  codes and deletes the old one (`409 FACTOR_OFF` while TOTP is off).
+- A wrong code on confirm, remove or renew is `400 INVALID_INPUT` with the issue rule `code`, and
+  counts one failure of the account's name in the slow-down of section 10. A `401` would make a
+  client refresh its token; counting stops guessing with a stolen token.
+- **Enrollment needs `mfa`.** On an account that already has a factor (TOTP on or a passkey), TOTP
+  start, passkey registration and recovery renew need an own token whose `amr` holds `mfa`;
+  otherwise `401 FACTOR_REQUIRED` with the header of section 1, before any state check. So an old
+  password-only session cannot add a factor of its own.
+- **TOTP** follows RFC 6238: HMAC-SHA1, 6 digits, a 30 s step from the Unix epoch, one step of
+  drift either way. A code is accepted only for a step above `totp_step`, which is set to that step
+  in the same statement (compare and set), so a code is never accepted twice, also not by two
+  parallel requests.
+- **Recovery codes.** Confirm and renew answer RECOVERY_CODES new codes, once: each 80 random bits
+  as 16 lower case base32 characters (RFC 4648 alphabet) in four groups of four joined by `-`. They
+  are stored as the SHA-256 of the code without `-`, spaces and case, in `sign_in_tokens` with
+  purpose `recovery`, no expiry, single use. A code sent in is folded the same way.
+- No event is written by any of these doors.
+
+**Two steps at sign-in.** `POST /auth/sign-in` with the right password of an account with TOTP on
+answers `401 FACTOR_REQUIRED` with `details.challenge` (32 random bytes as base64url, stored as
+SHA-256 in `sign_in_tokens` with purpose `factor`, valid FACTOR_CHALLENGE_MS) and
+`details.methods` `["totp", "recovery"]`. `POST /auth/sign-in/factor {challenge, code}` or
+`{challenge, recoveryCode}` uses the challenge up on any try, right or wrong: one guess per
+password entry.
+
+- Right: the token pair of a sign-in.
+- Wrong, unknown, used or expired: `401 SIGN_IN_FAILED`.
+- **Counting** (the slow-down of section 10): the password step of an account with TOTP on gives
+  its count back on the name and the address key, but does not clear the name's failures, so a
+  known password does not reset a code-guessing slow-down. The factor step is checked and counted
+  first like a sign-in; a right code clears the name and gives the address its try back. An
+  unknown challenge counts under the address only. The Argon2id cap is not touched by this step.
+
+**The token.** An own access token carries `amr` (RFC 8176): `["pwd"]` after a password only,
+`["pwd", "otp", "mfa"]` after a TOTP code, `["pwd", "mfa"]` after a recovery code, `["swk", "mfa"]`
+after a passkey. `sessions.amr` holds the list of the sign-in that started the family, written on
+the family's first row; a refresh issues the same `amr`, and a family without one issues `["pwd"]`.
+
+### 4. Passkeys (optional)
+
+- `auth.yaml` `issue.passkeys: {rpId, origins}` switches them on; without it the doors do not
+  exist. A missing `rpId`, an empty `origins`, or an origin that is not a bare origin is E17: each
+  origin is `https`, or `http://localhost` (any port) only while `DEV_CONSOLE=true`, which boot
+  checks (exit 78).
+- Doors: `POST /auth/passkey/register-options` and `/auth/passkey/register` (own token, the rules
+  of section 3), `POST /auth/passkey/sign-in-options` and `/auth/passkey/sign-in` (open). The
+  options doors take the body `{}`.
+- They follow the WebAuthn Level 3 ceremonies. `register-options` answers the creation options JSON
+  itself: `rp {id, name}` (the name is the audience), `user {id, name, displayName}` (`id` is the
+  base64url SHA-256 of the account id, the names are the sign-in name), `challenge`,
+  `pubKeyCredParams` ES256 then RS256, `timeout` FACTOR_CHALLENGE_MS, `excludeCredentials`,
+  `authenticatorSelection {residentKey: preferred, requireResidentKey: false, userVerification:
+  required}`, `attestation: none`. `sign-in-options` answers `{challenge, rpId, timeout,
+  userVerification: required, allowCredentials: []}`. `register` takes the credential's Level 3 JSON
+  as its body and answers `{"credentialId": <base64url>}`; `sign-in` takes the assertion's JSON and
+  answers the token pair with `amr` `["swk", "mfa"]`.
+- A challenge is 32 random bytes, stored as SHA-256 in `sign_in_tokens` with purpose `passkey`,
+  valid FACTOR_CHALLENGE_MS, used up on any try. A registration challenge belongs to its account;
+  a sign-in challenge has the account `''`. Another account's challenge, or a challenge of the
+  other ceremony, is refused. A `userHandle`, when sent, must be the handle of the credential's
+  account.
+- Only attestation `none` with an empty `attStmt` is taken; any other format, an RSA key below
+  2048 bits or a COSE key other than ES256 (P-256) and RS256 is `400 INVALID_INPUT` with the issue
+  rule `passkey` (path `response`).
+- A sign-in checks the origin, the `rpId` hash, the UV flag, the signature and that the signature
+  counter rose (or both are 0). The new counter is written with compare and set on the old one, so
+  of two parallel assertions with one counter only one passes. A failure is `401 SIGN_IN_FAILED`.
+  A passkey sign-in counts one try under the address key before its checks (the slow-down and
+  `429 TOO_MANY_ATTEMPTS` of section 10); a success gives that try back.
+- A passkey with user verification counts as a factor on its own. With attestation `none` the app
+  cannot tell a hardware key, so it never claims `hwk`.
+- A passkey is a row of `sign_in_passkeys` (`credential_id` key, `account`, `public_key` as COSE,
+  `counter`, `transports`, `created_at`), never an event. The table exists in every app with own
+  sign-in. A new passkey ends no other session.
+
+**Forget** of the account deletes its passkeys, its `totp` and `totp-pending` secrets,
+`totp_step`, and its `factor`, `recovery` and `passkey` tokens with the account (0003 section 7).
+
+### 5. The account lock doors
+
+- In `issue` mode with `role-admins` (section 6), the `access` context gets `POST
+  /access/lock-account {account, reason}` and `POST /access/unlock-account {account, reason}`
+  (`reason` 1 to 500 characters; empty is `400` with the rule `minLength`), open to the role-admin
+  actors and refusing an acting token. Both answer `{"account": <id>}`.
+- The account must be in `sign_in_accounts` with the caller's tenant; else `403 ACCESS_DENIED`
+  (`details.door` `lock-account` or `unlock-account`) with the same body for an unknown and a
+  foreign account.
+- `lock-account` writes `account-locked {account, reason}` on the tenant's stream of the `access`
+  context (one subject per tenant, as roles), then sets `locked_at` and ends every session family
+  of the account; the lock check of section 10 refuses its tokens on their next request.
+  `unlock-account` writes `account-unlocked {account, reason}` and clears `locked_at`.
+- In `key` and `issuer` mode there are no lock doors: the app does not know an account's tenant.
+  The provider locks the account, and the not-before row of the 0011 early token end amendment
+  ends live tokens.
+
+### 6. Open on purpose, and warnings on open doors
+
+A door without `actors` is open. `actors: [anonymous]` says it is open on purpose: the actor
+`anonymous` matches every caller, with or without a token, and the door gets no W5.
+
+| Code | Rule                                                                                                                                                                                                                                                                                                 |
+|------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| W4   | A command whose event ends a record (a forget command, an event named in `endEvents`, or an event a state machine (0001) leads into a final state) is public, or its actor list holds every actor of the domain while it has no access rule. Raised only when the model uses this proposal, like W5. |
+| W5   | A command that writes events and has neither an actors annotation nor a caller of its own (no route, no reaction, no timer). Raised only when the model uses this proposal (an actor, a gated door or `actors: [anonymous]`). The register command of own sign-in is open by design and gets none.   |
+
+Both are warnings: a public form that ends a record can be intended.
+
+### 7. Conformance
+
+Four C4 scenarios on both targets:
+
+- [`factor-claims.yaml`](../conformance/scenarios/factor-claims.yaml) (`key` mode, runner tokens):
+  `amr: ["pwd"]` on a `needs-factor` door is `401 FACTOR_REQUIRED` with the RFC 9470 header;
+  `["pwd", "mfa"]` passes; an acting token passes only when it shows the factor itself.
+- [`second-factor.yaml`](../conformance/scenarios/second-factor.yaml) (own sign-in): TOTP start and
+  confirm; a sign-in answers the challenge; the right code answers a pair whose `amr` holds `mfa`;
+  the same code twice passes once; a recovery code works once; renew voids the old set; failures
+  count into the slow-down; enrollment without `mfa` is refused.
+- [`passkeys.yaml`](../conformance/scenarios/passkeys.yaml): register and sign in with a software
+  authenticator; a replayed challenge is refused.
+- [`account-lock.yaml`](../conformance/scenarios/account-lock.yaml): `lock-account` ends a live
+  token at the next request and refuses sign-in; `unlock-account` restores it; another tenant's
+  account is `403`.
+
+### Constants of the second factor
+
+| Name                | Value                                                                                              |
+|---------------------|----------------------------------------------------------------------------------------------------|
+| TOTP_PARAMS         | HMAC-SHA1, 6 digits, 30 s step, drift 1 step, secret 20 bytes                                      |
+| FACTOR_CHALLENGE_MS | 300 000 (5 min), also the passkey ceremony                                                         |
+| RECOVERY_CODES      | 10 codes of 80 bits, 16 base32 characters each                                                     |
+| FACTOR_HEADER       | `Bearer error="insufficient_user_authentication", error_description="A second factor is required"` |
+
+### How the second factor composes
+
+- **0003.** The TOTP secrets are `encrypt` secrets under the key ring; forget erases every factor
+  datum. An app with own sign-in needs `SECRETS_KEY` also when the model keeps no `encrypt`
+  secret.
+- **0011.** In issuer mode the provider runs the factor; the app reads the claim.
+- **1002.** The factor and passkey doors take rate limits; `auth/sign-in/factor` and
+  `auth/passkey/sign-in` may take a proof of work.
+- **1004.** Every `needs-factor` operation lists `401 FACTOR_REQUIRED`; `/auth/sign-in` answers
+  `401` as `anyOf [Error, FactorChallenge]`; the component `TokenPair` is shared.
+
+### Backwards compatibility of the second factor
+
+A model without `needs-factor` behaves as before. An own token of 0.4 has no `amr` and does not pass
+a `needs-factor` door; a session family started before carries on as `["pwd"]`. Accounts without a
+factor sign in as before.
+
+### Out of scope for the second factor
+
+- SMS codes (phishable and weak) and e-mail codes as a factor: the inbox already resets the
+  password.
+- A required factor for every account of a tenant.
+- Social sign-in: an identity provider (0011).
+
+### Prior art for the second factor
+
+- **RFC 6238 (TOTP)** and **RFC 4226 (HOTP)**.
+- **RFC 8176**: the `amr` values `pwd`, `otp`, `hwk`, `swk`, `mfa`.
+- **RFC 9470 (OAuth 2.0 Step-Up Authentication Challenge)**: `insufficient_user_authentication`,
+  `acr_values`.
+- **WebAuthn Level 3** (W3C) and FIDO2 passkeys.
+- **NIST SP 800-63B** and the **OWASP Multifactor Authentication Cheat Sheet**.
+
 ## Validation
 
 Errors:
@@ -472,7 +724,7 @@ Errors:
 | E2   | The annotation is `*` or empty.                                                                                                                                                                                                       |
 | E3   | An inbound route (0010) names an actor that does not exist, or that its command's actor list does not include.                                                                                                                        |
 | E4   | Two actors of one domain have the same name.                                                                                                                                                                                          |
-| E5   | `auth.yaml` has no `audience`, or not exactly one of `key`, `issuer` and `issue`.                                                                                                                                                     |
+| E5   | `auth.yaml` has no `audience`, or not exactly one of `key`, `issuer` and `issue`; or `claims.factor` is not exactly one of `{amr: [...]}` and `{acr: [...]}` with a non-empty list of strings (second factor amendment).              |
 | E6   | A query parameter filters a field that the query's row rule reads.                                                                                                                                                                    |
 | E7   | An access or row rule is not one boolean 0002 expression, or reads a name other than `caller`, `data`, `state` (access) or `row`, `caller` (rows); or a row rule has a part the query layer cannot run as a store filter (section 5). |
 | E8   | `role-admins` or `acting-as` on the domain names an actor that does not exist.                                                                                                                                                        |
@@ -482,14 +734,19 @@ Errors:
 | E12  | A `sign-in: register` command while `auth.yaml` does not hold `issue`.                                                                                                                                                                |
 | E13  | A model aggregate named `access` while the domain has `role-admins`, or named `acting` while it has `acting-as`: the names of the app's own contexts.                                                                                 |
 | E14  | A state field named `caller`.                                                                                                                                                                                                         |
+| E15  | `needs-factor` on a public door, or a value other than `"true"` or `"false"`.                                                                                                                                                         |
+| E16  | `needs-factor` on any door while `auth.yaml` holds `key` or `issuer` and no `claims.factor`.                                                                                                                                          |
+| E17  | `issue.passkeys` without `rpId`, with no `origins`, or with an origin that is not a bare `https` origin or `http://localhost` (dev mode only, checked at boot).                                                                       |
 
 Warnings:
 
-| Code | Rule                                                                                                                                         |
-|------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| W1   | A command or query without an actors annotation: public by intent. Raised only when the model uses this proposal (a gated door or an actor). |
-| W2   | A gated query that answers rows of every tenant (no row rule) while the token config maps a tenant claim.                                    |
-| W3   | `auth.yaml` holds `issue` while no command is marked `sign-in: register`: no account can be made.                                            |
+| Code | Rule                                                                                                                                                                       |
+|------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| W1   | A command or query without an actors annotation: public by intent. Raised only when the model uses this proposal (a gated door or an actor).                               |
+| W2   | A gated query that answers rows of every tenant (no row rule) while the token config maps a tenant claim.                                                                  |
+| W3   | `auth.yaml` holds `issue` while no command is marked `sign-in: register`: no account can be made.                                                                          |
+| W4   | A command that ends a record is public, or open to every actor without an access rule. Raised only when the model uses this proposal (second factor amendment, section 6). |
+| W5   | A command that writes events without an actors annotation and without a caller of its own (second factor amendment, section 6).                                            |
 
 ## What the generator compiles it to
 
@@ -532,11 +789,10 @@ applies only to a model that uses this proposal (a gated door or an actor). Even
 
 ## Out of scope
 
-- Sign-in with a second factor and passkeys, an admin door that locks an account, and lint
-  warnings for open delete doors: a later amendment.
-  Social sign-in: use an identity provider (0011).
+- Social sign-in: use an identity provider (0011).
 - Sending the mails of section 10: a stub; the mail text is the product's.
-- Spam protection and a proof of work at public doors: a later amendment of 1002.
+- Spam protection beyond rate limits and the proof of work of the
+  [1002 amendment](1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing).
 - Roles across tenants, and a custom role that spans several tenants.
 - Field-level access (hiding single fields of a row): a read model per audience does that today.
 
@@ -551,6 +807,16 @@ generators stay at blueprint 0.3 for now (see the repository [README](../README.
 Section 5 amends [0008](0008-query-parameters.md#amendment-2026-12-14-row-rules). The rules are
 R15-1 to R15-28, R15-57, R15-62, R15-69 to R15-73, R15-79, R15-80, R15-82, R15-83 and R15-91 to R15-94 of the
 [blueprint](../blueprint/BLUEPRINT.md).
+
+The [second factor amendment](#amendment-2026-12-15-second-factor) is implemented in
+esdm-2-nimbus 0.5.0 (blueprint 0.5), on both event stores, with all codes. Its examples are
+[`examples/0004-second-factor/`](../examples/0004-second-factor/) and
+[`examples/0004-factor-claims/`](../examples/0004-factor-claims/); the C4 scenarios
+[`second-factor.yaml`](../conformance/scenarios/second-factor.yaml),
+[`factor-claims.yaml`](../conformance/scenarios/factor-claims.yaml),
+[`passkeys.yaml`](../conformance/scenarios/passkeys.yaml) and
+[`account-lock.yaml`](../conformance/scenarios/account-lock.yaml) cover its section 7. The rules
+are R16-35 to R16-46 of the blueprint.
 
 ## Prior art
 
@@ -577,3 +843,8 @@ R15-1 to R15-28, R15-57, R15-62, R15-69 to R15-73, R15-79, R15-80, R15-82, R15-8
 - [0002](0002-feel-rule-expressions.md), [0008](0008-query-parameters.md),
   [0010](0010-external-systems.md), [0011](0011-oidc-verification.md),
   [1002](1002-runtime-contract.md), [1003](1003-domain-console-contract.md)
+- Second factor: [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238),
+  [RFC 8176](https://www.rfc-editor.org/rfc/rfc8176),
+  [RFC 9470](https://www.rfc-editor.org/rfc/rfc9470.html),
+  [WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/); [0003](0003-data-classes.md),
+  [1004](1004-client-contract.md)

@@ -1,0 +1,148 @@
+# C4 scenario: audit log - the 0003 audit log amendment (blueprint 0.5, R16-28 to R16-34). The
+# runner signs test tokens as in actors.yaml. Company c-a has three changes: listed by support,
+# changed by its admin, changed by support acting for that admin. Admins see `none` values and
+# masked personal ones; auditors see the phone each change wrote; the IBAN never shows. Entries are
+# answered newest first; an `items` list is matched entry by entry (step keys of 0.5 in ../README.md).
+app: directory
+model: esdm-extensions/examples/0003-audit-log/model
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  support:   { sub: u-sup, roles: [support-agent] }
+  admin-a:   { sub: u-ann, tenant: c-a, roles: [company-admin] }
+  admin-b:   { sub: u-bob, tenant: c-b, roles: [company-admin] }
+  auditor-a: { sub: u-aud, tenant: c-a, roles: [auditor] }
+  auditor-b: { sub: u-bea, tenant: c-b, roles: [auditor] }
+  acting:    { sub: u-ann, tenant: c-a, roles: [company-admin], act: { sub: u-sup } }
+
+steps:
+  - { name: list-a, post: companies/list-company, body: { id: c-a, name: "Alpha", phone: "+4955501" }, as: support, expect: 200 }
+  - { name: list-b, post: companies/list-company, body: { id: c-b, name: "Beta", phone: "+4955509" }, as: support, expect: 200 }
+  - { name: change-a, post: companies/change-company-profile, body: { id: c-a, name: "Alpha 2", phone: "+4955502", iban: "DE02120300000000202051" }, as: admin-a, expect: 200 }
+  - { name: start-acting, post: access/start-acting, body: { subject: u-ann, tenant: c-a, reason: "ticket 42" }, as: support, expect: 200 }
+  - { name: change-acting, post: companies/change-company-profile, body: { id: c-a, name: "Alpha 3", phone: "+4955503", iban: "DE89370400440532013000" }, as: acting, expect: 200 }
+  - { name: end-acting, post: access/end-acting, body: { subject: u-ann }, as: support, expect: 200 }
+  - { name: open-office, post: companies/open-office, body: { id: o-1, companyId: c-a, city: "Musterstadt", phone: "+4955528" }, as: admin-a, expect: 200 }
+
+checkpoints:
+  # R16-28.no-annotation-no-door: office has no `audit`, so no audit path.
+  - { name: no-office-door, get: audit/companies/office/o-1, as: admin-a, expect: 404 }
+
+  # R16-29.record-entries, R16-30.values-by-rights: the admin sees three entries, newest first, the
+  # callers as stored, phone masked, IBAN a secret.
+  - name: admin-entries
+    get: audit/companies/company/c-a
+    as: admin-a
+    expect:
+      status: 200
+      headers: { Cache-Control: "private, no-store" }
+      total: 3
+      items:
+        - type: profile-changed
+          version: 1
+          caller: { subject: u-ann, tenant: c-a, realSubject: u-sup }
+          changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 3" }, { field: phone, value: { masked: true } }, { field: iban, value: { secret: true } } ]
+        - type: profile-changed
+          caller: { subject: u-ann, tenant: c-a }
+          changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 2" }, { field: phone, value: { masked: true } }, { field: iban, value: { secret: true } } ]
+        - type: listed
+          caller: { subject: u-sup }
+          changes: [ { field: id, value: c-a }, { field: name, value: "Alpha" }, { field: phone, value: { masked: true } } ]
+  # R16-30.values-by-rights: the auditor sees the phone each event wrote, never the newest; the IBAN
+  # stays a secret.
+  - name: auditor-entries
+    get: audit/companies/company/c-a
+    as: auditor-a
+    expect:
+      status: 200
+      total: 3
+      items:
+        - { type: profile-changed, changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 3" }, { field: phone, value: "+4955503" }, { field: iban, value: { secret: true } } ] }
+        - { type: profile-changed, changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 2" }, { field: phone, value: "+4955502" }, { field: iban, value: { secret: true } } ] }
+        - { type: listed, changes: [ { field: id, value: c-a }, { field: name, value: "Alpha" }, { field: phone, value: "+4955501" } ] }
+  - { name: no-iban-anywhere, get: audit/companies/company/c-a, as: auditor-a, absent: ["DE02120300000000202051", "DE89370400440532013000"] }
+
+  # R16-29.foreign-record-403: another tenant's record and an unknown id answer the same bytes.
+  - name: foreign-record
+    get: audit/companies/company/c-a
+    as: admin-b
+    expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: audit } } }
+  - name: unknown-record
+    get: audit/companies/company/c-zz
+    as: admin-b
+    expect: { status: 403, code: ACCESS_DENIED, same-as: foreign-record }
+  - { name: wrong-actor, get: audit/companies/company/c-a, as: support, expect: { status: 403, code: ACCESS_DENIED } }
+  - { name: no-token, get: audit/companies/company/c-a, expect: 401 }
+
+  # R16-29.parameters: types, from, to and sort filter and order; bad values are 400.
+  - { name: by-type, get: "audit/companies/company/c-a?types=profile-changed", as: admin-a, expect: { total: 2 } }
+  - name: oldest-first
+    get: "audit/companies/company/c-a?sort=time&pageSize=1"
+    as: admin-a
+    expect: { total: 3, items: [ { type: listed } ] }
+  - name: second-page
+    get: "audit/companies/company/c-a?sort=time&pageSize=1&page=2"
+    as: admin-a
+    expect: { total: 3, items: [ { type: profile-changed, caller: { subject: u-ann, tenant: c-a } } ] }
+  - { name: from-future, get: "audit/companies/company/c-a?from=2999-01-01T00:00:00Z", as: admin-a, expect: { total: 0 } }
+  - { name: to-past, get: "audit/companies/company/c-a?to=2000-01-01T00:00:00Z", as: admin-a, expect: { total: 0 } }
+  - { name: page-too-big, get: "audit/companies/company/c-a?pageSize=201", as: admin-a, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { query: audit, parameter: pageSize } } } }
+  - { name: unknown-type, get: "audit/companies/company/c-a?types=office-opened", as: admin-a, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: types } } } }
+  - { name: unknown-parameter, get: "audit/companies/company/c-a?color=red", as: admin-a, expect: { status: 400, code: INVALID_PARAMETER } }
+  - { name: bad-time, get: "audit/companies/company/c-a?from=yesterday", as: admin-a, expect: { status: 400, code: INVALID_PARAMETER } }
+
+  # R16-31.caller-door: what u-ann did, across the company and the office, within the reader's
+  # tenant. The office has no `audit`, so its non-`none` fields are masked for everyone.
+  - name: callers-auditor-a
+    get: "audit/callers/u-ann?sort=time"
+    as: auditor-a
+    within: 30s
+    expect:
+      status: 200
+      total: 3
+      items:
+        - { type: profile-changed, record: { context: companies, aggregate: company, id: c-a }, caller: { subject: u-ann, tenant: c-a } }
+        - { type: profile-changed, record: { context: companies, aggregate: company, id: c-a }, caller: { subject: u-ann, tenant: c-a, realSubject: u-sup } }
+        - { type: office-opened, record: { context: companies, aggregate: office, id: o-1 }, changes: [ { field: id, value: o-1 }, { field: companyId, value: c-a }, { field: city, value: Musterstadt }, { field: phone, value: { masked: true } } ] }
+  - { name: callers-other-tenant, get: audit/callers/u-ann, as: auditor-b, expect: { status: 200, total: 0 } }
+  # Support is not an audit-callers actor. A reader's own subject is listed across tenants.
+  - { name: callers-not-actor, get: audit/callers/u-sup, as: support, expect: { status: 403, code: ACCESS_DENIED } }
+  - { name: callers-own-subject, get: audit/callers/u-ann, as: admin-a, expect: { status: 200, total: 3 } }
+  - { name: callers-other-subject, get: audit/callers/u-aud, as: admin-a, expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: audit-callers } } } }
+  - name: callers-acting
+    get: audit/callers/u-ann
+    as: acting
+    expect: { status: 403, code: ACTING_AS_REFUSED, body: { details: { door: audit-callers } } }
+
+  # R16-32.index-replay-safe: a replay of the feed writes no row twice.
+  - { name: replay, dev: replay, expect: ok }
+  - { name: callers-after-replay, get: "audit/callers/u-ann?sort=time", as: auditor-a, expect: { total: 3, same-as: callers-auditor-a } }
+
+  # R16-34.forget-keeps-entries: the entries stay; the personal values read erased for every reader.
+  - { name: forget-a, post: companies/forget-company, body: { id: c-a }, as: support, expect: 200 }
+  - name: auditor-after-forget
+    get: audit/companies/company/c-a
+    as: auditor-a
+    expect:
+      total: 4
+      items:
+        - { type: forgotten, caller: { subject: u-sup }, changes: [ { field: id, value: c-a } ] }
+        - { type: profile-changed, changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 3" }, { field: phone, value: { erased: true } }, { field: iban, value: { secret: true } } ] }
+        - { type: profile-changed, changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 2" }, { field: phone, value: { erased: true } }, { field: iban, value: { secret: true } } ] }
+        - { type: listed, changes: [ { field: id, value: c-a }, { field: name, value: "Alpha" }, { field: phone, value: { erased: true } } ] }
+  - name: admin-after-forget
+    get: audit/companies/company/c-a
+    as: admin-a
+    expect:
+      total: 4
+      items:
+        - { type: forgotten }
+        - { changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 3" }, { field: phone, value: { erased: true } }, { field: iban, value: { secret: true } } ] }
+        - { changes: [ { field: id, value: c-a }, { field: name, value: "Alpha 2" }, { field: phone, value: { erased: true } }, { field: iban, value: { secret: true } } ] }
+        - { changes: [ { field: id, value: c-a }, { field: name, value: "Alpha" }, { field: phone, value: { erased: true } } ] }
+
+  # R16-33.rebuild-same-answer: the rebuilt index answers the same.
+  - { name: callers-before-rebuild, get: "audit/callers/u-ann?sort=time", as: auditor-a, expect: { total: 3 } }
+  - name: rebuild
+    ops: rebuild-audit-index
+    expect: { exit: 0, rebuilt: audit-index }
+  - { name: callers-after-rebuild, get: "audit/callers/u-ann?sort=time", as: auditor-a, expect: { total: 3, same-as: callers-before-rebuild } }
