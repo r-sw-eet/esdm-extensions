@@ -39,7 +39,7 @@ steps:
 cases:
   - { field: title, value: "Hall 3" }
   - { field: zip, value: "12345" }
-  - { field: zip, value: "5850", fail: pattern, message: "Five digits, e.g. 12345" }
+  - { field: zip, value: "1234", fail: pattern, message: "Five digits, e.g. 12345" }
   - { field: title, value: "a\u0007b", fail: type }
   - { field: title, value: { repeat: "x", times: 81 }, fail: maxLength }
   - { field: about, value: "**Line one**\nLine two" }

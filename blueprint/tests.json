@@ -1,6 +1,6 @@
 {
   "format": "esdm-extensions.io/blueprint-tests/v1",
-  "blueprint": "0.5.0",
+  "blueprint": "0.6.0",
   "fixtures": {
     "BASE": "the loan-watch instance (`pm_loan_watch`, model `examples/library`) `{_id: \"l1\", state: {id: \"l1\"}, position: 1, retired: false, retiredAt: null, timers: {}, nextDue: null, outbox: [], halted: null}`; \"BASE with x\" replaces or adds the named fields",
     "HALT": "`{error: \"x\", command: null, event: {id: \"1\", type: \"library.loan.loan-renewed\"}, attempts: 3, since: \"2026-01-01T00:00:00.000Z\"}`",
@@ -11349,6 +11349,2324 @@
       "then": "`modules.json` names 0.5.0 and the new modules, an unused one with empty files and functions",
       "oldFails": "the new modules were not listed",
       "since": "0.5.0"
+    },
+    {
+      "id": "R17-1.lint-codes",
+      "ref": "R17-1",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "one fixture model per new code, and every 0.5 example",
+      "when": "each fixture and each 0.5 model is linted on both targets",
+      "then": "each new error and warning is raised by its fixture with its prefixed code and its severity; no 0.5 model raises a code of 0.6",
+      "oldFails": "the lint knew none of the 0.6 constructs, so a broken schedule, template or host reached the generated code",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-2.modules-json",
+      "ref": "R17-2",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "apps generated from the 0.6 examples",
+      "when": "`modules.json` is read",
+      "then": "it names 0.6.0 and the seventeen modules of 0.6, each with the files it ships and their functions, an unused one with empty files and functions",
+      "oldFails": "a reader of `modules.json` could not see the modules of 0.6",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-3.byte-identical",
+      "ref": "R17-3",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "every 0.5 example and the 0.5.0 generator",
+      "when": "each is generated with both releases on both targets",
+      "then": "the files are byte for byte the same, with the same lint findings",
+      "oldFails": "an app that uses none of 0.6 would have changed with the update",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-4.annotations",
+      "ref": "R17-4",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)",
+      "when": "the model is linted with `runs` naming two commands, with `runs-over` without `runs`, and with the actor missing from the command's list",
+      "then": "each is refused with its 0013 code; the plain model passes",
+      "oldFails": "the app had no scheduled actor, and a wrong one was not caught",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-5.cron-next",
+      "ref": "R17-5",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/cron.json`",
+      "when": "the next due time after each case's instant is computed",
+      "then": "fields, ranges, steps, lists, either day field and Sunday as 0 and 7 give the listed time",
+      "oldFails": "the app had no schedule to compute",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-6.zone-gaps",
+      "ref": "R17-6",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/cron.json`",
+      "when": "the next due time is computed around the clock changes of Europe/Berlin and America/New_York",
+      "then": "a skipped wall time runs after the gap, a repeated one once",
+      "oldFails": "a job on local time ran twice in autumn or not at all in spring",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-7.every-epoch",
+      "ref": "R17-7",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/cron.json`",
+      "when": "`every 15m` and `every 7h` are computed after several instants",
+      "then": "each due time is a multiple of N minutes or hours since the epoch, the same after a restart",
+      "oldFails": "an interval counted from the start of the worker moved with each restart",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-8.no-catch-up",
+      "ref": "R17-8",
+      "proposal": "0013",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with `every 1m`",
+      "when": "a worker starts after a due time has passed, beside an api role",
+      "then": "the worker runs nothing for the past due time; the api role never runs the scheduler",
+      "oldFails": "the app had no scheduler",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-8.no-overlap",
+      "ref": "R17-8",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)",
+      "when": "a due time comes while a run of the same actor is still going",
+      "then": "that due time is skipped with one warning; other actors and later runs go on",
+      "oldFails": "the app had no scheduler",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-9.rows-before-sends",
+      "ref": "R17-9",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with more rows than SCHEDULE_ROWS_MAX",
+      "when": "a run starts",
+      "then": "every page of the query is read before the first send; the rows above SCHEDULE_ROWS_MAX wait for the next run",
+      "oldFails": "the app had no scheduler",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-10.two-workers",
+      "ref": "R17-10",
+      "proposal": "0013",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with `every 1m`",
+      "when": "two workers run on one store for several due times",
+      "then": "each scheduled event is written once",
+      "oldFails": "the app had no scheduler",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-11.never-halts",
+      "ref": "R17-11",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)",
+      "when": "a run meets a refused row, a failed row and a transient row",
+      "then": "the three are counted and the next row is still sent",
+      "oldFails": "the app had no scheduler",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-12.run-line-and-health",
+      "ref": "R17-12",
+      "proposal": "0013",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with a row that fails",
+      "when": "a clean run, a failed run and another clean run",
+      "then": "each run ends in its log line with the counts; after the failed run `/health` lists `schedule:<actor>` under `degraded` until the next clean run",
+      "oldFails": "the app had no scheduler",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-15.mapping-refusal",
+      "ref": "R17-15",
+      "proposal": "0013",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)",
+      "when": "the mapping gives a body that fails the command's checks, or names a field the command does not declare",
+      "then": "the row is refused and counted; nothing is written for it",
+      "oldFails": "the app had no scheduler",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-16.template-file",
+      "ref": "R17-16",
+      "proposal": "0014",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the mail content example app (`0014-mail-content`)",
+      "when": "a `*.mail.yaml` file that no call names is added",
+      "then": "the model is refused with 0014-E1; a file a call names is not read as wiring",
+      "oldFails": "the app had no mail template, and the wiring lint read every YAML file",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-19.hole-text",
+      "ref": "R17-19",
+      "proposal": "0014",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/mail-holes.json`",
+      "when": "each case's event fills the template's holes",
+      "then": "null, numbers, dates, lists, a line break in a subject and the HTML escapes give the listed subject, text and html",
+      "oldFails": "the app had no mail template",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-21.sender-env",
+      "ref": "R17-21",
+      "proposal": "0014",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the mail content example app (`0014-mail-content`) with its sender set to an unset `${NAME}`",
+      "when": "a mail is due",
+      "then": "it is not sent and counts as failed with `<NAME> is not set`",
+      "oldFails": "the app had no mail template",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-22.erased-hole",
+      "ref": "R17-22",
+      "proposal": "0014",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the mail content example app (`0014-mail-content`)",
+      "when": "a mail is rendered from events of an erased and of a kept data subject",
+      "then": "the erased personal value renders empty, the kept one renders its value",
+      "oldFails": "the app had no mail template",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-23.notify-lint",
+      "ref": "R17-23",
+      "proposal": "0020",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "one fixture model per 0020 code, and the notifications example app (`0020-notifications`)",
+      "when": "each is linted",
+      "then": "each 0020 code is raised by its fixture, and only codes of its own kind; the example passes with the warnings its outside channels earn",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-24.tenant",
+      "ref": "R17-24",
+      "proposal": "0020",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`)",
+      "when": "a notification with `tenant`, one with only the record tenant, and one with neither",
+      "then": "`tenant` wins over the record tenant; without both, `actors` reaches nobody",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-26.directory-from-requests",
+      "ref": "R17-26",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`)",
+      "when": "a caller sends several requests within one refresh window, then with an acting token",
+      "then": "the directory row is written once per refresh window; the acting token writes none",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-28.unique-keys",
+      "ref": "R17-28",
+      "proposal": "0020",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`)",
+      "when": "one event is handled twice",
+      "then": "there is one inbox row per key",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-30.failed-halts-nothing",
+      "ref": "R17-30",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`) with a chat target that always answers 500",
+      "when": "a notification is due for the chat channel and for other channels",
+      "then": "the chat delivery ends `failed` after NOTIFY_ATTEMPTS; the other deliveries go on; `/health` counts it",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-31.retry-failed",
+      "ref": "R17-31",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`) with a failed chat delivery",
+      "when": "`ops notifications retry --failed` runs after the target is repaired",
+      "then": "the failed row is sent again",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-33.not-a-read-model",
+      "ref": "R17-33",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`) with inbox rows",
+      "when": "`ops rebuild` runs",
+      "then": "the inbox is as it was",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-37.acting",
+      "ref": "R17-37",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`)",
+      "when": "an acting token calls the inbox, the read, the preferences and the push doors",
+      "then": "it reads the inbox and is refused on the read, preferences and push doors",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-39.mail-channel",
+      "ref": "R17-39",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a model whose mail channel has no address query (fixture `notify-webhook`)",
+      "when": "a notification is due for a recipient whose sign-in name is an e-mail address",
+      "then": "the mail goes to the sign-in name",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-39.no-address",
+      "ref": "R17-39",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`)",
+      "when": "a notification is due for a recipient without a contact row",
+      "then": "that delivery is `skipped` with an info line",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-40.aes128gcm",
+      "ref": "R17-40",
+      "proposal": "0020",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/web-push.json`",
+      "when": "each case's message is encrypted with its keys and salt",
+      "then": "the RFC 8291 example and one more message give the listed bytes",
+      "oldFails": "the app had no push channel",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-40.vapid-env",
+      "ref": "R17-40",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`) with a push channel",
+      "when": "the app boots without `PUSH_VAPID_PRIVATE_KEY`",
+      "then": "boot exits 78",
+      "oldFails": "the app had no push channel",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-44.webhook-handoff",
+      "ref": "R17-44",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`), and a model whose `delivers` names only a notification (fixture `notify-webhook`), each with a webhook subscription",
+      "when": "a notification is due for a `webhook` channel",
+      "then": "one `notification.<name>` CloudEvent with the finished text goes to the subscription; a notification-only `delivers` list turns on the webhook doors, the queue, the catalog and the contract",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-46.pg-needed",
+      "ref": "R17-46",
+      "proposal": "0020",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`) on the EventSourcingDB target",
+      "when": "the app boots without `PG_URL`",
+      "then": "boot exits 78",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-47.openapi-doors",
+      "ref": "R17-47",
+      "proposal": "0020",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`), and the outbound webhooks example app (`0015-outbound-webhooks`) with rate limits",
+      "when": "`openapi.json` and the catalog are read",
+      "then": "the client contract lists the doors, their answers and the five schemas, every 0.6 door with its limit and RateLimit headers; the catalog lists the notification",
+      "oldFails": "a client could not know the notification doors",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-48.lint-personal-outside",
+      "ref": "R17-48",
+      "proposal": "0020",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the notifications example app (`0020-notifications`)",
+      "when": "a personal hole is put on a `chat` channel, then on the mail of its own data subject",
+      "then": "the chat one is 0020-W2; the own mail is not",
+      "oldFails": "the app had no notifications",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-49.deliverable-set",
+      "ref": "R17-49",
+      "proposal": "0015",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`)",
+      "when": "`delivers` is put on events, in the domain list, on a command, and with an unknown name",
+      "then": "exactly the named types are deliverable; on a command it is 0015-E3; an unknown name is 0015-E1",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-49.no-delivers-same-app",
+      "ref": "R17-49",
+      "proposal": "0015",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with every `delivers` removed",
+      "when": "the app is generated",
+      "then": "it is the app the generator makes without the webhooks part, byte for byte",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-50.webhook-actors",
+      "ref": "R17-50",
+      "proposal": "0015",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`), and a notification-only `delivers` list",
+      "when": "the model is generated with and without `webhook-actors`, with `anonymous`, and without `auth.yaml`",
+      "then": "`webhook-actors` makes and gates the doors; `delivers` without it is 0015-E4; `anonymous` and a missing `auth.yaml` refuse the generation",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-51.pg-needed",
+      "ref": "R17-51",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) on the EventSourcingDB target",
+      "when": "the app boots without `PG_URL`",
+      "then": "boot exits 78 and names the queue",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-52.registration-checks",
+      "ref": "R17-52",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "registrations with a bad url, an unknown or not deliverable type, a short secret, both secret kinds and a wrong `secretEnv` prefix",
+      "then": "each is 400 with its rule",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-52.limit-per-tenant",
+      "ref": "R17-52",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "a tenant registers 21 subscriptions",
+      "then": "the 21st is 409 LIMIT_REACHED",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-53.blocked-literal",
+      "ref": "R17-53",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "registrations for `https://127.0.0.1/`, `https://[::1]/`, `https://localhost/`, a plain `http` url and a host in WEBHOOK_PRIVATE_HOSTS",
+      "then": "the first four are 400 `url`; the private host passes",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-54.secret-once",
+      "ref": "R17-54",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "a subscription with a minted secret is registered, then listed, read in `/_dev`, delivered to and logged",
+      "then": "the secret is in the registration answer only, never in `GET /webhooks`, `/_dev`, an event or a log line",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-55.list-own-tenant",
+      "ref": "R17-55",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and subscriptions of two tenants",
+      "when": "`GET /webhooks` is called",
+      "then": "it lists the caller's tenant only, without secrets",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-56.delete-and-foreign",
+      "ref": "R17-56",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and subscriptions of two tenants",
+      "when": "a subscription with pending rows is deleted; then delete and resume of a foreign id and of an unknown id",
+      "then": "the pending rows are gone; the foreign id answers the same 403 as the unknown id",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-57.tenant-scope",
+      "ref": "R17-57",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and subscriptions of tenants A and B",
+      "when": "a command on a record of tenant B",
+      "then": "its event never reaches the subscription of tenant A",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-58.no-backfill",
+      "ref": "R17-58",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "an event is handled, then a subscription is registered",
+      "then": "the subscription does not receive that event",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-58.replay-once",
+      "ref": "R17-58",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "`dev: replay` runs after an event was delivered",
+      "then": "no second row is written for it",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-59.envelope",
+      "ref": "R17-59",
+      "proposal": "0015",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/webhook-envelope.json`",
+      "when": "the envelope of each case's event is built",
+      "then": "it is byte equal to the listed envelope, with personal, secret and custom fields left out",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-60.blocked-address",
+      "ref": "R17-60",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the webhook sender with a name that resolves into WEBHOOK_BLOCKED_RANGES",
+      "when": "an attempt is sent",
+      "then": "the attempt fails with `blocked` and nothing connects",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-60.no-redirect",
+      "ref": "R17-60",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the webhook sender with a target that answers 302 to a second target",
+      "when": "an attempt is sent",
+      "then": "the redirect status is the result of the attempt, which fails; the second target gets nothing",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-60.signature",
+      "ref": "R17-60",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "an event is delivered",
+      "then": "the signature header is the lowercase hex HMAC-SHA256 of the raw body; `Idempotency-Key` is the event id",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-61.delays",
+      "ref": "R17-61",
+      "proposal": "0015",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/webhook-delays.json`",
+      "when": "the wait before each attempt is computed",
+      "then": "it is the listed wait",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-61.order-and-retry",
+      "ref": "R17-61",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver that answers 500 once, and the test clock",
+      "when": "two events are delivered",
+      "then": "after the 500 the second event waits; the retry comes after 10 s; then both arrive in order",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-61.halt",
+      "ref": "R17-61",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver that always fails",
+      "when": "an event is delivered until `attempts` is used up",
+      "then": "the subscription is `halted` and nothing more is sent",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-62.at-least-once",
+      "ref": "R17-62",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver",
+      "when": "the worker is killed after the receiver's answer and before the row's removal, then started again",
+      "then": "it sends the same body, signature and key again",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-63.ops-retry-skip",
+      "ref": "R17-63",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and a halted subscription",
+      "when": "`ops retry webhook:<id>`, then `ops skip` of a row that is not the head",
+      "then": "the retry resumes the head row; the skip exits 1 WRONG_EVENT",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-64.health",
+      "ref": "R17-64",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and a halted subscription",
+      "when": "`/health` is read",
+      "then": "the webhook is listed under `webhooks.halted` and the status stays 200 `ok`",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-65.catalog",
+      "ref": "R17-65",
+      "proposal": "0015",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`)",
+      "when": "the 1003 catalog is read",
+      "then": "it lists the deliverable types with the data schema their envelope carries",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-66.openapi-webhooks",
+      "ref": "R17-66",
+      "proposal": "0015",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`)",
+      "when": "`openapi.json` is read",
+      "then": "its `webhooks` object has one POST per deliverable type with the envelope and the three headers",
+      "oldFails": "a client could not know what the app delivers",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-186.disable-after-halt",
+      "ref": "R17-186",
+      "proposal": "0015",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and the test clock",
+      "when": "a subscription stays `halted` past WEBHOOK_HALT_RETAIN_MS, then is resumed",
+      "then": "it is `disabled` and its rows are gone; the resume starts at the newest event",
+      "oldFails": "the app had no outbound webhooks",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-67.stream-door",
+      "ref": "R17-67",
+      "proposal": "0016",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`)",
+      "when": "the model is generated with and without `stream-actors`, and with a query `stream` in a context `events`",
+      "then": "the stream route exists only with `stream-actors`; the query is 0016-E4",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-68.refusals-before-stream",
+      "ref": "R17-68",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`)",
+      "when": "the stream door is called without a token, by a wrong actor, and with an empty rate bucket",
+      "then": "each answers a JSON error, never an event stream",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-69.parameters",
+      "ref": "R17-69",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`)",
+      "when": "the stream door is called with an unknown parameter, an unknown type and an `after` that differs from `Last-Event-ID`",
+      "then": "each is 400 INVALID_PARAMETER",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-70.sse-shape",
+      "ref": "R17-70",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`)",
+      "when": "a stream is opened and held past 15 s",
+      "then": "the answer has its headers, `retry:`, one `id:` and `data:` per event, and the keep-alive comment after 15 s",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-71.live-order",
+      "ref": "R17-71",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`) with an open stream",
+      "when": "two commands",
+      "then": "two messages arrive in store order, each once",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-72.resume",
+      "ref": "R17-72",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`)",
+      "when": "a stream reconnects with `Last-Event-ID`, then with an id above the head",
+      "then": "the first gets exactly the missed events; the second gets `resume-lost`",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-73.tenant-and-rule",
+      "ref": "R17-73",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`) with callers of tenants A and B",
+      "when": "events of both tenants, and one for which `stream-access` is false",
+      "then": "the caller of tenant A sees no event of tenant B; the event with `stream-access` false is skipped",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-74.token-end",
+      "ref": "R17-74",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`) and the test clock",
+      "when": "a stream stays open until the token's `exp`",
+      "then": "the stream writes `end` with reason `token` and closes",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-76.limits",
+      "ref": "R17-76",
+      "proposal": "0016",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`)",
+      "when": "one caller opens six streams",
+      "then": "the sixth is 429 TOO_MANY_STREAMS",
+      "oldFails": "the app had no event stream",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-77.openapi-stream",
+      "ref": "R17-77",
+      "proposal": "0016",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`)",
+      "when": "`openapi.json` and the catalog are read",
+      "then": "the stream operation lists `text/event-stream`, its parameters and answers; the catalog lists the door and its types",
+      "oldFails": "a client could not know the stream door",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-78.section-10-unchanged",
+      "ref": "R17-78",
+      "proposal": "1006",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the runtime telemetry example app (`1006-runtime-telemetry`), and models without `telemetry: signals`",
+      "when": "the apps are generated",
+      "then": "without it the app is byte for byte the one of `off`; with it the signals are generated",
+      "oldFails": "the app had no telemetry signals",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-81.outbound-spans",
+      "ref": "R17-81",
+      "proposal": "1006",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the external systems example app (`0010-external-systems`) and the live app events example app (`0016-live-app-events`), with `telemetry: signals` and a collector",
+      "when": "an outbound call that is retried once, and a webhook attempt",
+      "then": "two CLIENT spans with the host only, without path, query or credential; both attempts are counted",
+      "oldFails": "outbound calls left no trace",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-82.stream-span",
+      "ref": "R17-82",
+      "proposal": "1006",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`) with `telemetry: signals` and a collector",
+      "when": "a stream is held open past its first message, then the client leaves",
+      "then": "its HTTP span ends then, with `esdm.stream.sent` and `esdm.stream.end` = `client`; the stream gauge and counter move",
+      "oldFails": "a stream left no trace",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-83.runtime-metrics",
+      "ref": "R17-83",
+      "proposal": "1006",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the library example app (`library`) with `telemetry: signals` and a halted read model",
+      "when": "the metrics are read",
+      "then": "`esdm_halted{kind=\"subscription\"}` is 1 and each subscription has its lag behind the store head",
+      "oldFails": "a halted read model was seen only in `/health`",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-84.security-counters",
+      "ref": "R17-84",
+      "proposal": "1006",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the live app events example app (`0016-live-app-events`) and the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`, with `telemetry: signals`",
+      "when": "a failed sign-in, a refresh reuse, a 401, a 403 (also the origin refusal of `/mcp`) and a 429",
+      "then": "each raises its counter by one, a 403 by the code its answer carries",
+      "oldFails": "refusals were not counted",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-86.json-logs",
+      "ref": "R17-86",
+      "proposal": "1006",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk app with `telemetry: signals` and a collector",
+      "when": "a door call starts a policy, its command and the read model",
+      "then": "every log line parses as JSON with `time`, `level` and `message`; a line in a span has `trace_id`",
+      "oldFails": "log lines could not be joined to a trace",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-87.export-interval",
+      "ref": "R17-87",
+      "proposal": "1006",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a help desk app with `telemetry: signals`, a collector and `OTEL_METRIC_EXPORT_INTERVAL=1000`",
+      "when": "the app runs for 2 s",
+      "then": "metrics are exported within 2 s; `otel.ts` reads the export interval and the span delay",
+      "oldFails": "the app had no telemetry signals",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-88.alert-file",
+      "ref": "R17-88",
+      "proposal": "1006",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the runtime telemetry example app (`1006-runtime-telemetry`) with sign-in",
+      "when": "`alerts/security.yaml` is read",
+      "then": "it is Prometheus rule YAML with the alerts of the metrics the app has",
+      "oldFails": "an operator wrote the alerts by hand",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-90.no-versions-no-change",
+      "ref": "R17-90",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example (`0011-host-platforms`), which has no `versions` document",
+      "when": "the app is generated",
+      "then": "no lock file, no version doors and no older contract are written; the version table is empty",
+      "oldFails": "the app had no model versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-91.steps",
+      "ref": "R17-91",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/upcast-steps.json` and the model versioning example app (`0018-model-versioning`)",
+      "when": "each case's input stored at its version is upcast to the current one",
+      "then": "rename, add, remove, convert, nested paths and null rules give the listed shapes or failures",
+      "oldFails": "the app had no model versions, so an old event did not fit the current code",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-92.envelope-vector",
+      "ref": "R17-92",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/envelope-v3.json`",
+      "when": "the hashed `data` of the fixed parts and its hash are computed",
+      "then": "they equal the listed data with and without `version`, and the listed hash",
+      "oldFails": "the app had no model versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-92.hash-chain-unchanged",
+      "ref": "R17-92",
+      "proposal": "0018",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "postgresql"
+      ],
+      "given": "the dynamic consistency boundary example app (`0007-dynamic-consistency-boundary`) with events of version 1",
+      "when": "the model gets a `versions` document and the app is upgraded",
+      "then": "the events of version 1 keep bytes and hashes; `ops verify` passes; a version 3 row hashes with `version`",
+      "oldFails": "the app had no model versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-94.upcast-failure",
+      "ref": "R17-94",
+      "proposal": "0018",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/upcast-steps.json` and the model versioning example app (`0018-model-versioning`)",
+      "when": "a convert step fails on a stored event",
+      "then": "the failure names the event; it halts the subscription on that event, and a command on its record is 500 and writes nothing",
+      "oldFails": "the app had no model versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-96.was-names",
+      "ref": "R17-96",
+      "proposal": "0018",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the dynamic consistency boundary example app (`0007-dynamic-consistency-boundary`) with an event stored under a `was` name, and an audit log app",
+      "when": "a subscription, a boundary (also over a personal field), the audit doors and `ops rebuild-audit-index` read it",
+      "then": "each finds the event under the stored name; the audit `types` filter takes every stored name and shows the stored version",
+      "oldFails": "the app had no model versions, so a renamed event type was lost",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-103.openapi-per-version",
+      "ref": "R17-103",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the model versioning example app (`0018-model-versioning`)",
+      "when": "`openapi.json` and `openapi.v2.json` are read",
+      "then": "`openapi.v2.json` holds the old shapes, every operation `deprecated`; every current operation lists 410 and the `Api-Version` header; a retired version has no document",
+      "oldFails": "the app had no API versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-103.openapi-versions",
+      "ref": "R17-103",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the model versioning example app (`0018-model-versioning`)",
+      "when": "each served contract is read",
+      "then": "every door takes `Api-Version` once and lists 410, in each served document",
+      "oldFails": "the app had no API versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-104.lock-file",
+      "ref": "R17-104",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the model versioning example app (`0018-model-versioning`) with its lock file",
+      "when": "the app is generated twice",
+      "then": "the lock keeps every locked shape and adds the current ones, keys sorted; the second run changes nothing",
+      "oldFails": "the app had no model versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-105.lint-codes",
+      "ref": "R17-105",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the fixture folders `vectors/0.6/lint/0018-<code>/`",
+      "when": "each fixture is linted",
+      "then": "each gives exactly its code; an error refuses the model",
+      "oldFails": "the app had no model versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-107.erased-into-convert",
+      "ref": "R17-107",
+      "proposal": "0018",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/upcast-steps.json` and the model versioning example app (`0018-model-versioning`)",
+      "when": "a convert runs over an erased value and answers non-null",
+      "then": "it is a step failure",
+      "oldFails": "the app had no model versions",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-112.lease-and-limits",
+      "ref": "R17-112",
+      "proposal": "0008",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a shelf model with `export: csv, json` and its auth file",
+      "when": "a worker is killed in the middle of an export job, then another starts; one caller opens a fourth job",
+      "then": "the job loses its lease, runs again and ends; the fourth open job is 429 EXPORT_JOBS_BUSY",
+      "oldFails": "the app had no background exports",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-113.pg-needed",
+      "ref": "R17-113",
+      "proposal": "0008",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a shelf model with `export: csv, json` and its auth file on the EventSourcingDB target",
+      "when": "the app boots without `PG_URL`",
+      "then": "boot exits 78",
+      "oldFails": "the app had no background exports",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-113.sealed-at-rest",
+      "ref": "R17-113",
+      "proposal": "0008",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a shelf model with `export: csv, json` and its auth file with a personal field",
+      "when": "an export is stored, then its key leaves the ring",
+      "then": "the stored file holds no joined personal value; the file answers 410 after the key is gone",
+      "oldFails": "the app had no background exports",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-116.cells-vector",
+      "ref": "R17-116",
+      "proposal": "0008",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/cells.json`",
+      "when": "each value is written to its cell and read back",
+      "then": "each JSON value and its cell match both ways",
+      "oldFails": "the app had no export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-117.keyset-and-snapshot",
+      "ref": "R17-117",
+      "proposal": "0008",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a shelf model with `export: csv, json` and its auth file with 2500 rows",
+      "when": "an export runs while rows arrive",
+      "then": "it reads every row once in key order; without a snapshot `snapshot` is false",
+      "oldFails": "the app had no export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-118.pdf",
+      "ref": "R17-118",
+      "proposal": "0008",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/pdf-values.json` and the export and import example app (`0008-export-import`)",
+      "when": "values, a long table, a record template and the example's PDF are printed in a locale",
+      "then": "values print in the form of their locale; column titles repeat on each page, no row is split, pages are numbered; the text holds title, header, column titles and rows in the asked locale, `empty` without rows",
+      "oldFails": "the app had no PDF export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-121.access-rule",
+      "ref": "R17-121",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`)",
+      "when": "a privacy officer of the same tenant, one of another tenant, and another customer ask for one subject",
+      "then": "the first gets the values; the second every list empty; the customer is 403 `personal-data`",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-122.acting-refused",
+      "ref": "R17-122",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`)",
+      "when": "an acting token asks; then `Accept` absent, any, ZIP and `text/html`",
+      "then": "the acting token is 403 ACTING_AS_REFUSED; JSON or ZIP as asked, `text/html` is 406 NOT_ACCEPTABLE and takes no token",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-123.document-sections",
+      "ref": "R17-123",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`)",
+      "when": "a subject asks for its own document, and one for an unknown subject",
+      "then": "every key comes in order, secrets as `exists`, `account` and `notifications` null; the unknown subject gets the same empty shape",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-124.history-and-source",
+      "ref": "R17-124",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`) with a changed e-mail and a custom field",
+      "when": "the subject's document is read",
+      "then": "both e-mail values come oldest first with `source` (self, system or other by the caller of the event); the custom field once, under `customFields`",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-125.zip",
+      "ref": "R17-125",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/zip-crc.json` and the personal data export example app (`0019-personal-data-export`)",
+      "when": "a ZIP export is built and opened with an independent reader",
+      "then": "CRC-32 and the stored archive match the vector; it holds the document and each file, and every hash matches",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-126.other-person-masked",
+      "ref": "R17-126",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`) with an event that names two people",
+      "when": "the subject and an officer read the export",
+      "then": "the subject's own value shows; the other person's value is masked, the same for every reader",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-126.index-behind",
+      "ref": "R17-126",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`) with the worker stopped and events the index does not hold yet, two of them of one new record",
+      "when": "the subject and an officer of the same tenant export right after the write; one export runs out of time before the index reaches the head",
+      "then": "each value names its event and its source, both events of the new record belong to the tenant of the first, and the document is complete; the export that ran out of time lacks `complete`",
+      "oldFails": "the last write had `event: null` and `source: other`, an officer did not get it, and the document still said `complete: true`",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-127.export-recorded",
+      "ref": "R17-127",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`)",
+      "when": "a subject exports twice",
+      "then": "each export appends `personal-data-exported` with ids only; the next document lists it under `exports`",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-128.tenant-scope",
+      "ref": "R17-128",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`)",
+      "when": "an officer of another tenant asks",
+      "then": "every tenant list is empty",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-129.rate-per-subject-and-caller",
+      "ref": "R17-129",
+      "proposal": "0019",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the personal data export example app (`0019-personal-data-export`)",
+      "when": "one caller exports one subject four times in an hour, then another caller",
+      "then": "the fourth is 429; the other caller has its own bucket",
+      "oldFails": "the app had no personal data export",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-130.import-annotations",
+      "ref": "R17-130",
+      "proposal": "1004",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a stock model with `import` doors in modes `each` and `all`",
+      "when": "the model is linted with each broken `import` annotation and a `,` in a column name, then without `import`",
+      "then": "1004-E3 to E7, W1 and W2 are raised; without `import` there is no import door and no import module",
+      "oldFails": "the app had no bulk import",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-133.store-down",
+      "ref": "R17-133",
+      "proposal": "1004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a stock model with `import` doors in modes `each` and `all`",
+      "when": "the event store stops in the middle of a file, then the same request is sent again",
+      "then": "the first is 503 with `failed` and `not-run`; the second stores the rest and repeats nothing",
+      "oldFails": "the app had no bulk import",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-134.all-lost-race",
+      "ref": "R17-134",
+      "proposal": "1004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a stock model with `import` doors in modes `each` and `all`",
+      "when": "a file in mode `all` loses its precondition on every try, then is sent alone",
+      "then": "it is decided again, and after IMPORT_RETRIES it is 409 with nothing stored; alone it stores",
+      "oldFails": "the app had no bulk import",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-136.all-sees-earlier-rows",
+      "ref": "R17-136",
+      "proposal": "1004",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a stock model with `import` doors in modes `each` and `all` with a uniqueness boundary",
+      "when": "a file in mode `all` whose rows clash on the boundary among themselves, over a plain and over a personal field",
+      "then": "the file is refused and nothing is stored",
+      "oldFails": "the app had no bulk import",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-139.byte-identity",
+      "ref": "R17-139",
+      "proposal": "1001",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "every 0.5 example and the 0.5.0 generator",
+      "when": "each is generated with both releases on both targets",
+      "then": "the files are byte for byte the same, with no new lint finding for the data annotations",
+      "oldFails": "0.5 warned 0002-W3 on each of the new data annotations",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-140.host-config",
+      "ref": "R17-140",
+      "proposal": "0011",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "the hosts are read with an empty host variable, an HTTP issuer outside dev mode and a doubled `{tenant}`",
+      "then": "each stops the boot with `Misconfigured` naming the host; HTTPS, and HTTP with AUTH_ISSUER_INSECURE, pass",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-141.source-by-iss",
+      "ref": "R17-141",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "an own token, a host token and a token whose `iss` is of no source",
+      "then": "the own and the host token pass; the unknown `iss` gets the one 401 body",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-142.host-key-rotation",
+      "ref": "R17-142",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "the host signs with a new key under a new `kid`, then its key refresh fails",
+      "then": "the new key is picked up without a restart; the failed refresh shows `degraded`",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-143.host-token-checks",
+      "ref": "R17-143",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "host tokens with the `iss` of another organisation, of an unlisted organisation, with `act`, and with a wrong `aud`",
+      "then": "each gets the one 401 body",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-145.host-factor",
+      "ref": "R17-145",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "a host token calls a `needs-factor` door, with and without `claims.factor`, and with `amr` mfa",
+      "then": "without the factor rule it is 401 FACTOR_REQUIRED; with it and `amr` mfa it passes",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-146.link-doors",
+      "ref": "R17-146",
+      "proposal": "0011",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "the app is generated",
+      "then": "the six link commands, their bodies, answers and events are there; no event field holds a code or a hash",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-147.code-shape",
+      "ref": "R17-147",
+      "proposal": "0011",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/link-code.json`",
+      "when": "a code is made from each case's random bytes, shown, hashed and read back as typed",
+      "then": "each gives the listed code, its shown form and its hash; lower case and hyphens read alike; the listed bad codes read as none",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-148.link-rate",
+      "ref": "R17-148",
+      "proposal": "0011",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "the app is generated with rate limits",
+      "then": "both complete doors take HOST_LINK_RATE, 10 per hour per caller, under their door names; the other link doors have no limit; the contract names it",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-152.health-lines",
+      "ref": "R17-152",
+      "proposal": "0011",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer without FRAME_ANCESTORS",
+      "when": "`/health` is read",
+      "then": "it lists the hosts with the health of their keys and says `framing: denied`",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-155.catalog-hosts",
+      "ref": "R17-155",
+      "proposal": "0011",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "the 1003 catalog is read",
+      "then": "it lists each host with its name, audience and the health of its keys",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-155.openapi-hosts",
+      "ref": "R17-155",
+      "proposal": "0011",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the host platforms example app (`0011-host-platforms`) with a test host issuer",
+      "when": "`openapi.json` is read on both targets",
+      "then": "it has one `openIdConnect` scheme per host beside the own; every gated operation accepts either",
+      "oldFails": "a client could not know the host sign-in",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-157.lint-codes-hosts",
+      "ref": "R17-157",
+      "proposal": "0011",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "one fixture model per host lint code, and the todo example",
+      "when": "each is linted",
+      "then": "each of 0011-E3 to E7 and W1 is raised by its fixture; a model without `hosts` raises none",
+      "oldFails": "the app had no host platforms",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-158.annotations",
+      "ref": "R17-158",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub",
+      "when": "`custom` is put on a query, a name is doubled, `custom-errors` is put on a policy, `custom` is put beside `mapping`",
+      "then": "they are 1005-E1, E2, E4 and E5",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-159.pair-paths",
+      "ref": "R17-159",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub",
+      "when": "the app is generated",
+      "then": "the interface is in `.generated-files`, the body and the ledger are not; the Dockerfile copies `custom/`",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-160.signature-id",
+      "ref": "R17-160",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the vector file `vectors/0.6/stub-signature.json`",
+      "when": "the canonical JSON and the signature id of a fixed command seat and a fixed policy seat are computed",
+      "then": "both equal the vector",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-162.no-ledger-owns",
+      "ref": "R17-162",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub with edited bodies",
+      "when": "the ledger is deleted and the app is generated again",
+      "then": "every existing body is kept, and none of them is fresh any more",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-163.nothing-written",
+      "ref": "R17-163",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub with an owned body whose seat changed",
+      "when": "the app is generated",
+      "then": "the generation is refused with 1005-E3, and every file of the output folder keeps its bytes and its time",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-164.removed-stub",
+      "ref": "R17-164",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub with one fresh and one owned body",
+      "when": "both stubs are removed from the model",
+      "then": "the fresh body goes; the owned one stays marked `removed`, warns 1005-W2, and is not imported",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-166.command-seat",
+      "ref": "R17-166",
+      "proposal": "1005",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub",
+      "when": "commands for which the stub passes and refuses",
+      "then": "the command is stored, or 409 CUSTOM_REFUSAL with its code",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-166.stub-faults",
+      "ref": "R17-166",
+      "proposal": "1005",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub",
+      "when": "commands for which the stub throws, answers an undeclared code and times out",
+      "then": "each is 500 and writes nothing",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-167.fresh-body-501",
+      "ref": "R17-167",
+      "proposal": "1005",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub with a fresh command body",
+      "when": "the command is sent",
+      "then": "it is 501 STUB_EMPTY",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-168.policy-seat",
+      "ref": "R17-168",
+      "proposal": "1005",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub",
+      "when": "the policy reacts with data, with `skip`, with a fresh body, with a throw and with data its command refuses",
+      "then": "data is sent as its command; `skip` sends nothing; the other three fail the reaction",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-169.plain-inputs",
+      "ref": "R17-169",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub",
+      "when": "the stub interface is read",
+      "then": "its inputs are plain data types only: no import, no class, no function",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-170.byte-identity",
+      "ref": "R17-170",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "every 0.5 example and the 0.5.0 generator, and a model without `custom`",
+      "when": "each is generated",
+      "then": "the 0.5 files come byte for byte; there is no `src/custom/`, no `custom/`, no ledger and no stub runtime",
+      "oldFails": "the app had no custom code stubs",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-171.openapi-stubs",
+      "ref": "R17-171",
+      "proposal": "1005",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "a library model with a command stub `loan-check` and a policy stub",
+      "when": "`openapi.json` and the catalog are read",
+      "then": "a stub command lists 409 CUSTOM_REFUSAL with its codes and 501 STUB_EMPTY; the catalog names the seats",
+      "oldFails": "a client could not know the answers of a stub",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-172.switch",
+      "ref": "R17-172",
+      "proposal": "1007",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`)",
+      "when": "the app is generated with and without `mcp: true` on both targets",
+      "then": "without it the app has no MCP module; with it `/mcp` and both metadata paths exist",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-177.audience",
+      "ref": "R17-177",
+      "proposal": "1007",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`",
+      "when": "a token whose `aud` is the MCP resource alone calls a tool and an HTTP door",
+      "then": "it passes the door of the tool call and no HTTP door",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-179.names-equal-openapi",
+      "ref": "R17-179",
+      "proposal": "1007",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`",
+      "when": "the tool list and `openapi.json` are read",
+      "then": "the tool names are the operation ids of the command and query routes",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-179.tool-set",
+      "ref": "R17-179",
+      "proposal": "1007",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true` with a command door another part adds",
+      "when": "the tool list is read",
+      "then": "that door is a tool without a change of the MCP part",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-181.rate-buckets",
+      "ref": "R17-181",
+      "proposal": "1007",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true` with rate limits",
+      "when": "a door is called as a tool and over HTTP from one address",
+      "then": "both share one bucket",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-182.crash-is-rpc-error",
+      "ref": "R17-182",
+      "proposal": "1007",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`",
+      "when": "a tool call whose door answers 500",
+      "then": "the answer is -32603 with `Internal error` and no detail",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-183.concurrent-same-key",
+      "ref": "R17-183",
+      "proposal": "1007",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`",
+      "when": "two tool calls with one `_idempotencyKey` at once",
+      "then": "one event is written",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-183.same-call-once",
+      "ref": "R17-183",
+      "proposal": "1007",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`",
+      "when": "a keyed tool call",
+      "then": "its command stores the causation of the call",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-184.catalog-hidden",
+      "ref": "R17-184",
+      "proposal": "1007",
+      "level": "live",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`",
+      "when": "the catalog is listed and read outside and inside dev mode",
+      "then": "outside dev mode it is neither listed nor readable",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
+    },
+    {
+      "id": "R17-185.lint-codes-mcp",
+      "ref": "R17-185",
+      "proposal": "1007",
+      "level": "unit",
+      "tier": "core",
+      "stores": [
+        "eventsourcingdb",
+        "postgresql"
+      ],
+      "given": "the agent MCP server example app (`1007-agent-mcp-server`) and fixture models",
+      "when": "each fixture is linted with and without `mcp: true`",
+      "then": "1007-E1, E2, W1 and W2 are raised with it; none without it",
+      "oldFails": "the app had no MCP server",
+      "since": "0.6.0"
     }
   ]
 }

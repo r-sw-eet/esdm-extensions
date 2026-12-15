@@ -233,6 +233,29 @@ under test.
 | [totp.json](0.5/totp.json)               | `R16-38.totp-vectors`    | the RFC 6238 appendix B SHA-1 times with their 6-digit codes, the drift window around one time, base32 pairs and recovery code folding (R16-38, R16-40)     |
 | [clamd.json](0.5/clamd.json)             | `R16-52.clamd-protocol`  | `zPING`, the `zINSTREAM` frames of inputs around SCAN_CHUNK_BYTES, and answers with their verdict `clean`, `infected` (with the signature) or `error`       |
 
+### The files of 0.6
+
+The folder [0.6/](0.6/) holds the vectors of blueprint 0.6, in the same way as those of 0.5: each file has a shape of its
+own, and the unit test named after its rule reads it. A generator at 0.5 or older skips the folder. The values were computed
+with an independent tool (Python `zoneinfo`, `json`, `csv`, `hashlib`, `zlib`, `zipfile` and `cryptography`), never with the
+code under test.
+
+| File                                               | Test                                                                   | Holds                                                                                                                                                                                                 |
+|----------------------------------------------------|------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [cron.json](0.6/cron.json)                         | `R17-5.cron-next`, `R17-6.zone-gaps`, `R17-7.every-epoch`              | `cases`: a `schedule`, an instant `after` and the `next` due time, by `rule`; `invalid`: schedules that are refused, with why                                                                         |
+| [mail-holes.json](0.6/mail-holes.json)             | `R17-19.hole-text`                                                     | a `template` of one hole and `cases`: an `event` with the rendered `subject`, `text` and `html`                                                                                                       |
+| [web-push.json](0.6/web-push.json)                 | `R17-40.aes128gcm`                                                     | `record_size` and `cases`: the RFC 8291 section 5 example and one more, with keys, `auth_secret`, `salt`, `plaintext` and the encrypted `body`                                                        |
+| [webhook-envelope.json](0.6/webhook-envelope.json) | `R17-59.envelope`                                                      | `cases`: a stored `event`, its `version`, the `hidden` fields and the expected `envelope` bytes                                                                                                       |
+| [webhook-delays.json](0.6/webhook-delays.json)     | `R17-61.delays`                                                        | `rows`: the `attempt` and the `waitMs` before it                                                                                                                                                      |
+| [upcast-steps.json](0.6/upcast-steps.json)         | `R17-91.steps`, `R17-94.upcast-failure`, `R17-107.erased-into-convert` | `cases`: an `input` stored at `version`, the `steps` to `current`, and the `expect`ed data or the text it `fails` with                                                                                |
+| [envelope-v3.json](0.6/envelope-v3.json)           | `R17-92.envelope-vector`                                               | the `fixed` parts of an eventstore row and `cases`: an `input`, its hashed `data` and its `hash`                                                                                                      |
+| [cells.json](0.6/cells.json)                       | `R17-116.cells-vector`                                                 | `cells`: a value, its type, its cell and the value read `back`; `reads` and `refusals` of cells; CSV `lines` and `parses`                                                                             |
+| [pdf-values.json](0.6/pdf-values.json)             | `R17-118.pdf`                                                          | `values`: a value, a `locale` and its printed `text`                                                                                                                                                  |
+| [zip-crc.json](0.6/zip-crc.json)                   | `R17-125.zip`                                                          | `crc32` of texts, and an `archive`: its `entries`, its time and the stored ZIP as `hex`                                                                                                               |
+| [link-code.json](0.6/link-code.json)               | `R17-147.code-shape`                                                   | the `alphabet` and `cases`: random `bytes`, the `code`, its `shown` form, its `sha256` and `typed` forms that read as it; `notCodes`                                                                  |
+| [stub-signature.json](0.6/stub-signature.json)     | `R17-160.signature-id`                                                 | `cases`: a command seat and a policy seat, their `canonical` JSON and the signature `id`                                                                                                              |
+| [lint/0018-*/](0.6/lint/)                          | `R17-105.lint-codes`                                                   | one app folder per code of 0018 (E1 to E8, W1 to W3): a `model/` with `notes.esdm.yaml`, `notes.versions.yaml` and, where the code needs it, `versions.lock.json`; linted, it gives exactly that code |
+
 ## The runner
 
 Each generator has one runner, with the marker `blueprint-test: V.<suite>` above the test of each suite. The runner

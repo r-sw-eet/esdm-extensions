@@ -1,0 +1,1632 @@
+{
+  "steps": [
+    {
+      "step": "c-1",
+      "endpoint": "POST crm/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abc-1\u00bb"
+      }
+    },
+    {
+      "step": "c-2",
+      "endpoint": "POST crm/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abc-2\u00bb"
+      }
+    },
+    {
+      "step": "cr-1",
+      "endpoint": "POST crm/grant-credit",
+      "status": 200,
+      "body": {
+        "id": "\u00abcr-1\u00bb"
+      }
+    },
+    {
+      "step": "cr-2",
+      "endpoint": "POST crm/grant-credit",
+      "status": 200,
+      "body": {
+        "id": "\u00abcr-2\u00bb"
+      }
+    },
+    {
+      "step": "v1-rows",
+      "endpoint": "GET crm/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abc-1\u00bb",
+            "fullName": "Ada Example",
+            "zip": 12345,
+            "status": ""
+          },
+          {
+            "id": "\u00abc-2\u00bb",
+            "fullName": "Bo Example",
+            "zip": 1067,
+            "status": ""
+          }
+        ],
+        "total": 2
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "v1-events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-2\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-2\u00bb",
+            "amount": "n/a",
+            "customerId": "\u00abc-2\u00bb"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-1\u00bb",
+            "amount": "100",
+            "customerId": "\u00abc-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-2\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "fullName": {
+              "$personal": "\u00abc-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-1\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "fullName": {
+              "$personal": "\u00abc-1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "hashes-before",
+      "endpoint": "DEV verify-hashes",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "intact": true,
+        "brokenAt": null,
+        "checked": 4,
+        "unchecked": 0,
+        "personalChains": 2,
+        "personalBroken": []
+      }
+    },
+    {
+      "checkpoint": "upgrade",
+      "endpoint": "GENERATE",
+      "status": 200,
+      "body": {
+        "exit": 0,
+        "build": "ok"
+      }
+    },
+    {
+      "checkpoint": "rebuild",
+      "endpoint": "DEV rebuild-read-models",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "rebuilt": {}
+      }
+    },
+    {
+      "checkpoint": "rows-after-upgrade",
+      "endpoint": "GET crm/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abc-1\u00bb",
+            "name": "Ada Example",
+            "zip": "12345",
+            "locale": "de",
+            "status": "active"
+          },
+          {
+            "id": "\u00abc-2\u00bb",
+            "name": "Bo Example",
+            "zip": "1067",
+            "locale": "de",
+            "status": "active"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "hashes-after",
+      "endpoint": "DEV verify-hashes",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "intact": true,
+        "brokenAt": null,
+        "checked": 4,
+        "unchecked": 0,
+        "personalChains": 2,
+        "personalBroken": []
+      }
+    },
+    {
+      "checkpoint": "console-shapes",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-2\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-2\u00bb",
+            "amount": "n/a",
+            "customerId": "\u00abc-2\u00bb"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-1\u00bb",
+            "amount": "100",
+            "customerId": "\u00abc-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-2\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "fullName": {
+              "$personal": "\u00abc-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-1\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "fullName": {
+              "$personal": "\u00abc-1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "c-3",
+      "endpoint": "POST crm/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abc-3\u00bb"
+      }
+    },
+    {
+      "checkpoint": "new-event-version",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-3\u00bb",
+          "event": "customer-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-3\u00bb",
+            "zip": "44135",
+            "name": {
+              "$personal": "\u00abc-3\u00bb"
+            },
+            "locale": "en"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-2\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-2\u00bb",
+            "amount": "n/a",
+            "customerId": "\u00abc-2\u00bb"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-1\u00bb",
+            "amount": "100",
+            "customerId": "\u00abc-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-2\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "fullName": {
+              "$personal": "\u00abc-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-1\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "fullName": {
+              "$personal": "\u00abc-1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "cancel-cr-1",
+      "endpoint": "POST crm/cancel-credit",
+      "status": 200,
+      "body": {
+        "id": "\u00abcr-1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "v2-command",
+      "endpoint": "POST crm/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abv2-command\u00bb"
+      }
+    },
+    {
+      "checkpoint": "v2-event",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abv2-command\u00bb",
+          "event": "customer-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abv2-command\u00bb",
+            "zip": "44137",
+            "name": {
+              "$personal": "\u00abv2-command\u00bb"
+            },
+            "locale": "de"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abcr-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-3\u00bb",
+          "event": "customer-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-3\u00bb",
+            "zip": "44135",
+            "name": {
+              "$personal": "\u00abc-3\u00bb"
+            },
+            "locale": "en"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-2\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-2\u00bb",
+            "amount": "n/a",
+            "customerId": "\u00abc-2\u00bb"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-1\u00bb",
+            "amount": "100",
+            "customerId": "\u00abc-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-2\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "fullName": {
+              "$personal": "\u00abc-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-1\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "fullName": {
+              "$personal": "\u00abc-1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "v2-command-missing",
+      "endpoint": "POST crm/register-customer",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": "name",
+              "rule": "required"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "v2-bad-amount",
+      "endpoint": "POST crm/grant-credit",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The provided input is invalid",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": "amount",
+              "rule": "type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "v2-query",
+      "endpoint": "GET crm/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "status": "active",
+            "fullName": "Ada Example"
+          },
+          {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "status": "active",
+            "fullName": "Bo Example"
+          },
+          {
+            "id": "\u00abc-3\u00bb",
+            "zip": 44135,
+            "status": "active",
+            "fullName": "Cy Example"
+          },
+          {
+            "id": "\u00abv2-command\u00bb",
+            "zip": 44137,
+            "status": "active",
+            "fullName": "Di Example"
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "v1-retired",
+      "endpoint": "POST crm/register-customer",
+      "status": 410,
+      "body": {
+        "error": "GONE",
+        "message": "API version 1 is retired since 2026-07-01",
+        "details": {
+          "errorCode": "API_VERSION_RETIRED",
+          "sunset": "2026-07-01"
+        }
+      }
+    },
+    {
+      "checkpoint": "v9-unknown",
+      "endpoint": "GET crm/list-customers",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "API version 9 is not served",
+        "details": {
+          "errorCode": "API_VERSION_UNKNOWN",
+          "supported": [
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "not-a-number",
+      "endpoint": "GET crm/list-customers",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "API version two is not served",
+        "details": {
+          "errorCode": "API_VERSION_UNKNOWN",
+          "supported": [
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "no-c-6",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abv2-command\u00bb",
+          "event": "customer-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abv2-command\u00bb",
+            "zip": "44137",
+            "name": {
+              "$personal": "\u00abv2-command\u00bb"
+            },
+            "locale": "de"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abcr-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-3\u00bb",
+          "event": "customer-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-3\u00bb",
+            "zip": "44135",
+            "name": {
+              "$personal": "\u00abc-3\u00bb"
+            },
+            "locale": "en"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-2\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-2\u00bb",
+            "amount": "n/a",
+            "customerId": "\u00abc-2\u00bb"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-1\u00bb",
+            "amount": "100",
+            "customerId": "\u00abc-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-2\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "fullName": {
+              "$personal": "\u00abc-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-1\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "fullName": {
+              "$personal": "\u00abc-1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "openapi-v2",
+      "endpoint": "GET openapi.json?version=2",
+      "status": 200,
+      "body": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "shop",
+          "version": "0.6.0+c98ef0923665",
+          "x-api-version": 2
+        },
+        "paths": {
+          "/crm/register-customer": {
+            "post": {
+              "operationId": "register-customer",
+              "tags": [
+                "crm"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/RegisterCustomerCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "410": {
+                  "description": "the API version is retired (API_VERSION_RETIRED, 0018)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "parameters": [
+                {
+                  "name": "Api-Version",
+                  "in": "header",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "description": "the API version the client speaks (0018); without it the current one"
+                }
+              ],
+              "deprecated": true
+            }
+          },
+          "/crm/forget-customer": {
+            "post": {
+              "operationId": "forget-customer",
+              "tags": [
+                "crm"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/ForgetCustomerCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "410": {
+                  "description": "the API version is retired (API_VERSION_RETIRED, 0018)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "parameters": [
+                {
+                  "name": "Api-Version",
+                  "in": "header",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "description": "the API version the client speaks (0018); without it the current one"
+                }
+              ],
+              "deprecated": true
+            }
+          },
+          "/crm/grant-credit": {
+            "post": {
+              "operationId": "grant-credit",
+              "tags": [
+                "crm"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/GrantCreditCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "410": {
+                  "description": "the API version is retired (API_VERSION_RETIRED, 0018)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "parameters": [
+                {
+                  "name": "Api-Version",
+                  "in": "header",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "description": "the API version the client speaks (0018); without it the current one"
+                }
+              ],
+              "deprecated": true
+            }
+          },
+          "/crm/cancel-credit": {
+            "post": {
+              "operationId": "cancel-credit",
+              "tags": [
+                "crm"
+              ],
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/CancelCreditCommand"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "409": {
+                  "description": "a guard, an invariant or a boundary refuses the command",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "410": {
+                  "description": "the API version is retired (API_VERSION_RETIRED, 0018)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "413": {
+                  "description": "the body, or a file of an upload field, is above its limit",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "parameters": [
+                {
+                  "name": "Api-Version",
+                  "in": "header",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "description": "the API version the client speaks (0018); without it the current one"
+                }
+              ],
+              "deprecated": true
+            }
+          },
+          "/crm/list-customers": {
+            "get": {
+              "operationId": "list-customers",
+              "tags": [
+                "crm"
+              ],
+              "parameters": [
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 1,
+                    "maximum": 200
+                  }
+                },
+                {
+                  "name": "Api-Version",
+                  "in": "header",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "description": "the API version the client speaks (0018); without it the current one"
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/ListCustomersResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "410": {
+                  "description": "the API version is retired (API_VERSION_RETIRED, 0018)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "deprecated": true
+            }
+          },
+          "/crm/list-credits": {
+            "get": {
+              "operationId": "list-credits",
+              "tags": [
+                "crm"
+              ],
+              "parameters": [
+                {
+                  "name": "page",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1
+                  }
+                },
+                {
+                  "name": "pageSize",
+                  "in": "query",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 1,
+                    "maximum": 200
+                  }
+                },
+                {
+                  "name": "Api-Version",
+                  "in": "header",
+                  "required": false,
+                  "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "description": "the API version the client speaks (0018); without it the current one"
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "the command is stored, or the query answers",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/ListCreditsResponse"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "invalid input (1003)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "410": {
+                  "description": "the API version is retired (API_VERSION_RETIRED, 0018)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                },
+                "503": {
+                  "description": "a store is not available, or the app is starting (1002)",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/Error"
+                      }
+                    }
+                  }
+                }
+              },
+              "deprecated": true
+            }
+          },
+          "/openapi.json": {
+            "get": {
+              "operationId": "openapi",
+              "tags": [
+                "contract"
+              ],
+              "responses": {
+                "200": {
+                  "description": "this document"
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "schemas": {
+            "Error": {
+              "type": "object",
+              "required": [
+                "error",
+                "message",
+                "details"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "errorCode": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "RegisterCustomerCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "zip": {
+                  "x-data-class": "none"
+                },
+                "fullName": {
+                  "type": "string",
+                  "x-data-class": "personal"
+                }
+              },
+              "required": [
+                "id",
+                "zip",
+                "fullName"
+              ]
+            },
+            "ForgetCustomerCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "GrantCreditCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "customerId": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "amount": {
+                  "x-data-class": "none"
+                }
+              },
+              "required": [
+                "id",
+                "customerId",
+                "amount"
+              ]
+            },
+            "CancelCreditCommand": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "ListCustomersResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "zip": {},
+                      "status": {
+                        "type": "string",
+                        "default": "active"
+                      },
+                      "fullName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "zip",
+                      "status"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "ListCreditsResponse": {
+              "type": "object",
+              "required": [
+                "items",
+                "total"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "customerId": {
+                        "type": "string"
+                      },
+                      "amount": {},
+                      "status": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "customerId",
+                      "amount",
+                      "status"
+                    ]
+                  }
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "openapi-v1",
+      "endpoint": "GET openapi.json?version=1",
+      "status": 410,
+      "body": {
+        "error": "GONE",
+        "message": "API version 1 is retired since 2026-07-01",
+        "details": {
+          "errorCode": "API_VERSION_RETIRED",
+          "sunset": "2026-07-01"
+        }
+      }
+    },
+    {
+      "checkpoint": "forget-c-1",
+      "endpoint": "POST crm/forget-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abc-1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "after-forget",
+      "endpoint": "GET crm/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abc-1\u00bb",
+            "name": null,
+            "zip": "12345",
+            "locale": "de",
+            "status": "erased"
+          },
+          {
+            "id": "\u00abc-2\u00bb",
+            "name": "Bo Example",
+            "zip": "1067",
+            "locale": "de",
+            "status": "active"
+          },
+          {
+            "id": "\u00abc-3\u00bb",
+            "name": "Cy Example",
+            "zip": "44135",
+            "locale": "en",
+            "status": "active"
+          },
+          {
+            "id": "\u00abv2-command\u00bb",
+            "name": "Di Example",
+            "zip": "44137",
+            "locale": "de",
+            "status": "active"
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "after-forget-v2",
+      "endpoint": "GET crm/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "status": "active",
+            "fullName": "Bo Example"
+          },
+          {
+            "id": "\u00abc-3\u00bb",
+            "zip": 44135,
+            "status": "active",
+            "fullName": "Cy Example"
+          },
+          {
+            "id": "\u00abv2-command\u00bb",
+            "zip": 44137,
+            "status": "active",
+            "fullName": "Di Example"
+          },
+          {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "status": "erased",
+            "fullName": null
+          }
+        ],
+        "total": 4
+      }
+    },
+    {
+      "checkpoint": "cancel-cr-2",
+      "endpoint": "POST crm/cancel-credit",
+      "status": 500,
+      "body": {
+        "error": "INTERNAL_SERVER_ERROR",
+        "message": "Internal server error",
+        "details": {
+          "errorCode": "INTERNAL_SERVER_ERROR"
+        }
+      }
+    },
+    {
+      "checkpoint": "credits-halted",
+      "endpoint": "OPS status",
+      "status": 500,
+      "body": {
+        "status": {
+          "subscriptions": "HALTED",
+          "processes": "OK",
+          "worker": "OK"
+        },
+        "subscriptions": [
+          {
+            "id": "credits_1",
+            "state": "halted",
+            "event": {
+              "id": "4",
+              "type": "shop.credit.credit-granted"
+            },
+            "error": "UpcastFailure: event 4 (shop.credit.credit-granted version 1) cannot be read: step 2 convert amount: it answers null",
+            "attempts": 3,
+            "since": "2026-12-15T12:38:13.063Z"
+          },
+          {
+            "id": "customers_1",
+            "state": "running",
+            "event": null,
+            "error": null,
+            "attempts": 0,
+            "since": "2026-12-15T12:38:11.483Z"
+          }
+        ],
+        "haltedSubscriptions": [
+          {
+            "id": "credits_1",
+            "state": "halted",
+            "event": {
+              "id": "4",
+              "type": "shop.credit.credit-granted"
+            },
+            "error": "UpcastFailure: event 4 (shop.credit.credit-granted version 1) cannot be read: step 2 convert amount: it answers null",
+            "attempts": 3,
+            "since": "2026-12-15T12:38:13.063Z"
+          }
+        ],
+        "haltedProcesses": [],
+        "degraded": []
+      }
+    },
+    {
+      "checkpoint": "halted-on-cr-2",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\nworker-1  | \u001b[34m[Versions] INFO :: customers_1 replays: the versions of the model changed\u001b[39m\nworker-1  | \u001b[34m[Versions] INFO :: credits_1 replays: the versions of the model changed\u001b[39m\nworker-1  | \u001b[33m[Subscriptions] WARN :: Subscription credits_1 retries event 4 in 500ms (failure 1/3)\u001b[39m \u001b[33m\nworker-1  | {\nworker-1  |   \"name\": \"UpcastFailure\"\nworker-1  | }\u001b[39m \u001b[33m\nworker-1  | UpcastFailure: event 4 (shop.credit.credit-granted version 1) cannot be read: step 2 convert amount: it answers null\nworker-1  |     at upcast (file:///app/src/shared/upcast.ts:232:19)\nworker-1  |     at storeEventToNimbusEvent (file:///app/src/eventstore/events.ts:80:19)\nworker-1  |     at Object.keyCredits [as key] (file:///app/src/read/crm/credits/projections/credits.projection.ts:54:19)\nworker-1  |     at file:///app/src/shared/subscription.ts:322:47\nworker-1  |     at valueOrHalt (file:///app/src/shared/failure.ts:148:33)\nworker-1  |     at follow (file:///app/src/shared/subscription.ts:318:33)\nworker-1  |     at async run (file:///app/src/shared/subscription.ts:402:13)\u001b[39m \u001b[33m\u001b[39m\nworker-1  | \u001b[33m[Subscriptions] WARN :: Subscription credits_1 retries event 4 in 1000ms (failure 2/3)\u001b[39m \u001b[33m\nworker-1  | {\nworker-1  |   \"name\": \"UpcastFailure\"\nworker-1  | }\u001b[39m \u001b[33m\nworker-1  | UpcastFailure: event 4 (shop.credit.credit-granted version 1) cannot be read: step 2 convert amount: it answers null\nworker-1  |     at upcast (file:///app/src/shared/upcast.ts:232:19)\nworker-1  |     at storeEventToNimbusEvent (file:///app/src/eventstore/events.ts:80:19)\nworker-1  |     at Object.keyCredits [as key] (file:///app/src/read/crm/credits/projections/credits.projection.ts:54:19)\nworker-1  |     at file:///app/src/shared/subscription.ts:322:47\nworker-1  |     at valueOrHalt (file:///app/src/shared/failure.ts:148:33)\nworker-1  |     at async follow (file:///app/src/shared/subscription.ts:318:27)\nworker-1  |     at async run (file:///app/src/shared/subscription.ts:402:13)\u001b[39m \u001b[33m\u001b[39m\nworker-1  | \u001b[1m\u001b[31m[Subscriptions] CRITICAL :: Subscription credits_1 halted at event 4 (shop.credit.credit-granted); ops retry credits_1 tries it again\u001b[39m\u001b[22m \u001b[1m\u001b[31m\nworker-1  | {\nworker-1  |   \"name\": \"UpcastFailure\"\nworker-1  | }\u001b[39m\u001b[22m \u001b[1m\u001b[31m\nworker-1  | UpcastFailure: event 4 (shop.credit.credit-granted version 1) cannot be read: step 2 convert amount: it answers null\nworker-1  |     at upcast (file:///app/src/shared/upcast.ts:232:19)\nworker-1  |     at storeEventToNimbusEvent (file:///app/src/eventstore/events.ts:80:19)\nworker-1  |     at Object.keyCredits [as key] (file:///app/src/read/crm/credits/projections/credits.projection.ts:54:19)\nworker-1  |     at file:///app/src/shared/subscription.ts:322:47\nworker-1  |     at valueOrHalt (file:///app/src/shared/failure.ts:148:33)\nworker-1  |     at async follow (file:///app/src/shared/subscription.ts:318:27)\nworker-1  |     at async run (file:///app/src/shared/subscription.ts:402:13)\u001b[39m\u001b[22m \u001b[1m\u001b[31m\u001b[39m\u001b[22m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBR6G2RT7GP8C229EB71W) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBR6G2RT7GP8C229EB71W) :: RES: [GET] /health - 32ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBRZAX5Z548VV8C20R70M) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBRZAX5Z548VV8C20R70M) :: RES: [GET] /health/ready - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBRZEMWQAY6M2TWFXMPJ9) :: REQ: [POST] /_dev/rebuild-read-models\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBRZEMWQAY6M2TWFXMPJ9) :: RES: [POST] /_dev/rebuild-read-models - 3ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | \u001b[34m[API] INFO (01M9WVBRZK31C6WR2THGNCB2CT) :: REQ: [GET] /crm/list-customers\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBRZK31C6WR2THGNCB2CT) :: RES: [GET] /crm/list-customers - 26ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS0FKVARD8KYGF48YAD2) :: REQ: [POST] /_dev/verify-hashes\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS0FKVARD8KYGF48YAD2) :: RES: [POST] /_dev/verify-hashes - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS0PB3G0MWG1KX4NZS2Z) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS0PB3G0MWG1KX4NZS2Z) :: RES: [GET] /_dev/events - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS0SVGKE4SDRHY71BA6J) :: REQ: [POST] /crm/register-customer\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS0SVGKE4SDRHY71BA6J) :: RES: [POST] /crm/register-customer - 24ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS1KKFKVYA7XBG1PX3BX) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS1KKFKVYA7XBG1PX3BX) :: RES: [GET] /_dev/events - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS1P2Z0H5EHQKZJGXYQN) :: REQ: [POST] /crm/cancel-credit\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS1P2Z0H5EHQKZJGXYQN) :: RES: [POST] /crm/cancel-credit - 10ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS218YQSA9D5P8WXP3ZB) :: REQ: [POST] /crm/register-customer\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS218YQSA9D5P8WXP3ZB) :: RES: [POST] /crm/register-customer - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS28K8HMV4HM3YSZRHNM) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS28K8HMV4HM3YSZRHNM) :: RES: [GET] /_dev/events - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2B6SZZ1JMNBBP6JCQJ) :: REQ: [POST] /crm/register-customer\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2B6SZZ1JMNBBP6JCQJ) :: RES: [POST] /crm/register-customer - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2ECX1WGCHTTQVETZAR) :: REQ: [POST] /crm/grant-credit\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2ECX1WGCHTTQVETZAR) :: RES: [POST] /crm/grant-credit - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2G3KFADGCMB63P3MYD) :: REQ: [GET] /crm/list-customers\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2G3KFADGCMB63P3MYD) :: RES: [GET] /crm/list-customers - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2P1S054ZV5J6XWFS1N) :: REQ: [POST] /crm/register-customer\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2P1S054ZV5J6XWFS1N) :: RES: [POST] /crm/register-customer - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2RPV1JP0NRWHKS6BMZ) :: REQ: [GET] /crm/list-customers\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2RPV1JP0NRWHKS6BMZ) :: RES: [GET] /crm/list-customers - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2SRYR53Q8VPFXSVTFZ) :: REQ: [GET] /crm/list-customers\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2SRYR53Q8VPFXSVTFZ) :: RES: [GET] /crm/list-customers - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2VMJ5GJVK2KCYBPF8Z) :: REQ: [GET] /_dev/events\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2VMJ5GJVK2KCYBPF8Z) :: RES: [GET] /_dev/events - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2XYYFEK49XRFT2QHRY) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS2XYYFEK49XRFT2QHRY) :: RES: [GET] /openapi.json - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS304VSZH8EQWSXCQ32F) :: REQ: [GET] /openapi.json\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS304VSZH8EQWSXCQ32F) :: RES: [GET] /openapi.json - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS316NXR16THNEJ4751T) :: REQ: [POST] /crm/forget-customer\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS316NXR16THNEJ4751T) :: RES: [POST] /crm/forget-customer - 18ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS3MH94ZV6E4NQG68D57) :: REQ: [GET] /crm/list-customers\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS3MH94ZV6E4NQG68D57) :: RES: [GET] /crm/list-customers - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS3V3JVZV2JM0MAT3MZW) :: REQ: [GET] /crm/list-customers\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS3V3JVZV2JM0MAT3MZW) :: RES: [GET] /crm/list-customers - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WVBS40P0DRQR9QV26063JY) :: REQ: [POST] /crm/cancel-credit\u001b[39m\napi-1     | \u001b[1m\u001b[31m[HttpApi] CRITICAL :: An unhandled error occurred\u001b[39m\u001b[22m \u001b[1m\u001b[31m\napi-1     | {\napi-1     |   \"name\": \"UpcastFailure\"\napi-1     | }\u001b[39m\u001b[22m \u001b[1m\u001b[31m\napi-1     | UpcastFailure: event 4 (shop.credit.credit-granted version 1) cannot be read: step 2 convert amount: it answers null\napi-1     |     at upcast (file:///app/src/shared/upcast.ts:232:19)\napi-1     |     at storeEventToNimbusEvent (file:///app/src/eventstore/events.ts:80:19)\napi-1     |     at file:///app/src/write/crm/credit/shell/commands/cancelCredit.command.ts:33:25\napi-1     |     at async mutate (file:///app/src/write/decide.ts:140:51)\napi-1     |     at async runCancelCredit (file:///app/src/write/crm/credit/shell/commands/cancelCredit.command.ts:20:12)\napi-1     |     at async file:///deno-dir/npm/registry.npmjs.org/@nimbus-cqrs/core/3.0.0/src/lib/message/router.ts:266:36\napi-1     |     at async MessageRouter.route (file:///deno-dir/npm/registry.npmjs.org/@nimbus-cqrs/core/3.0.0/src/lib/message/router.ts:220:16)\napi-1     |     at async file:///app/src/write/crm/credit/shell/http.ts:47:20\napi-1     |     at async dispatch (file:///deno-dir/npm/registry.npmjs.org/hono/4.13.24/dist/compose.js:35:11)\napi-1     |     at async file:///app/src/http.ts:198:73\u001b[39m\u001b[22m \u001b[1m\u001b[31m\u001b[39m\u001b[22m\napi-1     | \u001b[34m[API] INFO (01M9WVBS40P0DRQR9QV26063JY) :: RES: [POST] /crm/cancel-credit - 5ms\u001b[39m\n"
+    },
+    {
+      "checkpoint": "no-cancel-of-cr-2",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-1\u00bb",
+          "event": "customer-forgotten",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abc-1\u00bb",
+            "status": "erased"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abv2-command\u00bb",
+          "event": "customer-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abv2-command\u00bb",
+            "zip": "44137",
+            "name": {
+              "$personal": "\u00abv2-command\u00bb"
+            },
+            "locale": "de"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abcr-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-3\u00bb",
+          "event": "customer-registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-3\u00bb",
+            "zip": "44135",
+            "name": {
+              "$personal": "\u00abc-3\u00bb"
+            },
+            "locale": "en"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-2\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-2\u00bb",
+            "amount": "n/a",
+            "customerId": "\u00abc-2\u00bb"
+          }
+        },
+        {
+          "aggregate": "credit",
+          "aggregateId": "\u00abcr-1\u00bb",
+          "event": "credit-granted",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abcr-1\u00bb",
+            "amount": "100",
+            "customerId": "\u00abc-1\u00bb"
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-2\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-2\u00bb",
+            "zip": 1067,
+            "fullName": {
+              "$personal": "\u00abc-2\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abc-1\u00bb",
+          "event": "customer-signed-up",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abc-1\u00bb",
+            "zip": 12345,
+            "fullName": {
+              "$personal": "\u00abc-1\u00bb"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

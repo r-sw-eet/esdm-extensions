@@ -382,7 +382,7 @@ def test_bad_shape(tmp_path: Path, mutate) -> None:
 
 def test_a_generator_patch_of_its_own_is_allowed(tmp_path: Path) -> None:
     doc = library_doc()
-    doc["generatorVersion"] = "0.5.7"
+    doc["generatorVersion"] = "0.6.7"
     path = tmp_path / "modules.json"
     path.write_text(json.dumps(doc))
     report, _ = modules.run_check(path)
@@ -434,7 +434,7 @@ def _sections(text: str) -> dict[int, str]:
 def test_map_matches_section_2_of_1001() -> None:
     sections = _sections(PROPOSAL.read_text(encoding="utf-8"))
     module_map = modules.load_map()
-    assert sorted(sections) == sorted(m["number"] for m in module_map["modules"]) == list(range(1, 35))
+    assert sorted(sections) == sorted(m["number"] for m in module_map["modules"]) == list(range(1, 52))
     for entry in module_map["modules"]:
         text = sections[entry["number"]]
         heading_id = re.match(r"`([^`]+)`", text).group(1)

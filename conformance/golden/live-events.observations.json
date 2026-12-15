@@ -1,0 +1,516 @@
+{
+  "steps": [
+    {
+      "step": "no-token",
+      "endpoint": "STREAM open events/stream",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "This door needs a token",
+        "details": {
+          "errorCode": "TOKEN_MISSING"
+        }
+      }
+    },
+    {
+      "step": "wrong-actor",
+      "endpoint": "STREAM open events/stream",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "events-stream is not open to this caller",
+        "details": {
+          "errorCode": "FORBIDDEN",
+          "door": "events-stream",
+          "actors": [
+            "member"
+          ]
+        }
+      }
+    },
+    {
+      "step": "unknown-parameter",
+      "endpoint": "STREAM open events/stream?column=todo",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "column is no parameter of the stream, or its value is not valid",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "events-stream",
+          "parameter": "column"
+        }
+      }
+    },
+    {
+      "step": "unknown-type",
+      "endpoint": "STREAM open events/stream?types=board.task.deleted",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "types is no parameter of the stream, or its value is not valid",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "events-stream",
+          "parameter": "types"
+        }
+      }
+    },
+    {
+      "step": "after-differs",
+      "endpoint": "STREAM open events/stream?after=1",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "after is no parameter of the stream, or its value is not valid",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "query": "events-stream",
+          "parameter": "after"
+        }
+      }
+    },
+    {
+      "step": "open-ann",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "step": "open-bob",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "step": "open-cat",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "create-t1",
+      "endpoint": "POST planning/create-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "create-t2",
+      "endpoint": "POST planning/create-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "move-t1",
+      "endpoint": "POST planning/move-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "ann-sees-three",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": true,
+        "retry": 3000,
+        "total": 3,
+        "items": [
+          {
+            "id": "1",
+            "data": {
+              "specversion": "1.0",
+              "id": "1",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.created",
+              "subject": "\u00abcreate-t1\u00bb",
+              "time": "2026-12-15T12:04:32.456Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t1\u00bb",
+                "team": "t-red",
+                "owner": "p-ann",
+                "title": "Plan",
+                "private": false
+              }
+            }
+          },
+          {
+            "id": "2",
+            "data": {
+              "specversion": "1.0",
+              "id": "2",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.created",
+              "subject": "\u00abcreate-t2\u00bb",
+              "time": "2026-12-15T12:04:32.469Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t2\u00bb",
+                "team": "t-red",
+                "owner": "p-ann",
+                "title": "Secret plan",
+                "private": true
+              }
+            }
+          },
+          {
+            "id": "\u00abB2\u00bb",
+            "data": {
+              "specversion": "1.0",
+              "id": "\u00abB2\u00bb",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.moved",
+              "subject": "\u00abcreate-t1\u00bb",
+              "time": "2026-12-15T12:04:32.482Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t1\u00bb",
+                "column": "doing"
+              }
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "checkpoint": "bob-sees-two",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": true,
+        "retry": 3000,
+        "total": 2,
+        "items": [
+          {
+            "id": "1",
+            "data": {
+              "specversion": "1.0",
+              "id": "1",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.created",
+              "subject": "\u00abcreate-t1\u00bb",
+              "time": "2026-12-15T12:04:32.456Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t1\u00bb",
+                "team": "t-red",
+                "owner": "p-ann",
+                "title": "Plan",
+                "private": false
+              }
+            }
+          },
+          {
+            "id": "\u00abB2\u00bb",
+            "data": {
+              "specversion": "1.0",
+              "id": "\u00abB2\u00bb",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.moved",
+              "subject": "\u00abcreate-t1\u00bb",
+              "time": "2026-12-15T12:04:32.482Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t1\u00bb",
+                "column": "doing"
+              }
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "checkpoint": "create-t3",
+      "endpoint": "POST planning/create-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t3\u00bb"
+      }
+    },
+    {
+      "checkpoint": "cat-sees-own-only",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": true,
+        "retry": 3000,
+        "total": 1,
+        "items": [
+          {
+            "id": "4",
+            "data": {
+              "specversion": "1.0",
+              "id": "4",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.created",
+              "subject": "\u00abcreate-t3\u00bb",
+              "time": "2026-12-15T12:04:33.493Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t3\u00bb",
+                "team": "t-blue",
+                "owner": "p-cat",
+                "title": "Blue",
+                "private": false
+              }
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "checkpoint": "bob-drops",
+      "endpoint": "STREAM close",
+      "status": 200,
+      "body": {
+        "closed": true
+      }
+    },
+    {
+      "checkpoint": "move-t1-again",
+      "endpoint": "POST planning/move-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "create-t4",
+      "endpoint": "POST planning/create-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t4\u00bb"
+      }
+    },
+    {
+      "checkpoint": "bob-resumes",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "bob-gets-missed",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": true,
+        "retry": 3000,
+        "total": 2,
+        "items": [
+          {
+            "id": "5",
+            "data": {
+              "specversion": "1.0",
+              "id": "5",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.moved",
+              "subject": "\u00abcreate-t1\u00bb",
+              "time": "2026-12-15T12:04:34.513Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t1\u00bb",
+                "column": "done"
+              }
+            }
+          },
+          {
+            "id": "6",
+            "data": {
+              "specversion": "1.0",
+              "id": "6",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.created",
+              "subject": "\u00abcreate-t4\u00bb",
+              "time": "2026-12-15T12:04:34.521Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t4\u00bb",
+                "team": "t-red",
+                "owner": "p-ann",
+                "title": "Next",
+                "private": false
+              }
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "checkpoint": "lost-resume",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "lost-notice",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": true,
+        "retry": 3000,
+        "total": 1,
+        "items": [
+          {
+            "id": null,
+            "event": "resume-lost",
+            "data": {
+              "after": "999999999"
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "checkpoint": "open-t4-only",
+      "endpoint": "STREAM open events/stream?subject=t-4&types=board.task.moved",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "move-t1-3",
+      "endpoint": "POST planning/move-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "create-t5",
+      "endpoint": "POST planning/create-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t5\u00bb"
+      }
+    },
+    {
+      "checkpoint": "move-t4",
+      "endpoint": "POST planning/move-task",
+      "status": 200,
+      "body": {
+        "id": "\u00abcreate-t4\u00bb"
+      }
+    },
+    {
+      "checkpoint": "t4-moves-only",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": true,
+        "retry": 3000,
+        "total": 1,
+        "items": [
+          {
+            "id": "9",
+            "data": {
+              "specversion": "1.0",
+              "id": "9",
+              "source": "https://esdm-extensions.io/board",
+              "type": "board.task.moved",
+              "subject": "\u00abcreate-t4\u00bb",
+              "time": "2026-12-15T12:04:35.566Z",
+              "datacontenttype": "application/json",
+              "data": {
+                "id": "\u00abcreate-t4\u00bb",
+                "column": "doing"
+              }
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "checkpoint": "open-short",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "pass-exp",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T12:07:36.636Z"
+      }
+    },
+    {
+      "checkpoint": "short-ended",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": false,
+        "retry": 3000,
+        "total": 1,
+        "items": [
+          {
+            "id": null,
+            "event": "end",
+            "data": {
+              "reason": "token"
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "checkpoint": "bob-4",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "bob-5",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "bob-6",
+      "endpoint": "STREAM open events/stream",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "At most 5 open streams per caller",
+        "details": {
+          "errorCode": "TOO_MANY_STREAMS",
+          "limit": 5
+        }
+      }
+    },
+    {
+      "checkpoint": "bob-frees-one",
+      "endpoint": "STREAM close",
+      "status": 200,
+      "body": {
+        "closed": true
+      }
+    },
+    {
+      "checkpoint": "bob-6-again",
+      "endpoint": "STREAM open events/stream",
+      "status": 200,
+      "body": null
+    },
+    {
+      "checkpoint": "no-tokens-in-logs",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "api-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1  | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9WSE2GVVHEE36WAQE87753C) :: REQ: [GET] /health\u001b[39m\napi-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9WSE2GVVHEE36WAQE87753C) :: RES: [GET] /health - 65ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9WSE3GAJM82PJHBR0P2PBGC) :: REQ: [GET] /health/ready\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9WSE3GAJM82PJHBR0P2PBGC) :: RES: [GET] /health/ready - 3ms\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9WSE3GJ1AYFPQ1S1HA1VG6K) :: REQ: [GET] /events/stream\u001b[39m\napi-1  | \u001b[34m[API] INFO (01M9WSE3GJ1AYFPQ1S1HA1VG6K) :: RES: [GET] /events/stream - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GQCDWZTF4Y63ZQ0GY8) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GQCDWZTF4Y63ZQ0GY8) :: RES: [GET] /events/stream - 1ms\u001b[39m\nworker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GS1WWN2DQ7TEHHWP8W) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GS1WWN2DQ7TEHHWP8W) :: RES: [GET] /events/stream - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GXQBR9KHZ9C5E0G1DE) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GXQBR9KHZ9C5E0G1DE) :: RES: [GET] /events/stream - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GZNE2YJPG5YZ9505VG) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3GZNE2YJPG5YZ9505VG) :: RES: [GET] /events/stream - 0ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3H0WMRTVV7GKN7XJYAD) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3H0WMRTVV7GKN7XJYAD) :: RES: [GET] /events/stream - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3HA72EVF56437SP0S3X) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3HA72EVF56437SP0S3X) :: RES: [GET] /events/stream - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3HJB76KBJE4RAC07M9C) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3HJB76KBJE4RAC07M9C) :: RES: [GET] /events/stream - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3HQDPKGPV2YXDF8A8ER) :: REQ: [POST] /planning/create-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3HQDPKGPV2YXDF8A8ER) :: RES: [POST] /planning/create-task - 26ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | \u001b[34m[API] INFO (01M9WSE3JKP2QAXAFVJ101EBX4) :: REQ: [POST] /planning/create-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3JKP2QAXAFVJ101EBX4) :: RES: [POST] /planning/create-task - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3JVKD0SJE60B6YM2G92) :: REQ: [POST] /planning/move-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE3JVKD0SJE60B6YM2G92) :: RES: [POST] /planning/move-task - 11ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE4JK0XE2PJCWX8GZHP64) :: REQ: [POST] /planning/create-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE4JK0XE2PJCWX8GZHP64) :: RES: [POST] /planning/create-task - 10ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE5JD60N4HD9QD7WQDZ7V) :: REQ: [POST] /planning/move-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE5JD60N4HD9QD7WQDZ7V) :: RES: [POST] /planning/move-task - 8ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE5JQV6QVK4F3M7M894VF) :: REQ: [POST] /planning/create-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE5JQV6QVK4F3M7M894VF) :: RES: [POST] /planning/create-task - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE5JZW9VCB9VZNRKCKMGS) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE5JZW9VCB9VZNRKCKMGS) :: RES: [GET] /events/stream - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6JF3M44BAZ7RVMSYAMS) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6JF3M44BAZ7RVMSYAMS) :: RES: [GET] /events/stream - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6JKVKNVTZSTSKDTWCND) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6JKVKNVTZSTSKDTWCND) :: RES: [GET] /events/stream - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6JQA4XAJ9XSK6NZMDYQ) :: REQ: [POST] /planning/move-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6JQA4XAJ9XSK6NZMDYQ) :: RES: [POST] /planning/move-task - 8ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6K1GX6GY8YH2CANC5DS) :: REQ: [POST] /planning/create-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6K1GX6GY8YH2CANC5DS) :: RES: [POST] /planning/create-task - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6K84NK5H09WQJ7BGWQY) :: REQ: [POST] /planning/move-task\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE6K84NK5H09WQJ7BGWQY) :: RES: [POST] /planning/move-task - 9ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE7JX5JRGCRSJ52DWHF02) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE7JX5JRGCRSJ52DWHF02) :: RES: [GET] /events/stream - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE7K12ZDZP7AZ93DAREX4) :: REQ: [POST] /_dev/advance-clock\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE7K12ZDZP7AZ93DAREX4) :: RES: [POST] /_dev/advance-clock - 59ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8M8NX9E75A8E7Q5S3H1) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8M8NX9E75A8E7Q5S3H1) :: RES: [GET] /events/stream - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8MBNXFSA13KVQ2FED01) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8MBNXFSA13KVQ2FED01) :: RES: [GET] /events/stream - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8MDW0F3SST54C509Q7J) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8MDW0F3SST54C509Q7J) :: RES: [GET] /events/stream - 1ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8MHP3MNGNH7K1R3XZPW) :: REQ: [GET] /events/stream\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSE8MHP3MNGNH7K1R3XZPW) :: RES: [GET] /events/stream - 1ms\u001b[39m\n"
+    }
+  ]
+}

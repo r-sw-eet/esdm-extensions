@@ -1,0 +1,1140 @@
+{
+  "steps": [
+    {
+      "step": "base-url",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "step": "contact-a1",
+      "endpoint": "POST inquiries/set-contact",
+      "status": 200,
+      "body": {
+        "id": "\u00abcontact-a1\u00bb"
+      }
+    },
+    {
+      "step": "contact-a2",
+      "endpoint": "POST inquiries/set-contact",
+      "status": 200,
+      "body": {
+        "id": "\u00abcontact-a2\u00bb"
+      }
+    },
+    {
+      "step": "contact-b1",
+      "endpoint": "POST inquiries/set-contact",
+      "status": 200,
+      "body": {
+        "id": "\u00abcontact-b1\u00bb"
+      }
+    },
+    {
+      "step": "contact-m1",
+      "endpoint": "POST inquiries/set-contact",
+      "status": 200,
+      "body": {
+        "id": "\u00abcontact-m1\u00bb"
+      }
+    },
+    {
+      "step": "contacts-ready",
+      "endpoint": "GET inquiries/my-contact",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abcontact-a1\u00bb",
+            "email": "a1@t7.test",
+            "status": ""
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "a2-defaults",
+      "endpoint": "GET notifications/preferences",
+      "status": 200,
+      "body": {
+        "locale": "de",
+        "notifications": [
+          {
+            "notification": "inquiry-received",
+            "channels": [
+              {
+                "channel": "inbox",
+                "on": true,
+                "locked": true
+              },
+              {
+                "channel": "mail",
+                "on": true,
+                "locked": false
+              },
+              {
+                "channel": "push",
+                "on": false,
+                "locked": false
+              },
+              {
+                "channel": "host-feed",
+                "on": true,
+                "locked": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "a2-english-no-mail",
+      "endpoint": "PUT notifications/preferences",
+      "status": 200,
+      "body": {
+        "locale": "en",
+        "notifications": [
+          {
+            "notification": "inquiry-received",
+            "channels": [
+              {
+                "channel": "inbox",
+                "on": true,
+                "locked": true
+              },
+              {
+                "channel": "mail",
+                "on": false,
+                "locked": false
+              },
+              {
+                "channel": "push",
+                "on": false,
+                "locked": false
+              },
+              {
+                "channel": "host-feed",
+                "on": true,
+                "locked": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "a1-inbox-off",
+      "endpoint": "PUT notifications/preferences",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "inbox of inquiry-received cannot be turned off",
+        "details": {
+          "errorCode": "PREFERENCE_LOCKED",
+          "notification": "inquiry-received",
+          "channel": "inbox"
+        }
+      }
+    },
+    {
+      "step": "a1-unknown",
+      "endpoint": "PUT notifications/preferences",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "the request breaks a rule",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "channels",
+                0,
+                "notification"
+              ],
+              "rule": "unknown",
+              "message": "is no notification"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "a1-push-on",
+      "endpoint": "PUT notifications/preferences",
+      "status": 200,
+      "body": {
+        "locale": "de",
+        "notifications": [
+          {
+            "notification": "inquiry-received",
+            "channels": [
+              {
+                "channel": "inbox",
+                "on": true,
+                "locked": true
+              },
+              {
+                "channel": "mail",
+                "on": true,
+                "locked": false
+              },
+              {
+                "channel": "push",
+                "on": true,
+                "locked": false
+              },
+              {
+                "channel": "host-feed",
+                "on": true,
+                "locked": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "push-key",
+      "endpoint": "GET notifications/push-key",
+      "status": 200,
+      "body": {
+        "key": "BAT8jRSMiHEDSjg5ULRUPtiXCVrICKhXD8XIFyP8q-RYfJgXrSOUkXcCL7bmCKBFGL0RbR1hhcmHTbAYsdmwBP0"
+      }
+    },
+    {
+      "step": "a1-subscribes",
+      "endpoint": "PUSH-SUBSCRIBE",
+      "status": 200,
+      "body": {
+        "id": "\u00abPA1\u00bb"
+      }
+    },
+    {
+      "step": "a1-subscriptions",
+      "endpoint": "GET notifications/push-subscriptions",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abPA1\u00bb",
+            "origin": "http://c4side:9001",
+            "createdAt": "2026-12-15T12:02:07.723Z"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "slack-t7",
+      "endpoint": "POST notifications/chat-targets",
+      "status": 200,
+      "body": {
+        "id": "\u00abslack-t7\u00bb"
+      }
+    },
+    {
+      "step": "teams-t7",
+      "endpoint": "POST notifications/chat-targets",
+      "status": 200,
+      "body": {
+        "id": "\u00abteams-t7\u00bb"
+      }
+    },
+    {
+      "step": "slack-t8",
+      "endpoint": "POST notifications/chat-targets",
+      "status": 200,
+      "body": {
+        "id": "\u00abslack-t8\u00bb"
+      }
+    },
+    {
+      "step": "member-may-not",
+      "endpoint": "POST notifications/chat-targets",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "notifications/chat-targets is not open to this caller",
+        "details": {
+          "errorCode": "FORBIDDEN",
+          "door": "notifications/chat-targets",
+          "actors": [
+            "company-admin"
+          ]
+        }
+      }
+    },
+    {
+      "step": "unknown-platform",
+      "endpoint": "POST notifications/chat-targets",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "the chat target breaks a rule",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "platform"
+              ],
+              "rule": "enum",
+              "message": "is one of slack, teams, mattermost"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "t7-targets",
+      "endpoint": "GET notifications/chat-targets",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abslack-t7\u00bb",
+            "platform": "slack",
+            "notifications": [
+              "inquiry-received"
+            ],
+            "createdAt": "2026-12-15T12:02:07.737Z"
+          },
+          {
+            "id": "\u00abteams-t7\u00bb",
+            "platform": "teams",
+            "notifications": [
+              "inquiry-received"
+            ],
+            "createdAt": "2026-12-15T12:02:07.745Z"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "step": "start-team-link",
+      "endpoint": "POST access/start-host-link",
+      "status": 200,
+      "body": {
+        "id": "01M9WS9P91JAM5QRSH58X35DRX",
+        "code": "\u00abTEAMCODE\u00bb",
+        "expiresAt": "2026-12-15T12:12:07.777Z"
+      }
+    },
+    {
+      "step": "complete-team-link",
+      "endpoint": "POST access/complete-host-link",
+      "status": 200,
+      "body": {
+        "id": "\u00abcomplete-team-link\u00bb",
+        "tenant": "t-7"
+      }
+    },
+    {
+      "step": "team-admin-calls",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "unread": 0
+      }
+    },
+    {
+      "step": "spam",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abspam\u00bb"
+      }
+    },
+    {
+      "step": "inquiry-q1",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abinquiry-q1\u00bb"
+      }
+    },
+    {
+      "step": "a1-inbox",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN_A1\u00bb",
+            "notification": "inquiry-received",
+            "title": "Neue Anfrage von Mara Muster",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": null
+          }
+        ],
+        "total": 1,
+        "unread": 1
+      }
+    },
+    {
+      "step": "a2-inbox",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN_A2\u00bb",
+            "notification": "inquiry-received",
+            "title": "New inquiry from Mara Muster",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": null
+          }
+        ],
+        "total": 1,
+        "unread": 1
+      }
+    },
+    {
+      "step": "b1-inbox",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "unread": 0
+      }
+    },
+    {
+      "step": "m1-inbox",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "unread": 0
+      }
+    },
+    {
+      "step": "a1-from-t8",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "unread": 0
+      }
+    },
+    {
+      "step": "mail-a1",
+      "endpoint": "RECEIVED outbound postbox",
+      "status": 200,
+      "body": {
+        "total": 2,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 500,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "184",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "inquiry-received:8:a1:mail",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "a1@t7.test",
+              "subject": "Neue Anfrage von Mara Muster",
+              "text": "Preisanfrage\n\nhttps://app.example/inquiries/q1",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"a1@t7.test\",\"subject\":\"Neue Anfrage von Mara Muster\",\"text\":\"Preisanfrage\\n\\nhttps://app.example/inquiries/q1\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "184",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "inquiry-received:8:a1:mail",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "a1@t7.test",
+              "subject": "Neue Anfrage von Mara Muster",
+              "text": "Preisanfrage\n\nhttps://app.example/inquiries/q1",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"a1@t7.test\",\"subject\":\"Neue Anfrage von Mara Muster\",\"text\":\"Preisanfrage\\n\\nhttps://app.example/inquiries/q1\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "feed-h1",
+      "endpoint": "RECEIVED outbound teamfeed",
+      "status": 200,
+      "body": {
+        "total": 2,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/organisations/org-7/users/h-1/activity",
+            "answered": 500,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "authorization": "c4-outbound-key",
+              "content-length": "104",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "inquiry-received:8:team:h-1:host-feed",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "title": "Neue Anfrage von Mara Muster",
+              "text": "Preisanfrage",
+              "link": "https://app.example/inquiries/q1"
+            },
+            "raw": "{\"title\":\"Neue Anfrage von Mara Muster\",\"text\":\"Preisanfrage\",\"link\":\"https://app.example/inquiries/q1\"}"
+          },
+          {
+            "method": "POST",
+            "path": "/organisations/org-7/users/h-1/activity",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "authorization": "c4-outbound-key",
+              "content-length": "104",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "inquiry-received:8:team:h-1:host-feed",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "title": "Neue Anfrage von Mara Muster",
+              "text": "Preisanfrage",
+              "link": "https://app.example/inquiries/q1"
+            },
+            "raw": "{\"title\":\"Neue Anfrage von Mara Muster\",\"text\":\"Preisanfrage\",\"link\":\"https://app.example/inquiries/q1\"}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "push-a1",
+      "endpoint": "PUSH-RECEIVED push-a1",
+      "status": 200,
+      "body": {
+        "total": 1,
+        "items": [
+          {
+            "payload": {
+              "id": "\u00abN_A1\u00bb",
+              "title": "Neue Anfrage von Mara Muster",
+              "body": "Preisanfrage",
+              "url": "https://app.example/inquiries/q1"
+            },
+            "ttl": "86400",
+            "urgency": "normal",
+            "vapid": true
+          }
+        ]
+      }
+    },
+    {
+      "step": "slack-post",
+      "endpoint": "RECEIVED slack-t7",
+      "status": 200,
+      "body": {
+        "total": 1,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/receivers/slack-t7",
+            "answered": 200,
+            "headers": {
+              "connection": "close",
+              "content-length": "89",
+              "content-type": "application/json",
+              "host": "c4side:9001",
+              "idempotency-key": "inquiry-received:8:97b2a219-9302-40b4-9bc5-6a02513c0837:chat"
+            },
+            "body": {
+              "text": "*Neue Anfrage von Mara Muster*\nPreisanfrage\nhttps://app.example/inquiries/q1"
+            },
+            "raw": "{\"text\":\"*Neue Anfrage von Mara Muster*\\nPreisanfrage\\nhttps://app.example/inquiries/q1\"}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "teams-post",
+      "endpoint": "RECEIVED teams-t7",
+      "status": 200,
+      "body": {
+        "total": 1,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/receivers/teams-t7",
+            "answered": 200,
+            "headers": {
+              "connection": "close",
+              "content-length": "452",
+              "content-type": "application/json",
+              "host": "c4side:9001",
+              "idempotency-key": "inquiry-received:8:fffe1e79-75b9-4ec9-80ed-c5e24ac65144:chat"
+            },
+            "body": {
+              "type": "message",
+              "attachments": [
+                {
+                  "contentType": "application/vnd.microsoft.card.adaptive",
+                  "content": {
+                    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                    "type": "AdaptiveCard",
+                    "version": "1.4",
+                    "body": [
+                      {
+                        "type": "TextBlock",
+                        "text": "Neue Anfrage von Mara Muster",
+                        "weight": "Bolder",
+                        "wrap": true
+                      },
+                      {
+                        "type": "TextBlock",
+                        "text": "Preisanfrage",
+                        "wrap": true
+                      }
+                    ],
+                    "actions": [
+                      {
+                        "type": "Action.OpenUrl",
+                        "title": "Open",
+                        "url": "https://app.example/inquiries/q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "raw": "{\"type\":\"message\",\"attachments\":[{\"contentType\":\"application/vnd.microsoft.card.adaptive\",\"content\":{\"$schema\":\"http://adaptivecards.io/schemas/adaptive-card.json\",\"type\":\"AdaptiveCard\",\"version\":\"1.4\",\"body\":[{\"type\":\"TextBlock\",\"text\":\"Neue Anfrage von Mara Muster\",\"weight\":\"Bolder\",\"wrap\":true},{\"type\":\"TextBlock\",\"text\":\"Preisanfrage\",\"wrap\":true}],\"actions\":[{\"type\":\"Action.OpenUrl\",\"title\":\"Open\",\"url\":\"https://app.example/inquiries/q1\"}]}}]}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "no-t8-post",
+      "endpoint": "RECEIVED slack-t8",
+      "status": 200,
+      "body": {
+        "total": 0,
+        "items": []
+      }
+    },
+    {
+      "step": "logs-without-urls",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[31m[Auth] ERROR :: the hosts cannot be read: Misconfigured: AUTH_ISSUER_INSECURE is for tests only: it needs DEV_CONSOLE=true\u001b[39m\nworker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\nworker-1  | {\"externalCall\":\"teamfeed.post-activity\",\"attempt\":1,\"status\":500}\nworker-1  | \u001b[34m[Notifications] INFO :: mail of inquiry-received to team:h-1 skipped: the recipient has no address\u001b[39m\nworker-1  | {\"externalCall\":\"teamfeed.post-activity\",\"attempt\":2,\"status\":200}\nworker-1  | {\"externalCall\":\"postbox.send-mail\",\"attempt\":1,\"status\":500}\nworker-1  | {\"externalCall\":\"postbox.send-mail\",\"attempt\":2,\"status\":200}\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9N7WXC37D7PAVEPC35HE) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9N7WXC37D7PAVEPC35HE) :: RES: [GET] /health - 88ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9NZR9YMXRKTYW47392N4) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9NZR9YMXRKTYW47392N4) :: RES: [GET] /health/ready - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P2G4YSR6JBRXAK9D14F) :: REQ: [POST] /inquiries/set-contact\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P2G4YSR6JBRXAK9D14F) :: RES: [POST] /inquiries/set-contact - 40ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | \u001b[34m[API] INFO (01M9WS9P3VP9RTN827W4CRKAP1) :: REQ: [POST] /inquiries/set-contact\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P3VP9RTN827W4CRKAP1) :: RES: [POST] /inquiries/set-contact - 11ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P48E7YWED27CPPM46ZZ) :: REQ: [POST] /inquiries/set-contact\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P48E7YWED27CPPM46ZZ) :: RES: [POST] /inquiries/set-contact - 11ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P4MCE10SZRBK80VHXQ0) :: REQ: [POST] /inquiries/set-contact\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P4MCE10SZRBK80VHXQ0) :: RES: [POST] /inquiries/set-contact - 12ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P52S9QJ1MXWE7MCE984) :: REQ: [GET] /inquiries/my-contact\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P52S9QJ1MXWE7MCE984) :: RES: [GET] /inquiries/my-contact - 25ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P5XV17R1GYPDSWHHWD2) :: REQ: [GET] /notifications/preferences\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P5XV17R1GYPDSWHHWD2) :: RES: [GET] /notifications/preferences - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P62Z57WD78A3GNSEBSD) :: REQ: [PUT] /notifications/preferences\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P62Z57WD78A3GNSEBSD) :: RES: [PUT] /notifications/preferences - 7ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6B8YA7SJFZA33K07MX) :: REQ: [PUT] /notifications/preferences\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6B8YA7SJFZA33K07MX) :: RES: [PUT] /notifications/preferences - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6F5WV429DZMXHY4ZD6) :: REQ: [PUT] /notifications/preferences\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6F5WV429DZMXHY4ZD6) :: RES: [PUT] /notifications/preferences - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6KYTWKKZ40SDZ12BCS) :: REQ: [PUT] /notifications/preferences\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6KYTWKKZ40SDZ12BCS) :: RES: [PUT] /notifications/preferences - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6V22A5HBY03EBVY6E0) :: REQ: [GET] /notifications/push-key\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P6V22A5HBY03EBVY6E0) :: RES: [GET] /notifications/push-key - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P70EC86PRBS6C4X74X5) :: REQ: [GET] /notifications/push-key\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P70EC86PRBS6C4X74X5) :: RES: [GET] /notifications/push-key - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7372586C9BYJR7DGEZ) :: REQ: [POST] /notifications/push-subscriptions\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7372586C9BYJR7DGEZ) :: RES: [POST] /notifications/push-subscriptions - 13ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7HCB3TGDWCKEPF47N6) :: REQ: [GET] /notifications/push-subscriptions\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7HCB3TGDWCKEPF47N6) :: RES: [GET] /notifications/push-subscriptions - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7NAENJEJXBFQKDCJRJ) :: REQ: [POST] /notifications/chat-targets\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7NAENJEJXBFQKDCJRJ) :: RES: [POST] /notifications/chat-targets - 8ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7ZDFQ3218A1SYEP3E2) :: REQ: [POST] /notifications/chat-targets\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P7ZDFQ3218A1SYEP3E2) :: RES: [POST] /notifications/chat-targets - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P85547HVMF1P6HRNV64) :: REQ: [POST] /notifications/chat-targets\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P85547HVMF1P6HRNV64) :: RES: [POST] /notifications/chat-targets - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8CW3AA7PYKQ8NZZ1XX) :: REQ: [POST] /notifications/chat-targets\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8CW3AA7PYKQ8NZZ1XX) :: RES: [POST] /notifications/chat-targets - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8HYPFYG9QS0GVYEW8D) :: REQ: [POST] /notifications/chat-targets\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8HYPFYG9QS0GVYEW8D) :: RES: [POST] /notifications/chat-targets - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8NPENZGBDN07J3PRM8) :: REQ: [GET] /notifications/chat-targets\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8NPENZGBDN07J3PRM8) :: RES: [GET] /notifications/chat-targets - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8W00SYWVPAZ22SN9J6) :: REQ: [POST] /access/start-host-link\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P8W00SYWVPAZ22SN9J6) :: RES: [POST] /access/start-host-link - 32ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P9Z7AY0AKKZA94PACCC) :: REQ: [POST] /access/complete-host-link\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9P9Z7AY0AKKZA94PACCC) :: RES: [POST] /access/complete-host-link - 37ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PB6AF5TJ9MYB8SS6MJR) :: REQ: [GET] /notifications\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PB6AF5TJ9MYB8SS6MJR) :: RES: [GET] /notifications - 7ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PBEW5H73PZA7X27WEFP) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PBEW5H73PZA7X27WEFP) :: RES: [POST] /inquiries/send-inquiry - 8ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PBQ3T72GAF3BX7QVTXM) :: REQ: [POST] /inquiries/send-inquiry\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PBQ3T72GAF3BX7QVTXM) :: RES: [POST] /inquiries/send-inquiry - 6ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PBZVN1XESPB6RRGAZ2Y) :: REQ: [GET] /notifications\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9PBZVN1XESPB6RRGAZ2Y) :: RES: [GET] /notifications - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBEAQ4CHFP2ZXY6NGG8) :: REQ: [GET] /notifications\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBEAQ4CHFP2ZXY6NGG8) :: RES: [GET] /notifications - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBNQGCFG6HJQDGBHE71) :: REQ: [GET] /notifications\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBNQGCFG6HJQDGBHE71) :: RES: [GET] /notifications - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBV8BBNRXRBGYTWMASG) :: REQ: [GET] /notifications\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBV8BBNRXRBGYTWMASG) :: RES: [GET] /notifications - 3ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBZ6B82J42R5FKM6VH7) :: REQ: [GET] /notifications\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QBZ6B82J42R5FKM6VH7) :: RES: [GET] /notifications - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QC3T3D1P6JJSVBTB9PV) :: REQ: [GET] /notifications\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WS9QC3T3D1P6JJSVBTB9PV) :: RES: [GET] /notifications - 2ms\u001b[39m\n"
+    },
+    {
+      "step": "a1-reads",
+      "endpoint": "POST notifications/read",
+      "status": 200,
+      "body": {
+        "marked": 1
+      }
+    },
+    {
+      "step": "a1-unread",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN_A1\u00bb",
+            "notification": "inquiry-received",
+            "title": "Neue Anfrage von Mara Muster",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": "2026-12-15T12:02:11.012Z"
+          }
+        ],
+        "total": 1,
+        "unread": 0
+      }
+    },
+    {
+      "step": "a2-unread",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN_A2\u00bb",
+            "notification": "inquiry-received",
+            "title": "New inquiry from Mara Muster",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": null
+          }
+        ],
+        "total": 1,
+        "unread": 1
+      }
+    },
+    {
+      "step": "a2-reads-all",
+      "endpoint": "POST notifications/read",
+      "status": 200,
+      "body": {
+        "marked": 1
+      }
+    },
+    {
+      "step": "a2-listens",
+      "endpoint": "STREAM open events/stream?types=notifications",
+      "status": 200,
+      "body": null
+    },
+    {
+      "step": "inquiry-q2",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abinquiry-q2\u00bb"
+      }
+    },
+    {
+      "step": "a2-live",
+      "endpoint": "STREAM read",
+      "status": 200,
+      "body": {
+        "open": true,
+        "retry": 3000,
+        "total": 1,
+        "items": [
+          {
+            "id": null,
+            "event": "notification",
+            "data": {
+              "id": "05062ea2-11fc-5828-88a5-97fb07b8bb28",
+              "notification": "inquiry-received",
+              "title": "New inquiry from Anna Admin",
+              "text": "R\u00fcckfrage",
+              "link": "https://app.example/inquiries/q2",
+              "createdAt": "2026-12-15T12:02:11.088Z",
+              "readAt": null
+            }
+          }
+        ],
+        "comments": 0
+      }
+    },
+    {
+      "step": "a1-not-told",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abN_A1\u00bb",
+            "notification": "inquiry-received",
+            "title": "Neue Anfrage von Mara Muster",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": "2026-12-15T12:02:11.012Z"
+          }
+        ],
+        "total": 1,
+        "unread": 0
+      }
+    },
+    {
+      "step": "a2-two-items",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "05062ea2-11fc-5828-88a5-97fb07b8bb28",
+            "notification": "inquiry-received",
+            "title": "New inquiry from Anna Admin",
+            "text": "R\u00fcckfrage",
+            "link": "https://app.example/inquiries/q2",
+            "createdAt": "2026-12-15T12:02:11.088Z",
+            "readAt": null
+          },
+          {
+            "id": "\u00abN_A2\u00bb",
+            "notification": "inquiry-received",
+            "title": "New inquiry from Mara Muster",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": "2026-12-15T12:02:11.050Z"
+          }
+        ],
+        "total": 2,
+        "unread": 1
+      }
+    },
+    {
+      "step": "rewind",
+      "endpoint": "OPS notifications",
+      "status": 200,
+      "body": {
+        "rewound": "notification:inquiry-received"
+      }
+    },
+    {
+      "step": "caught-up",
+      "endpoint": "GET _dev/notifications",
+      "status": 200,
+      "body": {
+        "subscriptions": [
+          {
+            "notification": "inquiry-received",
+            "behind": 0
+          }
+        ],
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "step": "a2-still-two",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "05062ea2-11fc-5828-88a5-97fb07b8bb28",
+            "notification": "inquiry-received",
+            "title": "New inquiry from Anna Admin",
+            "text": "R\u00fcckfrage",
+            "link": "https://app.example/inquiries/q2",
+            "createdAt": "2026-12-15T12:02:11.088Z",
+            "readAt": null
+          },
+          {
+            "id": "\u00abN_A2\u00bb",
+            "notification": "inquiry-received",
+            "title": "New inquiry from Mara Muster",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": "2026-12-15T12:02:11.050Z"
+          }
+        ],
+        "total": 2,
+        "unread": 1
+      }
+    },
+    {
+      "step": "still-two-mails",
+      "endpoint": "RECEIVED outbound postbox",
+      "status": 200,
+      "body": {
+        "total": 2,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 500,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "184",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "inquiry-received:8:a1:mail",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "a1@t7.test",
+              "subject": "Neue Anfrage von Mara Muster",
+              "text": "Preisanfrage\n\nhttps://app.example/inquiries/q1",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"a1@t7.test\",\"subject\":\"Neue Anfrage von Mara Muster\",\"text\":\"Preisanfrage\\n\\nhttps://app.example/inquiries/q1\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "184",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "inquiry-received:8:a1:mail",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "a1@t7.test",
+              "subject": "Neue Anfrage von Mara Muster",
+              "text": "Preisanfrage\n\nhttps://app.example/inquiries/q1",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"a1@t7.test\",\"subject\":\"Neue Anfrage von Mara Muster\",\"text\":\"Preisanfrage\\n\\nhttps://app.example/inquiries/q1\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "still-two-slack",
+      "endpoint": "RECEIVED slack-t7",
+      "status": 200,
+      "body": {
+        "total": 2,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/receivers/slack-t7",
+            "answered": 200,
+            "headers": {
+              "connection": "close",
+              "content-length": "89",
+              "content-type": "application/json",
+              "host": "c4side:9001",
+              "idempotency-key": "inquiry-received:8:97b2a219-9302-40b4-9bc5-6a02513c0837:chat"
+            },
+            "body": {
+              "text": "*Neue Anfrage von Mara Muster*\nPreisanfrage\nhttps://app.example/inquiries/q1"
+            },
+            "raw": "{\"text\":\"*Neue Anfrage von Mara Muster*\\nPreisanfrage\\nhttps://app.example/inquiries/q1\"}"
+          },
+          {
+            "method": "POST",
+            "path": "/receivers/slack-t7",
+            "answered": 200,
+            "headers": {
+              "connection": "close",
+              "content-length": "86",
+              "content-type": "application/json",
+              "host": "c4side:9001",
+              "idempotency-key": "inquiry-received:9:97b2a219-9302-40b4-9bc5-6a02513c0837:chat"
+            },
+            "body": {
+              "text": "*Neue Anfrage von Anna Admin*\nR\u00fcckfrage\nhttps://app.example/inquiries/q2"
+            },
+            "raw": "{\"text\":\"*Neue Anfrage von Anna Admin*\\nR\u00fcckfrage\\nhttps://app.example/inquiries/q2\"}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "push-gone",
+      "endpoint": "RECEIVER push-a1",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "step": "inquiry-q3",
+      "endpoint": "POST inquiries/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abinquiry-q3\u00bb"
+      }
+    },
+    {
+      "step": "subscription-gone",
+      "endpoint": "GET notifications/push-subscriptions",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "step": "nothing-failed",
+      "endpoint": "GET _dev/notifications",
+      "status": 200,
+      "body": {
+        "subscriptions": [
+          {
+            "notification": "inquiry-received",
+            "behind": 0
+          }
+        ],
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "step": "forget-m1",
+      "endpoint": "POST inquiries/forget-person",
+      "status": 200,
+      "body": {
+        "id": "\u00abcontact-m1\u00bb"
+      }
+    },
+    {
+      "step": "a1-erased",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "8d961d04-ef21-5a53-9823-62ba503fa0a8",
+            "notification": "inquiry-received",
+            "title": "Neue Anfrage von (gel\u00f6scht)",
+            "text": "Dritte Frage",
+            "link": "https://app.example/inquiries/q3",
+            "createdAt": "2026-12-15T12:02:13.389Z",
+            "readAt": null
+          },
+          {
+            "id": "\u00abN_A1\u00bb",
+            "notification": "inquiry-received",
+            "title": "Neue Anfrage von (gel\u00f6scht)",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": "2026-12-15T12:02:11.012Z"
+          }
+        ],
+        "total": 2,
+        "unread": 1
+      }
+    },
+    {
+      "step": "forget-a2",
+      "endpoint": "POST inquiries/forget-person",
+      "status": 200,
+      "body": {
+        "id": "\u00abcontact-a2\u00bb"
+      }
+    },
+    {
+      "step": "two-seconds",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T12:02:16.450Z",
+        "erased": 0
+      }
+    },
+    {
+      "step": "a2-empty",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0,
+        "unread": 0
+      }
+    },
+    {
+      "step": "a2-defaults-again",
+      "endpoint": "GET notifications/preferences",
+      "status": 200,
+      "body": {
+        "locale": "de",
+        "notifications": [
+          {
+            "notification": "inquiry-received",
+            "channels": [
+              {
+                "channel": "inbox",
+                "on": true,
+                "locked": true
+              },
+              {
+                "channel": "mail",
+                "on": true,
+                "locked": false
+              },
+              {
+                "channel": "push",
+                "on": false,
+                "locked": false
+              },
+              {
+                "channel": "host-feed",
+                "on": true,
+                "locked": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "a1-final",
+      "endpoint": "GET notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "8d961d04-ef21-5a53-9823-62ba503fa0a8",
+            "notification": "inquiry-received",
+            "title": "Neue Anfrage von (gel\u00f6scht)",
+            "text": "Dritte Frage",
+            "link": "https://app.example/inquiries/q3",
+            "createdAt": "2026-12-15T12:02:13.389Z",
+            "readAt": null
+          },
+          {
+            "id": "\u00abN_A1\u00bb",
+            "notification": "inquiry-received",
+            "title": "Neue Anfrage von (gel\u00f6scht)",
+            "text": "Preisanfrage",
+            "link": "https://app.example/inquiries/q1",
+            "createdAt": "2026-12-15T12:02:07.877Z",
+            "readAt": "2026-12-15T12:02:11.012Z"
+          }
+        ],
+        "total": 2,
+        "unread": 1
+      }
+    }
+  ]
+}

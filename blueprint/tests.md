@@ -49,7 +49,12 @@ The tests of 0.4 name the apps of [examples/](../examples/README.md) by their fo
 `0004-actors`, `0004-sign-in`, `0012-uploads`, `0017-field-types`, `0002-flags`). The tests of 0.5 name the examples of 0.5 the same way
 (`1002-rate-limits`, `0003-key-ring`, `0003-audit-log`, `0004-second-factor`, `0004-factor-claims`, `0011-early-token-end`,
 `0012-safe-downloads`); their vector files are in [vectors/0.5/](vectors/README.md#the-files-of-05), and the security set
-of 1008 has its own probe models in [conformance/security/](../conformance/README.md).
+of 1008 has its own probe models in [conformance/security/](../conformance/README.md). The tests of 0.6 name the examples
+of 0.6 the same way (`0013-recurring-jobs`, `0014-mail-content`, `0015-outbound-webhooks`, `0016-live-app-events`,
+`0018-model-versioning`, `0019-personal-data-export`, `0020-notifications`, `0008-export-import`, `0011-host-platforms`,
+`1005-custom-code`, `1006-runtime-telemetry`, `1007-agent-mcp-server`); their vector files are in
+[vectors/0.6/](vectors/README.md#the-files-of-06). A test of 0.6 that needs a model no example has describes its fixture in
+its Given.
 
 `todo` and `orders` are in the `examples/` of each generator. A "stack" is the app with its stores, started with its compose file.
 
@@ -2004,7 +2009,7 @@ Names in capitals inside the entries stand for these values.
 - Old code: 400 on one target, or the second one was taken because the query found nothing
 - Also black box: the `users` stack with one user of another address; the case as it is, and the event store holds one `registered` event with exactly each address
 
-### Proposal 0008 (17 tests)
+### Proposal 0008 (23 tests)
 
 **`R3-7.query-refusals-name-code-query-and-parameter`** (R3-7, live, core)
 
@@ -2125,6 +2130,48 @@ Names in capitals inside the entries stand for these values.
 - Then: 400 UNKNOWN_PARAMETER each time, `details.parameter` is the name as it was sent
 - Old code: `__proto__` and the empty name were taken in silence, so the whole list came back
 - Also black box: the `directory` stack; the case as it is, with the names percent-encoded
+
+**`R17-112.lease-and-limits`** (R17-112, live, core, since 0.6.0)
+
+- Given: a shelf model with `export: csv, json` and its auth file
+- When: a worker is killed in the middle of an export job, then another starts; one caller opens a fourth job
+- Then: the job loses its lease, runs again and ends; the fourth open job is 429 EXPORT_JOBS_BUSY
+- Old code: the app had no background exports
+
+**`R17-113.pg-needed`** (R17-113, live, core, since 0.6.0)
+
+- Given: a shelf model with `export: csv, json` and its auth file on the EventSourcingDB target
+- When: the app boots without `PG_URL`
+- Then: boot exits 78
+- Old code: the app had no background exports
+
+**`R17-113.sealed-at-rest`** (R17-113, live, core, since 0.6.0)
+
+- Given: a shelf model with `export: csv, json` and its auth file with a personal field
+- When: an export is stored, then its key leaves the ring
+- Then: the stored file holds no joined personal value; the file answers 410 after the key is gone
+- Old code: the app had no background exports
+
+**`R17-116.cells-vector`** (R17-116, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/cells.json`
+- When: each value is written to its cell and read back
+- Then: each JSON value and its cell match both ways
+- Old code: the app had no export
+
+**`R17-117.keyset-and-snapshot`** (R17-117, live, core, since 0.6.0)
+
+- Given: a shelf model with `export: csv, json` and its auth file with 2500 rows
+- When: an export runs while rows arrive
+- Then: it reads every row once in key order; without a snapshot `snapshot` is false
+- Old code: the app had no export
+
+**`R17-118.pdf`** (R17-118, live, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/pdf-values.json` and the export and import example app (`0008-export-import`)
+- When: values, a long table, a record template and the example's PDF are printed in a locale
+- Then: values print in the form of their locale; column titles repeat on each page, no row is split, pages are numbered; the text holds title, header, column titles and rows in the asked locale, `empty` without rows
+- Old code: the app had no PDF export
 
 ### Proposal 0009 (22 tests)
 
@@ -2469,7 +2516,7 @@ Names in capitals inside the entries stand for these values.
 - Then: the errors `postbox.send-transactional-template POST /smtp/email: POSTBOX_API_KEY is not set` (twice) and `psp.create-charge POST /charges: PSP_BASE_URL is not set`; the handler halts after 3 with that error, and the server saw no request; after the retry it saw exactly one
 - Old code: the call was sent to the real system with an empty key
 
-### Proposal 0011 (7 tests)
+### Proposal 0011 (19 tests)
 
 **`R15-10.key-rotation`** (R15-10, live, core, since 0.4.0)
 
@@ -2519,6 +2566,90 @@ Names in capitals inside the entries stand for these values.
 - When: a valid logout token, then its replay, one with `nonce`, one with `sid` only and one with a wrong `aud`
 - Then: the valid one ends the subject's tokens; the others are 400 LOGOUT_TOKEN_INVALID
 - Old code: a logout at the provider left the app's tokens valid
+
+**`R17-140.host-config`** (R17-140, unit, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: the hosts are read with an empty host variable, an HTTP issuer outside dev mode and a doubled `{tenant}`
+- Then: each stops the boot with `Misconfigured` naming the host; HTTPS, and HTTP with AUTH_ISSUER_INSECURE, pass
+- Old code: the app had no host platforms
+
+**`R17-141.source-by-iss`** (R17-141, live, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: an own token, a host token and a token whose `iss` is of no source
+- Then: the own and the host token pass; the unknown `iss` gets the one 401 body
+- Old code: the app had no host platforms
+
+**`R17-142.host-key-rotation`** (R17-142, live, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: the host signs with a new key under a new `kid`, then its key refresh fails
+- Then: the new key is picked up without a restart; the failed refresh shows `degraded`
+- Old code: the app had no host platforms
+
+**`R17-143.host-token-checks`** (R17-143, live, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: host tokens with the `iss` of another organisation, of an unlisted organisation, with `act`, and with a wrong `aud`
+- Then: each gets the one 401 body
+- Old code: the app had no host platforms
+
+**`R17-145.host-factor`** (R17-145, live, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: a host token calls a `needs-factor` door, with and without `claims.factor`, and with `amr` mfa
+- Then: without the factor rule it is 401 FACTOR_REQUIRED; with it and `amr` mfa it passes
+- Old code: the app had no host platforms
+
+**`R17-146.link-doors`** (R17-146, unit, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: the app is generated
+- Then: the six link commands, their bodies, answers and events are there; no event field holds a code or a hash
+- Old code: the app had no host platforms
+
+**`R17-147.code-shape`** (R17-147, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/link-code.json`
+- When: a code is made from each case's random bytes, shown, hashed and read back as typed
+- Then: each gives the listed code, its shown form and its hash; lower case and hyphens read alike; the listed bad codes read as none
+- Old code: the app had no host platforms
+
+**`R17-148.link-rate`** (R17-148, unit, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: the app is generated with rate limits
+- Then: both complete doors take HOST_LINK_RATE, 10 per hour per caller, under their door names; the other link doors have no limit; the contract names it
+- Old code: the app had no host platforms
+
+**`R17-152.health-lines`** (R17-152, live, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer without FRAME_ANCESTORS
+- When: `/health` is read
+- Then: it lists the hosts with the health of their keys and says `framing: denied`
+- Old code: the app had no host platforms
+
+**`R17-155.catalog-hosts`** (R17-155, unit, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: the 1003 catalog is read
+- Then: it lists each host with its name, audience and the health of its keys
+- Old code: the app had no host platforms
+
+**`R17-155.openapi-hosts`** (R17-155, unit, core, since 0.6.0)
+
+- Given: the host platforms example app (`0011-host-platforms`) with a test host issuer
+- When: `openapi.json` is read on both targets
+- Then: it has one `openIdConnect` scheme per host beside the own; every gated operation accepts either
+- Old code: a client could not know the host sign-in
+
+**`R17-157.lint-codes-hosts`** (R17-157, unit, core, since 0.6.0)
+
+- Given: one fixture model per host lint code, and the todo example
+- When: each is linted
+- Then: each of 0011-E3 to E7 and W1 is raised by its fixture; a model without `hosts` raises none
+- Old code: the app had no host platforms
 
 ### Proposal 0012 (12 tests)
 
@@ -2606,6 +2737,371 @@ Names in capitals inside the entries stand for these values.
 - Then: the app is ready with `uploads: degraded` and healthy after the first PONG
 - Old code: a scanner that started late kept the app from starting
 
+### Proposal 0013 (11 tests)
+
+**`R17-4.annotations`** (R17-4, unit, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)
+- When: the model is linted with `runs` naming two commands, with `runs-over` without `runs`, and with the actor missing from the command's list
+- Then: each is refused with its 0013 code; the plain model passes
+- Old code: the app had no scheduled actor, and a wrong one was not caught
+
+**`R17-5.cron-next`** (R17-5, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/cron.json`
+- When: the next due time after each case's instant is computed
+- Then: fields, ranges, steps, lists, either day field and Sunday as 0 and 7 give the listed time
+- Old code: the app had no schedule to compute
+
+**`R17-6.zone-gaps`** (R17-6, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/cron.json`
+- When: the next due time is computed around the clock changes of Europe/Berlin and America/New_York
+- Then: a skipped wall time runs after the gap, a repeated one once
+- Old code: a job on local time ran twice in autumn or not at all in spring
+
+**`R17-7.every-epoch`** (R17-7, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/cron.json`
+- When: `every 15m` and `every 7h` are computed after several instants
+- Then: each due time is a multiple of N minutes or hours since the epoch, the same after a restart
+- Old code: an interval counted from the start of the worker moved with each restart
+
+**`R17-8.no-catch-up`** (R17-8, live, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with `every 1m`
+- When: a worker starts after a due time has passed, beside an api role
+- Then: the worker runs nothing for the past due time; the api role never runs the scheduler
+- Old code: the app had no scheduler
+
+**`R17-8.no-overlap`** (R17-8, unit, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)
+- When: a due time comes while a run of the same actor is still going
+- Then: that due time is skipped with one warning; other actors and later runs go on
+- Old code: the app had no scheduler
+
+**`R17-9.rows-before-sends`** (R17-9, unit, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with more rows than SCHEDULE_ROWS_MAX
+- When: a run starts
+- Then: every page of the query is read before the first send; the rows above SCHEDULE_ROWS_MAX wait for the next run
+- Old code: the app had no scheduler
+
+**`R17-10.two-workers`** (R17-10, live, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with `every 1m`
+- When: two workers run on one store for several due times
+- Then: each scheduled event is written once
+- Old code: the app had no scheduler
+
+**`R17-11.never-halts`** (R17-11, unit, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)
+- When: a run meets a refused row, a failed row and a transient row
+- Then: the three are counted and the next row is still sent
+- Old code: the app had no scheduler
+
+**`R17-12.run-line-and-health`** (R17-12, live, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping) with a row that fails
+- When: a clean run, a failed run and another clean run
+- Then: each run ends in its log line with the counts; after the failed run `/health` lists `schedule:<actor>` under `degraded` until the next clean run
+- Old code: the app had no scheduler
+
+**`R17-15.mapping-refusal`** (R17-15, unit, core, since 0.6.0)
+
+- Given: a help desk model whose system actor closes each open ticket once a night (`runs: close-ticket`, `runs-over: open-tickets`, a mapping)
+- When: the mapping gives a body that fails the command's checks, or names a field the command does not declare
+- Then: the row is refused and counted; nothing is written for it
+- Old code: the app had no scheduler
+
+### Proposal 0014 (4 tests)
+
+**`R17-16.template-file`** (R17-16, unit, core, since 0.6.0)
+
+- Given: the mail content example app (`0014-mail-content`)
+- When: a `*.mail.yaml` file that no call names is added
+- Then: the model is refused with 0014-E1; a file a call names is not read as wiring
+- Old code: the app had no mail template, and the wiring lint read every YAML file
+
+**`R17-19.hole-text`** (R17-19, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/mail-holes.json`
+- When: each case's event fills the template's holes
+- Then: null, numbers, dates, lists, a line break in a subject and the HTML escapes give the listed subject, text and html
+- Old code: the app had no mail template
+
+**`R17-21.sender-env`** (R17-21, live, core, since 0.6.0)
+
+- Given: the mail content example app (`0014-mail-content`) with its sender set to an unset `${NAME}`
+- When: a mail is due
+- Then: it is not sent and counts as failed with `<NAME> is not set`
+- Old code: the app had no mail template
+
+**`R17-22.erased-hole`** (R17-22, unit, core, since 0.6.0)
+
+- Given: the mail content example app (`0014-mail-content`)
+- When: a mail is rendered from events of an erased and of a kept data subject
+- Then: the erased personal value renders empty, the kept one renders its value
+- Old code: the app had no mail template
+
+### Proposal 0015 (26 tests)
+
+**`R17-49.deliverable-set`** (R17-49, unit, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`)
+- When: `delivers` is put on events, in the domain list, on a command, and with an unknown name
+- Then: exactly the named types are deliverable; on a command it is 0015-E3; an unknown name is 0015-E1
+- Old code: the app had no outbound webhooks
+
+**`R17-49.no-delivers-same-app`** (R17-49, unit, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with every `delivers` removed
+- When: the app is generated
+- Then: it is the app the generator makes without the webhooks part, byte for byte
+- Old code: the app had no outbound webhooks
+
+**`R17-50.webhook-actors`** (R17-50, unit, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`), and a notification-only `delivers` list
+- When: the model is generated with and without `webhook-actors`, with `anonymous`, and without `auth.yaml`
+- Then: `webhook-actors` makes and gates the doors; `delivers` without it is 0015-E4; `anonymous` and a missing `auth.yaml` refuse the generation
+- Old code: the app had no outbound webhooks
+
+**`R17-51.pg-needed`** (R17-51, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) on the EventSourcingDB target
+- When: the app boots without `PG_URL`
+- Then: boot exits 78 and names the queue
+- Old code: the app had no outbound webhooks
+
+**`R17-52.registration-checks`** (R17-52, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: registrations with a bad url, an unknown or not deliverable type, a short secret, both secret kinds and a wrong `secretEnv` prefix
+- Then: each is 400 with its rule
+- Old code: the app had no outbound webhooks
+
+**`R17-52.limit-per-tenant`** (R17-52, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: a tenant registers 21 subscriptions
+- Then: the 21st is 409 LIMIT_REACHED
+- Old code: the app had no outbound webhooks
+
+**`R17-53.blocked-literal`** (R17-53, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: registrations for `https://127.0.0.1/`, `https://[::1]/`, `https://localhost/`, a plain `http` url and a host in WEBHOOK_PRIVATE_HOSTS
+- Then: the first four are 400 `url`; the private host passes
+- Old code: the app had no outbound webhooks
+
+**`R17-54.secret-once`** (R17-54, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: a subscription with a minted secret is registered, then listed, read in `/_dev`, delivered to and logged
+- Then: the secret is in the registration answer only, never in `GET /webhooks`, `/_dev`, an event or a log line
+- Old code: the app had no outbound webhooks
+
+**`R17-55.list-own-tenant`** (R17-55, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and subscriptions of two tenants
+- When: `GET /webhooks` is called
+- Then: it lists the caller's tenant only, without secrets
+- Old code: the app had no outbound webhooks
+
+**`R17-56.delete-and-foreign`** (R17-56, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and subscriptions of two tenants
+- When: a subscription with pending rows is deleted; then delete and resume of a foreign id and of an unknown id
+- Then: the pending rows are gone; the foreign id answers the same 403 as the unknown id
+- Old code: the app had no outbound webhooks
+
+**`R17-57.tenant-scope`** (R17-57, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and subscriptions of tenants A and B
+- When: a command on a record of tenant B
+- Then: its event never reaches the subscription of tenant A
+- Old code: the app had no outbound webhooks
+
+**`R17-58.no-backfill`** (R17-58, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: an event is handled, then a subscription is registered
+- Then: the subscription does not receive that event
+- Old code: the app had no outbound webhooks
+
+**`R17-58.replay-once`** (R17-58, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: `dev: replay` runs after an event was delivered
+- Then: no second row is written for it
+- Old code: the app had no outbound webhooks
+
+**`R17-59.envelope`** (R17-59, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/webhook-envelope.json`
+- When: the envelope of each case's event is built
+- Then: it is byte equal to the listed envelope, with personal, secret and custom fields left out
+- Old code: the app had no outbound webhooks
+
+**`R17-60.blocked-address`** (R17-60, live, core, since 0.6.0)
+
+- Given: the webhook sender with a name that resolves into WEBHOOK_BLOCKED_RANGES
+- When: an attempt is sent
+- Then: the attempt fails with `blocked` and nothing connects
+- Old code: the app had no outbound webhooks
+
+**`R17-60.no-redirect`** (R17-60, live, core, since 0.6.0)
+
+- Given: the webhook sender with a target that answers 302 to a second target
+- When: an attempt is sent
+- Then: the redirect status is the result of the attempt, which fails; the second target gets nothing
+- Old code: the app had no outbound webhooks
+
+**`R17-60.signature`** (R17-60, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: an event is delivered
+- Then: the signature header is the lowercase hex HMAC-SHA256 of the raw body; `Idempotency-Key` is the event id
+- Old code: the app had no outbound webhooks
+
+**`R17-61.delays`** (R17-61, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/webhook-delays.json`
+- When: the wait before each attempt is computed
+- Then: it is the listed wait
+- Old code: the app had no outbound webhooks
+
+**`R17-61.order-and-retry`** (R17-61, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver that answers 500 once, and the test clock
+- When: two events are delivered
+- Then: after the 500 the second event waits; the retry comes after 10 s; then both arrive in order
+- Old code: the app had no outbound webhooks
+
+**`R17-61.halt`** (R17-61, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver that always fails
+- When: an event is delivered until `attempts` is used up
+- Then: the subscription is `halted` and nothing more is sent
+- Old code: the app had no outbound webhooks
+
+**`R17-62.at-least-once`** (R17-62, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver
+- When: the worker is killed after the receiver's answer and before the row's removal, then started again
+- Then: it sends the same body, signature and key again
+- Old code: the app had no outbound webhooks
+
+**`R17-63.ops-retry-skip`** (R17-63, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and a halted subscription
+- When: `ops retry webhook:<id>`, then `ops skip` of a row that is not the head
+- Then: the retry resumes the head row; the skip exits 1 WRONG_EVENT
+- Old code: the app had no outbound webhooks
+
+**`R17-64.health`** (R17-64, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and a halted subscription
+- When: `/health` is read
+- Then: the webhook is listed under `webhooks.halted` and the status stays 200 `ok`
+- Old code: the app had no outbound webhooks
+
+**`R17-65.catalog`** (R17-65, unit, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`)
+- When: the 1003 catalog is read
+- Then: it lists the deliverable types with the data schema their envelope carries
+- Old code: the app had no outbound webhooks
+
+**`R17-66.openapi-webhooks`** (R17-66, unit, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`)
+- When: `openapi.json` is read
+- Then: its `webhooks` object has one POST per deliverable type with the envelope and the three headers
+- Old code: a client could not know what the app delivers
+
+**`R17-186.disable-after-halt`** (R17-186, live, core, since 0.6.0)
+
+- Given: the outbound webhooks example app (`0015-outbound-webhooks`) with a test receiver and the test clock
+- When: a subscription stays `halted` past WEBHOOK_HALT_RETAIN_MS, then is resumed
+- Then: it is `disabled` and its rows are gone; the resume starts at the newest event
+- Old code: the app had no outbound webhooks
+
+### Proposal 0016 (10 tests)
+
+**`R17-67.stream-door`** (R17-67, unit, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`)
+- When: the model is generated with and without `stream-actors`, and with a query `stream` in a context `events`
+- Then: the stream route exists only with `stream-actors`; the query is 0016-E4
+- Old code: the app had no event stream
+
+**`R17-68.refusals-before-stream`** (R17-68, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`)
+- When: the stream door is called without a token, by a wrong actor, and with an empty rate bucket
+- Then: each answers a JSON error, never an event stream
+- Old code: the app had no event stream
+
+**`R17-69.parameters`** (R17-69, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`)
+- When: the stream door is called with an unknown parameter, an unknown type and an `after` that differs from `Last-Event-ID`
+- Then: each is 400 INVALID_PARAMETER
+- Old code: the app had no event stream
+
+**`R17-70.sse-shape`** (R17-70, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`)
+- When: a stream is opened and held past 15 s
+- Then: the answer has its headers, `retry:`, one `id:` and `data:` per event, and the keep-alive comment after 15 s
+- Old code: the app had no event stream
+
+**`R17-71.live-order`** (R17-71, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`) with an open stream
+- When: two commands
+- Then: two messages arrive in store order, each once
+- Old code: the app had no event stream
+
+**`R17-72.resume`** (R17-72, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`)
+- When: a stream reconnects with `Last-Event-ID`, then with an id above the head
+- Then: the first gets exactly the missed events; the second gets `resume-lost`
+- Old code: the app had no event stream
+
+**`R17-73.tenant-and-rule`** (R17-73, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`) with callers of tenants A and B
+- When: events of both tenants, and one for which `stream-access` is false
+- Then: the caller of tenant A sees no event of tenant B; the event with `stream-access` false is skipped
+- Old code: the app had no event stream
+
+**`R17-74.token-end`** (R17-74, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`) and the test clock
+- When: a stream stays open until the token's `exp`
+- Then: the stream writes `end` with reason `token` and closes
+- Old code: the app had no event stream
+
+**`R17-76.limits`** (R17-76, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`)
+- When: one caller opens six streams
+- Then: the sixth is 429 TOO_MANY_STREAMS
+- Old code: the app had no event stream
+
+**`R17-77.openapi-stream`** (R17-77, unit, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`)
+- When: `openapi.json` and the catalog are read
+- Then: the stream operation lists `text/event-stream`, its parameters and answers; the catalog lists the door and its types
+- Old code: a client could not know the stream door
+
 ### Proposal 0017 (12 tests)
 
 **`R15-39.issue-order`** (R15-39, unit, core, since 0.4.0)
@@ -2692,7 +3188,272 @@ Names in capitals inside the entries stand for these values.
 - Then: a custom image field takes a file part `customFields.<name>` (200, a file id stored), 413 above its upload-max, 400 rule `upload` for a text value
 - Old code: a custom upload field took any text as a file id
 
-### Proposal 1001 (122 tests)
+### Proposal 0018 (11 tests)
+
+**`R17-90.no-versions-no-change`** (R17-90, unit, core, since 0.6.0)
+
+- Given: the host platforms example (`0011-host-platforms`), which has no `versions` document
+- When: the app is generated
+- Then: no lock file, no version doors and no older contract are written; the version table is empty
+- Old code: the app had no model versions
+
+**`R17-91.steps`** (R17-91, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/upcast-steps.json` and the model versioning example app (`0018-model-versioning`)
+- When: each case's input stored at its version is upcast to the current one
+- Then: rename, add, remove, convert, nested paths and null rules give the listed shapes or failures
+- Old code: the app had no model versions, so an old event did not fit the current code
+
+**`R17-92.envelope-vector`** (R17-92, unit, core, postgresql only, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/envelope-v3.json`
+- When: the hashed `data` of the fixed parts and its hash are computed
+- Then: they equal the listed data with and without `version`, and the listed hash
+- Old code: the app had no model versions
+
+**`R17-92.hash-chain-unchanged`** (R17-92, live, core, postgresql only, since 0.6.0)
+
+- Given: the dynamic consistency boundary example app (`0007-dynamic-consistency-boundary`) with events of version 1
+- When: the model gets a `versions` document and the app is upgraded
+- Then: the events of version 1 keep bytes and hashes; `ops verify` passes; a version 3 row hashes with `version`
+- Old code: the app had no model versions
+
+**`R17-94.upcast-failure`** (R17-94, live, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/upcast-steps.json` and the model versioning example app (`0018-model-versioning`)
+- When: a convert step fails on a stored event
+- Then: the failure names the event; it halts the subscription on that event, and a command on its record is 500 and writes nothing
+- Old code: the app had no model versions
+
+**`R17-96.was-names`** (R17-96, live, core, since 0.6.0)
+
+- Given: the dynamic consistency boundary example app (`0007-dynamic-consistency-boundary`) with an event stored under a `was` name, and an audit log app
+- When: a subscription, a boundary (also over a personal field), the audit doors and `ops rebuild-audit-index` read it
+- Then: each finds the event under the stored name; the audit `types` filter takes every stored name and shows the stored version
+- Old code: the app had no model versions, so a renamed event type was lost
+
+**`R17-103.openapi-per-version`** (R17-103, unit, core, since 0.6.0)
+
+- Given: the model versioning example app (`0018-model-versioning`)
+- When: `openapi.json` and `openapi.v2.json` are read
+- Then: `openapi.v2.json` holds the old shapes, every operation `deprecated`; every current operation lists 410 and the `Api-Version` header; a retired version has no document
+- Old code: the app had no API versions
+
+**`R17-103.openapi-versions`** (R17-103, unit, core, since 0.6.0)
+
+- Given: the model versioning example app (`0018-model-versioning`)
+- When: each served contract is read
+- Then: every door takes `Api-Version` once and lists 410, in each served document
+- Old code: the app had no API versions
+
+**`R17-104.lock-file`** (R17-104, unit, core, since 0.6.0)
+
+- Given: the model versioning example app (`0018-model-versioning`) with its lock file
+- When: the app is generated twice
+- Then: the lock keeps every locked shape and adds the current ones, keys sorted; the second run changes nothing
+- Old code: the app had no model versions
+
+**`R17-105.lint-codes`** (R17-105, unit, core, since 0.6.0)
+
+- Given: the fixture folders `vectors/0.6/lint/0018-<code>/`
+- When: each fixture is linted
+- Then: each gives exactly its code; an error refuses the model
+- Old code: the app had no model versions
+
+**`R17-107.erased-into-convert`** (R17-107, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/upcast-steps.json` and the model versioning example app (`0018-model-versioning`)
+- When: a convert runs over an erased value and answers non-null
+- Then: it is a step failure
+- Old code: the app had no model versions
+
+### Proposal 0019 (10 tests)
+
+**`R17-121.access-rule`** (R17-121, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`)
+- When: a privacy officer of the same tenant, one of another tenant, and another customer ask for one subject
+- Then: the first gets the values; the second every list empty; the customer is 403 `personal-data`
+- Old code: the app had no personal data export
+
+**`R17-122.acting-refused`** (R17-122, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`)
+- When: an acting token asks; then `Accept` absent, any, ZIP and `text/html`
+- Then: the acting token is 403 ACTING_AS_REFUSED; JSON or ZIP as asked, `text/html` is 406 NOT_ACCEPTABLE and takes no token
+- Old code: the app had no personal data export
+
+**`R17-123.document-sections`** (R17-123, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`)
+- When: a subject asks for its own document, and one for an unknown subject
+- Then: every key comes in order, secrets as `exists`, `account` and `notifications` null; the unknown subject gets the same empty shape
+- Old code: the app had no personal data export
+
+**`R17-124.history-and-source`** (R17-124, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`) with a changed e-mail and a custom field
+- When: the subject's document is read
+- Then: both e-mail values come oldest first with `source` (self, system or other by the caller of the event); the custom field once, under `customFields`
+- Old code: the app had no personal data export
+
+**`R17-125.zip`** (R17-125, live, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/zip-crc.json` and the personal data export example app (`0019-personal-data-export`)
+- When: a ZIP export is built and opened with an independent reader
+- Then: CRC-32 and the stored archive match the vector; it holds the document and each file, and every hash matches
+- Old code: the app had no personal data export
+
+**`R17-126.other-person-masked`** (R17-126, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`) with an event that names two people
+- When: the subject and an officer read the export
+- Then: the subject's own value shows; the other person's value is masked, the same for every reader
+- Old code: the app had no personal data export
+
+**`R17-126.index-behind`** (R17-126, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`) with the worker stopped and events the index does not hold yet, two of them of one new record
+- When: the subject and an officer of the same tenant export right after the write; one export runs out of time before the index reaches the head
+- Then: each value names its event and its source, both events of the new record belong to the tenant of the first, and the document is complete; the export that ran out of time lacks `complete`
+- Old code: the last write had `event: null` and `source: other`, an officer did not get it, and the document still said `complete: true`
+
+**`R17-127.export-recorded`** (R17-127, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`)
+- When: a subject exports twice
+- Then: each export appends `personal-data-exported` with ids only; the next document lists it under `exports`
+- Old code: the app had no personal data export
+
+**`R17-128.tenant-scope`** (R17-128, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`)
+- When: an officer of another tenant asks
+- Then: every tenant list is empty
+- Old code: the app had no personal data export
+
+**`R17-129.rate-per-subject-and-caller`** (R17-129, live, core, since 0.6.0)
+
+- Given: the personal data export example app (`0019-personal-data-export`)
+- When: one caller exports one subject four times in an hour, then another caller
+- Then: the fourth is 429; the other caller has its own bucket
+- Old code: the app had no personal data export
+
+### Proposal 0020 (16 tests)
+
+**`R17-23.notify-lint`** (R17-23, unit, core, since 0.6.0)
+
+- Given: one fixture model per 0020 code, and the notifications example app (`0020-notifications`)
+- When: each is linted
+- Then: each 0020 code is raised by its fixture, and only codes of its own kind; the example passes with the warnings its outside channels earn
+- Old code: the app had no notifications
+
+**`R17-24.tenant`** (R17-24, unit, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`)
+- When: a notification with `tenant`, one with only the record tenant, and one with neither
+- Then: `tenant` wins over the record tenant; without both, `actors` reaches nobody
+- Old code: the app had no notifications
+
+**`R17-26.directory-from-requests`** (R17-26, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`)
+- When: a caller sends several requests within one refresh window, then with an acting token
+- Then: the directory row is written once per refresh window; the acting token writes none
+- Old code: the app had no notifications
+
+**`R17-28.unique-keys`** (R17-28, unit, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`)
+- When: one event is handled twice
+- Then: there is one inbox row per key
+- Old code: the app had no notifications
+
+**`R17-30.failed-halts-nothing`** (R17-30, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`) with a chat target that always answers 500
+- When: a notification is due for the chat channel and for other channels
+- Then: the chat delivery ends `failed` after NOTIFY_ATTEMPTS; the other deliveries go on; `/health` counts it
+- Old code: the app had no notifications
+
+**`R17-31.retry-failed`** (R17-31, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`) with a failed chat delivery
+- When: `ops notifications retry --failed` runs after the target is repaired
+- Then: the failed row is sent again
+- Old code: the app had no notifications
+
+**`R17-33.not-a-read-model`** (R17-33, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`) with inbox rows
+- When: `ops rebuild` runs
+- Then: the inbox is as it was
+- Old code: the app had no notifications
+
+**`R17-37.acting`** (R17-37, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`)
+- When: an acting token calls the inbox, the read, the preferences and the push doors
+- Then: it reads the inbox and is refused on the read, preferences and push doors
+- Old code: the app had no notifications
+
+**`R17-39.mail-channel`** (R17-39, live, core, since 0.6.0)
+
+- Given: a model whose mail channel has no address query (fixture `notify-webhook`)
+- When: a notification is due for a recipient whose sign-in name is an e-mail address
+- Then: the mail goes to the sign-in name
+- Old code: the app had no notifications
+
+**`R17-39.no-address`** (R17-39, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`)
+- When: a notification is due for a recipient without a contact row
+- Then: that delivery is `skipped` with an info line
+- Old code: the app had no notifications
+
+**`R17-40.aes128gcm`** (R17-40, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/web-push.json`
+- When: each case's message is encrypted with its keys and salt
+- Then: the RFC 8291 example and one more message give the listed bytes
+- Old code: the app had no push channel
+
+**`R17-40.vapid-env`** (R17-40, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`) with a push channel
+- When: the app boots without `PUSH_VAPID_PRIVATE_KEY`
+- Then: boot exits 78
+- Old code: the app had no push channel
+
+**`R17-44.webhook-handoff`** (R17-44, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`), and a model whose `delivers` names only a notification (fixture `notify-webhook`), each with a webhook subscription
+- When: a notification is due for a `webhook` channel
+- Then: one `notification.<name>` CloudEvent with the finished text goes to the subscription; a notification-only `delivers` list turns on the webhook doors, the queue, the catalog and the contract
+- Old code: the app had no notifications
+
+**`R17-46.pg-needed`** (R17-46, live, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`) on the EventSourcingDB target
+- When: the app boots without `PG_URL`
+- Then: boot exits 78
+- Old code: the app had no notifications
+
+**`R17-47.openapi-doors`** (R17-47, unit, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`), and the outbound webhooks example app (`0015-outbound-webhooks`) with rate limits
+- When: `openapi.json` and the catalog are read
+- Then: the client contract lists the doors, their answers and the five schemas, every 0.6 door with its limit and RateLimit headers; the catalog lists the notification
+- Old code: a client could not know the notification doors
+
+**`R17-48.lint-personal-outside`** (R17-48, unit, core, since 0.6.0)
+
+- Given: the notifications example app (`0020-notifications`)
+- When: a personal hole is put on a `chat` channel, then on the mail of its own data subject
+- Then: the chat one is 0020-W2; the own mail is not
+- Old code: the app had no notifications
+
+### Proposal 1001 (126 tests)
 
 **`R3-3.fresh-cursor-has-no-position`** (R3-3, live, core)
 
@@ -3547,6 +4308,34 @@ Names in capitals inside the entries stand for these values.
 - When: `modules.json` is read
 - Then: `modules.json` names 0.5.0 and the new modules, an unused one with empty files and functions
 - Old code: the new modules were not listed
+
+**`R17-1.lint-codes`** (R17-1, unit, core, since 0.6.0)
+
+- Given: one fixture model per new code, and every 0.5 example
+- When: each fixture and each 0.5 model is linted on both targets
+- Then: each new error and warning is raised by its fixture with its prefixed code and its severity; no 0.5 model raises a code of 0.6
+- Old code: the lint knew none of the 0.6 constructs, so a broken schedule, template or host reached the generated code
+
+**`R17-2.modules-json`** (R17-2, unit, core, since 0.6.0)
+
+- Given: apps generated from the 0.6 examples
+- When: `modules.json` is read
+- Then: it names 0.6.0 and the seventeen modules of 0.6, each with the files it ships and their functions, an unused one with empty files and functions
+- Old code: a reader of `modules.json` could not see the modules of 0.6
+
+**`R17-3.byte-identical`** (R17-3, unit, core, since 0.6.0)
+
+- Given: every 0.5 example and the 0.5.0 generator
+- When: each is generated with both releases on both targets
+- Then: the files are byte for byte the same, with the same lint findings
+- Old code: an app that uses none of 0.6 would have changed with the update
+
+**`R17-139.byte-identity`** (R17-139, unit, core, since 0.6.0)
+
+- Given: every 0.5 example and the 0.5.0 generator
+- When: each is generated with both releases on both targets
+- Then: the files are byte for byte the same, with no new lint finding for the data annotations
+- Old code: 0.5 warned 0002-W3 on each of the new data annotations
 
 ### Proposal 1002 (228 tests)
 
@@ -5303,7 +6092,7 @@ Names in capitals inside the entries stand for these values.
 - Then: after the mail limit holds a reset mail back, advance-clock by 61 minutes lets the next one go; a reset token is refused after 31 more minutes
 - Old code: the test clock moved the retention sweep only, so sign-in waits and token lifetimes could not be tested without waiting
 
-### Proposal 1004 (4 tests)
+### Proposal 1004 (8 tests)
 
 **`R15-52.openapi-same-bytes`** (R15-52, live, core, since 0.4.0)
 
@@ -5332,6 +6121,257 @@ Names in capitals inside the entries stand for these values.
 - When: `openapi.json` is read
 - Then: limited, challenge, factor and upload operations list exactly their new answers and headers, with `x-rate-limit` and the new schema components
 - Old code: a client could not know the 429, 428, 401 FACTOR_REQUIRED and 422 answers of 0.5
+
+**`R17-130.import-annotations`** (R17-130, unit, core, since 0.6.0)
+
+- Given: a stock model with `import` doors in modes `each` and `all`
+- When: the model is linted with each broken `import` annotation and a `,` in a column name, then without `import`
+- Then: 1004-E3 to E7, W1 and W2 are raised; without `import` there is no import door and no import module
+- Old code: the app had no bulk import
+
+**`R17-133.store-down`** (R17-133, live, core, since 0.6.0)
+
+- Given: a stock model with `import` doors in modes `each` and `all`
+- When: the event store stops in the middle of a file, then the same request is sent again
+- Then: the first is 503 with `failed` and `not-run`; the second stores the rest and repeats nothing
+- Old code: the app had no bulk import
+
+**`R17-134.all-lost-race`** (R17-134, live, core, since 0.6.0)
+
+- Given: a stock model with `import` doors in modes `each` and `all`
+- When: a file in mode `all` loses its precondition on every try, then is sent alone
+- Then: it is decided again, and after IMPORT_RETRIES it is 409 with nothing stored; alone it stores
+- Old code: the app had no bulk import
+
+**`R17-136.all-sees-earlier-rows`** (R17-136, live, core, since 0.6.0)
+
+- Given: a stock model with `import` doors in modes `each` and `all` with a uniqueness boundary
+- When: a file in mode `all` whose rows clash on the boundary among themselves, over a plain and over a personal field
+- Then: the file is refused and nothing is stored
+- Old code: the app had no bulk import
+
+### Proposal 1005 (13 tests)
+
+**`R17-158.annotations`** (R17-158, unit, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub
+- When: `custom` is put on a query, a name is doubled, `custom-errors` is put on a policy, `custom` is put beside `mapping`
+- Then: they are 1005-E1, E2, E4 and E5
+- Old code: the app had no custom code stubs
+
+**`R17-159.pair-paths`** (R17-159, unit, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub
+- When: the app is generated
+- Then: the interface is in `.generated-files`, the body and the ledger are not; the Dockerfile copies `custom/`
+- Old code: the app had no custom code stubs
+
+**`R17-160.signature-id`** (R17-160, unit, core, since 0.6.0)
+
+- Given: the vector file `vectors/0.6/stub-signature.json`
+- When: the canonical JSON and the signature id of a fixed command seat and a fixed policy seat are computed
+- Then: both equal the vector
+- Old code: the app had no custom code stubs
+
+**`R17-162.no-ledger-owns`** (R17-162, unit, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub with edited bodies
+- When: the ledger is deleted and the app is generated again
+- Then: every existing body is kept, and none of them is fresh any more
+- Old code: the app had no custom code stubs
+
+**`R17-163.nothing-written`** (R17-163, unit, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub with an owned body whose seat changed
+- When: the app is generated
+- Then: the generation is refused with 1005-E3, and every file of the output folder keeps its bytes and its time
+- Old code: the app had no custom code stubs
+
+**`R17-164.removed-stub`** (R17-164, unit, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub with one fresh and one owned body
+- When: both stubs are removed from the model
+- Then: the fresh body goes; the owned one stays marked `removed`, warns 1005-W2, and is not imported
+- Old code: the app had no custom code stubs
+
+**`R17-166.command-seat`** (R17-166, live, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub
+- When: commands for which the stub passes and refuses
+- Then: the command is stored, or 409 CUSTOM_REFUSAL with its code
+- Old code: the app had no custom code stubs
+
+**`R17-166.stub-faults`** (R17-166, live, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub
+- When: commands for which the stub throws, answers an undeclared code and times out
+- Then: each is 500 and writes nothing
+- Old code: the app had no custom code stubs
+
+**`R17-167.fresh-body-501`** (R17-167, live, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub with a fresh command body
+- When: the command is sent
+- Then: it is 501 STUB_EMPTY
+- Old code: the app had no custom code stubs
+
+**`R17-168.policy-seat`** (R17-168, live, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub
+- When: the policy reacts with data, with `skip`, with a fresh body, with a throw and with data its command refuses
+- Then: data is sent as its command; `skip` sends nothing; the other three fail the reaction
+- Old code: the app had no custom code stubs
+
+**`R17-169.plain-inputs`** (R17-169, unit, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub
+- When: the stub interface is read
+- Then: its inputs are plain data types only: no import, no class, no function
+- Old code: the app had no custom code stubs
+
+**`R17-170.byte-identity`** (R17-170, unit, core, since 0.6.0)
+
+- Given: every 0.5 example and the 0.5.0 generator, and a model without `custom`
+- When: each is generated
+- Then: the 0.5 files come byte for byte; there is no `src/custom/`, no `custom/`, no ledger and no stub runtime
+- Old code: the app had no custom code stubs
+
+**`R17-171.openapi-stubs`** (R17-171, unit, core, since 0.6.0)
+
+- Given: a library model with a command stub `loan-check` and a policy stub
+- When: `openapi.json` and the catalog are read
+- Then: a stub command lists 409 CUSTOM_REFUSAL with its codes and 501 STUB_EMPTY; the catalog names the seats
+- Old code: a client could not know the answers of a stub
+
+### Proposal 1006 (8 tests)
+
+**`R17-78.section-10-unchanged`** (R17-78, unit, core, since 0.6.0)
+
+- Given: the runtime telemetry example app (`1006-runtime-telemetry`), and models without `telemetry: signals`
+- When: the apps are generated
+- Then: without it the app is byte for byte the one of `off`; with it the signals are generated
+- Old code: the app had no telemetry signals
+
+**`R17-81.outbound-spans`** (R17-81, live, core, since 0.6.0)
+
+- Given: the external systems example app (`0010-external-systems`) and the live app events example app (`0016-live-app-events`), with `telemetry: signals` and a collector
+- When: an outbound call that is retried once, and a webhook attempt
+- Then: two CLIENT spans with the host only, without path, query or credential; both attempts are counted
+- Old code: outbound calls left no trace
+
+**`R17-82.stream-span`** (R17-82, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`) with `telemetry: signals` and a collector
+- When: a stream is held open past its first message, then the client leaves
+- Then: its HTTP span ends then, with `esdm.stream.sent` and `esdm.stream.end` = `client`; the stream gauge and counter move
+- Old code: a stream left no trace
+
+**`R17-83.runtime-metrics`** (R17-83, live, core, since 0.6.0)
+
+- Given: the library example app (`library`) with `telemetry: signals` and a halted read model
+- When: the metrics are read
+- Then: `esdm_halted{kind="subscription"}` is 1 and each subscription has its lag behind the store head
+- Old code: a halted read model was seen only in `/health`
+
+**`R17-84.security-counters`** (R17-84, live, core, since 0.6.0)
+
+- Given: the live app events example app (`0016-live-app-events`) and the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`, with `telemetry: signals`
+- When: a failed sign-in, a refresh reuse, a 401, a 403 (also the origin refusal of `/mcp`) and a 429
+- Then: each raises its counter by one, a 403 by the code its answer carries
+- Old code: refusals were not counted
+
+**`R17-86.json-logs`** (R17-86, live, core, since 0.6.0)
+
+- Given: a help desk app with `telemetry: signals` and a collector
+- When: a door call starts a policy, its command and the read model
+- Then: every log line parses as JSON with `time`, `level` and `message`; a line in a span has `trace_id`
+- Old code: log lines could not be joined to a trace
+
+**`R17-87.export-interval`** (R17-87, live, core, since 0.6.0)
+
+- Given: a help desk app with `telemetry: signals`, a collector and `OTEL_METRIC_EXPORT_INTERVAL=1000`
+- When: the app runs for 2 s
+- Then: metrics are exported within 2 s; `otel.ts` reads the export interval and the span delay
+- Old code: the app had no telemetry signals
+
+**`R17-88.alert-file`** (R17-88, unit, core, since 0.6.0)
+
+- Given: the runtime telemetry example app (`1006-runtime-telemetry`) with sign-in
+- When: `alerts/security.yaml` is read
+- Then: it is Prometheus rule YAML with the alerts of the metrics the app has
+- Old code: an operator wrote the alerts by hand
+
+### Proposal 1007 (10 tests)
+
+**`R17-172.switch`** (R17-172, unit, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`)
+- When: the app is generated with and without `mcp: true` on both targets
+- Then: without it the app has no MCP module; with it `/mcp` and both metadata paths exist
+- Old code: the app had no MCP server
+
+**`R17-177.audience`** (R17-177, live, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`
+- When: a token whose `aud` is the MCP resource alone calls a tool and an HTTP door
+- Then: it passes the door of the tool call and no HTTP door
+- Old code: the app had no MCP server
+
+**`R17-179.names-equal-openapi`** (R17-179, unit, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`
+- When: the tool list and `openapi.json` are read
+- Then: the tool names are the operation ids of the command and query routes
+- Old code: the app had no MCP server
+
+**`R17-179.tool-set`** (R17-179, live, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true` with a command door another part adds
+- When: the tool list is read
+- Then: that door is a tool without a change of the MCP part
+- Old code: the app had no MCP server
+
+**`R17-181.rate-buckets`** (R17-181, live, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true` with rate limits
+- When: a door is called as a tool and over HTTP from one address
+- Then: both share one bucket
+- Old code: the app had no MCP server
+
+**`R17-182.crash-is-rpc-error`** (R17-182, live, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`
+- When: a tool call whose door answers 500
+- Then: the answer is -32603 with `Internal error` and no detail
+- Old code: the app had no MCP server
+
+**`R17-183.concurrent-same-key`** (R17-183, live, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`
+- When: two tool calls with one `_idempotencyKey` at once
+- Then: one event is written
+- Old code: the app had no MCP server
+
+**`R17-183.same-call-once`** (R17-183, live, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`
+- When: a keyed tool call
+- Then: its command stores the causation of the call
+- Old code: the app had no MCP server
+
+**`R17-184.catalog-hidden`** (R17-184, live, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) with `mcp: true`
+- When: the catalog is listed and read outside and inside dev mode
+- Then: outside dev mode it is neither listed nor readable
+- Old code: the app had no MCP server
+
+**`R17-185.lint-codes-mcp`** (R17-185, unit, core, since 0.6.0)
+
+- Given: the agent MCP server example app (`1007-agent-mcp-server`) and fixture models
+- When: each fixture is linted with and without `mcp: true`
+- Then: 1007-E1, E2, W1 and W2 are raised with it; none without it
+- Old code: the app had no MCP server
 
 ### Proposal 1008 (3 tests)
 

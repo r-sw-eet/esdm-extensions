@@ -1,0 +1,1820 @@
+{
+  "steps": [
+    {
+      "step": "discover",
+      "endpoint": "MCP discover",
+      "status": 200,
+      "body": {
+        "challenge": "Bearer resource_metadata=\"http://localhost:3100/.well-known/oauth-protected-resource/mcp\"",
+        "metadataUrl": "http://localhost:3100/.well-known/oauth-protected-resource/mcp",
+        "metadata": {
+          "resource": "\u00abRES\u00bb",
+          "authorizationServers": [
+            "http://c4issuer:9002"
+          ],
+          "bearerMethodsSupported": [
+            "header"
+          ],
+          "resourceName": "shop"
+        },
+        "authorizationServer": {
+          "issuer": "http://c4issuer:9002",
+          "jwksUri": "http://c4issuer:9002/jwks"
+        }
+      }
+    },
+    {
+      "step": "bare-initialize",
+      "endpoint": "MCP initialize",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "This door needs a token",
+        "details": {
+          "errorCode": "TOKEN_MISSING"
+        }
+      }
+    },
+    {
+      "step": "metadata-path-form",
+      "endpoint": "GET .well-known/oauth-protected-resource/mcp",
+      "status": 200,
+      "body": {
+        "resource": "\u00abRES\u00bb",
+        "authorizationServers": [
+          "http://c4issuer:9002"
+        ],
+        "bearerMethodsSupported": [
+          "header"
+        ],
+        "resourceName": "shop"
+      }
+    },
+    {
+      "step": "metadata-root-form",
+      "endpoint": "GET .well-known/oauth-protected-resource",
+      "status": 200,
+      "body": {
+        "resource": "\u00abRES\u00bb",
+        "authorizationServers": [
+          "http://c4issuer:9002"
+        ],
+        "bearerMethodsSupported": [
+          "header"
+        ],
+        "resourceName": "shop"
+      }
+    },
+    {
+      "step": "wrong-audience",
+      "endpoint": "MCP initialize",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "step": "resource-audience",
+      "endpoint": "MCP initialize",
+      "status": 200,
+      "body": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "tools": {
+            "listChanged": false
+          },
+          "resources": {
+            "listChanged": false
+          }
+        },
+        "serverInfo": {
+          "name": "shop",
+          "version": "0.6.0+517580c8e174"
+        }
+      }
+    },
+    {
+      "step": "initialize",
+      "endpoint": "MCP initialize",
+      "status": 200,
+      "body": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "tools": {
+            "listChanged": false
+          },
+          "resources": {
+            "listChanged": false
+          }
+        },
+        "serverInfo": {
+          "name": "shop",
+          "version": "0.6.0+517580c8e174"
+        }
+      }
+    },
+    {
+      "step": "initialize-unknown-version",
+      "endpoint": "MCP method,params",
+      "status": 200,
+      "body": {
+        "protocolVersion": "2026-07-28",
+        "capabilities": {
+          "tools": {
+            "listChanged": false
+          },
+          "resources": {
+            "listChanged": false
+          }
+        },
+        "serverInfo": {
+          "name": "shop",
+          "version": "0.6.0+517580c8e174"
+        }
+      }
+    },
+    {
+      "step": "bad-version-header",
+      "endpoint": "MCP list",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "MCP protocol version 1999-01-01 is not spoken here",
+        "details": {
+          "errorCode": "PROTOCOL_VERSION",
+          "supported": [
+            "2025-06-18",
+            "2025-11-25",
+            "2026-07-28"
+          ]
+        }
+      }
+    },
+    {
+      "step": "list-tools",
+      "endpoint": "MCP list",
+      "status": 200,
+      "body": {
+        "tools": [
+          {
+            "name": "cancel-order",
+            "description": "The customer, or support, cancels an order. It needs a second factor.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "IdempotencyKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "my-orders",
+            "description": "A customer's own orders, optionally only those of one status.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "integer",
+                  "default": 1,
+                  "minimum": 1
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "default": 50,
+                  "minimum": 1,
+                  "maximum": 200
+                }
+              }
+            }
+          },
+          {
+            "name": "my-tickets",
+            "description": "A customer's own support tickets.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "type": "integer",
+                  "default": 1,
+                  "minimum": 1
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "default": 50,
+                  "minimum": 1,
+                  "maximum": 200
+                }
+              }
+            }
+          },
+          {
+            "name": "open-ticket",
+            "description": "A customer asks support for help.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "customer": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "x-data-class": "none"
+                },
+                "IdempotencyKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "customer",
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "place-order",
+            "description": "A customer places an order for themselves.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "customer": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-data-class": "none"
+                },
+                "IdempotencyKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "customer",
+                "items"
+              ]
+            }
+          }
+        ],
+        "names": [
+          "cancel-order",
+          "my-orders",
+          "my-tickets",
+          "open-ticket",
+          "place-order"
+        ]
+      }
+    },
+    {
+      "step": "list-support-slice",
+      "endpoint": "MCP list",
+      "status": 200,
+      "body": {
+        "tools": [
+          {
+            "name": "my-tickets",
+            "description": "A customer's own support tickets.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "type": "integer",
+                  "default": 1,
+                  "minimum": 1
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "default": 50,
+                  "minimum": 1,
+                  "maximum": 200
+                }
+              }
+            }
+          },
+          {
+            "name": "open-ticket",
+            "description": "A customer asks support for help.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "customer": {
+                  "type": "string",
+                  "x-data-class": "none"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "x-data-class": "none"
+                },
+                "IdempotencyKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "customer",
+                "text"
+              ]
+            }
+          }
+        ],
+        "names": [
+          "my-tickets",
+          "open-ticket"
+        ]
+      }
+    },
+    {
+      "step": "unknown-slice",
+      "endpoint": "MCP list",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "contexts names a context the app does not have",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "parameter": "contexts"
+        }
+      }
+    },
+    {
+      "step": "outside-slice",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "rpcError": {
+          "code": -32602,
+          "message": "Unknown tool: place-order"
+        }
+      }
+    },
+    {
+      "step": "place-order",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"id\":\"o-1\"}"
+          }
+        ],
+        "structuredContent": {
+          "id": "o-1"
+        },
+        "isError": false,
+        "envelope": {
+          "id": "o-1"
+        }
+      }
+    },
+    {
+      "step": "place-order-again",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"id\":\"o-1\"}"
+          }
+        ],
+        "structuredContent": {
+          "id": "o-1"
+        },
+        "isError": false,
+        "envelope": {
+          "id": "o-1"
+        }
+      }
+    },
+    {
+      "step": "one-placed",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "order",
+          "aggregateId": "o-1",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "o-1",
+            "items": 2,
+            "customer": "c-1"
+          }
+        }
+      ]
+    },
+    {
+      "step": "place-order-no-key",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"error\":\"CONFLICT\",\"message\":\"Subject /order/o-1 already has events\",\"details\":{\"errorCode\":\"SUBJECT_NOT_PRISTINE\"}}"
+          }
+        ],
+        "structuredContent": {
+          "status": 409,
+          "error": "CONFLICT",
+          "message": "Subject /order/o-1 already has events",
+          "details": {
+            "errorCode": "SUBJECT_NOT_PRISTINE"
+          }
+        },
+        "isError": true,
+        "envelope": {
+          "error": "CONFLICT",
+          "message": "Subject /order/o-1 already has events",
+          "details": {
+            "errorCode": "SUBJECT_NOT_PRISTINE"
+          }
+        }
+      }
+    },
+    {
+      "step": "place-order-new-key",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"error\":\"CONFLICT\",\"message\":\"Subject /order/o-1 already has events\",\"details\":{\"errorCode\":\"SUBJECT_NOT_PRISTINE\"}}"
+          }
+        ],
+        "structuredContent": {
+          "status": 409,
+          "error": "CONFLICT",
+          "message": "Subject /order/o-1 already has events",
+          "details": {
+            "errorCode": "SUBJECT_NOT_PRISTINE"
+          }
+        },
+        "isError": true,
+        "envelope": {
+          "error": "CONFLICT",
+          "message": "Subject /order/o-1 already has events",
+          "details": {
+            "errorCode": "SUBJECT_NOT_PRISTINE"
+          }
+        }
+      }
+    },
+    {
+      "step": "wrong-actor",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"error\":\"FORBIDDEN\",\"message\":\"place-order is not open to this caller\",\"details\":{\"errorCode\":\"FORBIDDEN\",\"door\":\"place-order\",\"actors\":[\"customer\"]}}"
+          }
+        ],
+        "structuredContent": {
+          "status": 403,
+          "error": "FORBIDDEN",
+          "message": "place-order is not open to this caller",
+          "details": {
+            "errorCode": "FORBIDDEN",
+            "door": "place-order",
+            "actors": [
+              "customer"
+            ]
+          }
+        },
+        "isError": true,
+        "envelope": {
+          "error": "FORBIDDEN",
+          "message": "place-order is not open to this caller",
+          "details": {
+            "errorCode": "FORBIDDEN",
+            "door": "place-order",
+            "actors": [
+              "customer"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "access-rule",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"error\":\"FORBIDDEN\",\"message\":\"The access rule of place-order does not hold\",\"details\":{\"errorCode\":\"ACCESS_DENIED\",\"door\":\"place-order\"}}"
+          }
+        ],
+        "structuredContent": {
+          "status": 403,
+          "error": "FORBIDDEN",
+          "message": "The access rule of place-order does not hold",
+          "details": {
+            "errorCode": "ACCESS_DENIED",
+            "door": "place-order"
+          }
+        },
+        "isError": true,
+        "envelope": {
+          "error": "FORBIDDEN",
+          "message": "The access rule of place-order does not hold",
+          "details": {
+            "errorCode": "ACCESS_DENIED",
+            "door": "place-order"
+          }
+        }
+      }
+    },
+    {
+      "step": "no-factor",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"error\":\"UNAUTHORIZED\",\"message\":\"A second factor is required\",\"details\":{\"errorCode\":\"FACTOR_REQUIRED\",\"door\":\"cancel-order\"}}"
+          }
+        ],
+        "structuredContent": {
+          "status": 401,
+          "error": "UNAUTHORIZED",
+          "message": "A second factor is required",
+          "details": {
+            "errorCode": "FACTOR_REQUIRED",
+            "door": "cancel-order"
+          }
+        },
+        "isError": true,
+        "envelope": {
+          "error": "UNAUTHORIZED",
+          "message": "A second factor is required",
+          "details": {
+            "errorCode": "FACTOR_REQUIRED",
+            "door": "cancel-order"
+          }
+        }
+      }
+    },
+    {
+      "step": "bad-input",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"error\":\"INVALID_INPUT\",\"message\":\"The provided input is invalid\",\"details\":{\"errorCode\":\"INVALID_INPUT\",\"issues\":[{\"code\":\"custom\",\"path\":[\"data\",\"items\"],\"message\":\"breaks minimum: 1\"}]}}"
+          }
+        ],
+        "structuredContent": {
+          "status": 400,
+          "error": "INVALID_INPUT",
+          "message": "The provided input is invalid",
+          "details": {
+            "errorCode": "INVALID_INPUT",
+            "issues": [
+              {
+                "code": "custom",
+                "path": [
+                  "data",
+                  "items"
+                ],
+                "message": "breaks minimum: 1"
+              }
+            ]
+          }
+        },
+        "isError": true,
+        "envelope": {
+          "error": "INVALID_INPUT",
+          "message": "The provided input is invalid",
+          "details": {
+            "errorCode": "INVALID_INPUT",
+            "issues": [
+              {
+                "code": "custom",
+                "path": [
+                  "data",
+                  "items"
+                ],
+                "message": "breaks minimum: 1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "with-factor",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"id\":\"o-1\"}"
+          }
+        ],
+        "structuredContent": {
+          "id": "o-1"
+        },
+        "isError": false,
+        "envelope": {
+          "id": "o-1"
+        }
+      }
+    },
+    {
+      "step": "cancel-event",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "order",
+          "aggregateId": "o-1",
+          "event": "cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "o-1"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "o-1",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "o-1",
+            "items": 2,
+            "customer": "c-1"
+          }
+        }
+      ]
+    },
+    {
+      "step": "my-orders",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"items\":[{\"id\":\"o-1\",\"customer\":\"c-1\",\"items\":2,\"receipt\":null,\"status\":\"\"}],\"total\":1}"
+          }
+        ],
+        "structuredContent": {
+          "items": [
+            {
+              "id": "o-1",
+              "customer": "c-1",
+              "items": 2,
+              "receipt": null,
+              "status": ""
+            }
+          ],
+          "total": 1
+        },
+        "isError": false,
+        "envelope": {
+          "items": [
+            {
+              "id": "o-1",
+              "customer": "c-1",
+              "items": 2,
+              "receipt": null,
+              "status": ""
+            }
+          ],
+          "total": 1
+        }
+      }
+    },
+    {
+      "step": "my-open-orders",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"items\":[],\"total\":0}"
+          }
+        ],
+        "structuredContent": {
+          "items": [],
+          "total": 0
+        },
+        "isError": false,
+        "envelope": {
+          "items": [],
+          "total": 0
+        }
+      }
+    },
+    {
+      "step": "unknown-tool",
+      "endpoint": "MCP call,arguments",
+      "status": 200,
+      "body": {
+        "rpcError": {
+          "code": -32602,
+          "message": "Unknown tool: attach-receipt"
+        }
+      }
+    },
+    {
+      "step": "resources",
+      "endpoint": "MCP list",
+      "status": 200,
+      "body": {
+        "resources": [
+          {
+            "uri": "esdm://catalog",
+            "name": "catalog",
+            "mimeType": "application/json"
+          },
+          {
+            "uri": "esdm://openapi",
+            "name": "openapi",
+            "mimeType": "application/json"
+          }
+        ],
+        "uris": [
+          "esdm://catalog",
+          "esdm://openapi"
+        ]
+      }
+    },
+    {
+      "step": "read-openapi",
+      "endpoint": "MCP read",
+      "status": 200,
+      "body": {
+        "contents": [
+          {
+            "uri": "esdm://openapi",
+            "mimeType": "application/json",
+            "text": "{\n  \"openapi\": \"3.1.0\",\n  \"info\": {\n    \"title\": \"shop\",\n    \"version\": \"0.6.0+517580c8e174\"\n  },\n  \"paths\": {\n    \"/ordering/place-order\": {\n      \"post\": {\n        \"operationId\": \"place-order\",\n        \"tags\": [\n          \"ordering\"\n        ],\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ],\n        \"requestBody\": {\n          \"required\": true,\n          \"content\": {\n            \"application/json\": {\n              \"schema\": {\n                \"$ref\": \"#/components/schemas/PlaceOrderCommand\"\n              }\n            }\n          }\n        },\n        \"responses\": {\n          \"200\": {\n            \"description\": \"the command is stored, or the query answers\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"type\": \"object\"\n                }\n              }\n            }\n          },\n          \"400\": {\n            \"description\": \"invalid input (1003)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"401\": {\n            \"description\": \"no token, or a token that fails a check (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"403\": {\n            \"description\": \"the caller may not pass this door (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"409\": {\n            \"description\": \"a guard, an invariant or a boundary refuses the command\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"413\": {\n            \"description\": \"the body, or a file of an upload field, is above its limit\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"503\": {\n            \"description\": \"a store is not available, or the app is starting (1002)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/ordering/cancel-order\": {\n      \"post\": {\n        \"operationId\": \"cancel-order\",\n        \"tags\": [\n          \"ordering\"\n        ],\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ],\n        \"requestBody\": {\n          \"required\": true,\n          \"content\": {\n            \"application/json\": {\n              \"schema\": {\n                \"$ref\": \"#/components/schemas/CancelOrderCommand\"\n              }\n            }\n          }\n        },\n        \"responses\": {\n          \"200\": {\n            \"description\": \"the command is stored, or the query answers\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"type\": \"object\"\n                }\n              }\n            }\n          },\n          \"400\": {\n            \"description\": \"invalid input (1003)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"401\": {\n            \"description\": \"no token, or a token that fails a check (0004); or the token shows no second factor (FACTOR_REQUIRED, RFC 9470 WWW-Authenticate)\",\n            \"headers\": {\n              \"WWW-Authenticate\": {\n                \"schema\": {\n                  \"type\": \"string\"\n                },\n                \"description\": \"insufficient_user_authentication\"\n              }\n            },\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"403\": {\n            \"description\": \"the caller may not pass this door (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"409\": {\n            \"description\": \"a guard, an invariant or a boundary refuses the command\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"413\": {\n            \"description\": \"the body, or a file of an upload field, is above its limit\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"503\": {\n            \"description\": \"a store is not available, or the app is starting (1002)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/ordering/attach-receipt\": {\n      \"post\": {\n        \"operationId\": \"attach-receipt\",\n        \"tags\": [\n          \"ordering\"\n        ],\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ],\n        \"requestBody\": {\n          \"required\": true,\n          \"content\": {\n            \"multipart/form-data\": {\n              \"schema\": {\n                \"$ref\": \"#/components/schemas/AttachReceiptCommand\"\n              },\n              \"encoding\": {\n                \"id\": {\n                  \"contentType\": \"application/json\"\n                }\n              }\n            }\n          }\n        },\n        \"responses\": {\n          \"200\": {\n            \"description\": \"the command is stored, or the query answers\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"type\": \"object\"\n                }\n              }\n            }\n          },\n          \"400\": {\n            \"description\": \"invalid input (1003)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"401\": {\n            \"description\": \"no token, or a token that fails a check (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"403\": {\n            \"description\": \"the caller may not pass this door (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"409\": {\n            \"description\": \"a guard, an invariant or a boundary refuses the command\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"413\": {\n            \"description\": \"the body, or a file of an upload field, is above its limit\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"415\": {\n            \"description\": \"a file of an upload field is of the wrong kind (0012)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"422\": {\n            \"description\": \"a file is infected (FILE_INFECTED, 0012); no file is kept\",\n            \"headers\": {},\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"503\": {\n            \"description\": \"a store is not available, or the app is starting (1002); or the upload scan is not available (SCAN_UNAVAILABLE, 0012); Retry-After says when to try again\",\n            \"headers\": {\n              \"Retry-After\": {\n                \"schema\": {\n                  \"type\": \"integer\"\n                },\n                \"description\": \"seconds\"\n              }\n            },\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/ordering/my-orders\": {\n      \"get\": {\n        \"operationId\": \"my-orders\",\n        \"tags\": [\n          \"ordering\"\n        ],\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ],\n        \"parameters\": [\n          {\n            \"name\": \"status\",\n            \"in\": \"query\",\n            \"required\": false,\n            \"schema\": {\n              \"type\": \"string\"\n            }\n          },\n          {\n            \"name\": \"page\",\n            \"in\": \"query\",\n            \"required\": false,\n            \"schema\": {\n              \"type\": \"integer\",\n              \"default\": 1,\n              \"minimum\": 1\n            }\n          },\n          {\n            \"name\": \"pageSize\",\n            \"in\": \"query\",\n            \"required\": false,\n            \"schema\": {\n              \"type\": \"integer\",\n              \"default\": 50,\n              \"minimum\": 1,\n              \"maximum\": 200\n            }\n          }\n        ],\n        \"responses\": {\n          \"200\": {\n            \"description\": \"the command is stored, or the query answers\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/MyOrdersResponse\"\n                }\n              }\n            }\n          },\n          \"400\": {\n            \"description\": \"invalid input (1003)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"401\": {\n            \"description\": \"no token, or a token that fails a check (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"403\": {\n            \"description\": \"the caller may not pass this door (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"503\": {\n            \"description\": \"a store is not available, or the app is starting (1002)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/support/open-ticket\": {\n      \"post\": {\n        \"operationId\": \"open-ticket\",\n        \"tags\": [\n          \"support\"\n        ],\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ],\n        \"requestBody\": {\n          \"required\": true,\n          \"content\": {\n            \"application/json\": {\n              \"schema\": {\n                \"$ref\": \"#/components/schemas/OpenTicketCommand\"\n              }\n            }\n          }\n        },\n        \"responses\": {\n          \"200\": {\n            \"description\": \"the command is stored, or the query answers\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"type\": \"object\"\n                }\n              }\n            }\n          },\n          \"400\": {\n            \"description\": \"invalid input (1003)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"401\": {\n            \"description\": \"no token, or a token that fails a check (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"403\": {\n            \"description\": \"the caller may not pass this door (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"409\": {\n            \"description\": \"a guard, an invariant or a boundary refuses the command\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"413\": {\n            \"description\": \"the body, or a file of an upload field, is above its limit\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"503\": {\n            \"description\": \"a store is not available, or the app is starting (1002)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/support/my-tickets\": {\n      \"get\": {\n        \"operationId\": \"my-tickets\",\n        \"tags\": [\n          \"support\"\n        ],\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ],\n        \"parameters\": [\n          {\n            \"name\": \"page\",\n            \"in\": \"query\",\n            \"required\": false,\n            \"schema\": {\n              \"type\": \"integer\",\n              \"default\": 1,\n              \"minimum\": 1\n            }\n          },\n          {\n            \"name\": \"pageSize\",\n            \"in\": \"query\",\n            \"required\": false,\n            \"schema\": {\n              \"type\": \"integer\",\n              \"default\": 50,\n              \"minimum\": 1,\n              \"maximum\": 200\n            }\n          }\n        ],\n        \"responses\": {\n          \"200\": {\n            \"description\": \"the command is stored, or the query answers\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/MyTicketsResponse\"\n                }\n              }\n            }\n          },\n          \"400\": {\n            \"description\": \"invalid input (1003)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"401\": {\n            \"description\": \"no token, or a token that fails a check (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"403\": {\n            \"description\": \"the caller may not pass this door (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"503\": {\n            \"description\": \"a store is not available, or the app is starting (1002)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/files/{id}\": {\n      \"get\": {\n        \"operationId\": \"read-file\",\n        \"tags\": [\n          \"files\"\n        ],\n        \"security\": [\n          {},\n          {\n            \"bearerAuth\": []\n          }\n        ],\n        \"parameters\": [\n          {\n            \"name\": \"id\",\n            \"in\": \"path\",\n            \"required\": true,\n            \"schema\": {\n              \"type\": \"string\"\n            }\n          }\n        ],\n        \"responses\": {\n          \"200\": {\n            \"description\": \"the file with its detected type\",\n            \"headers\": {\n              \"Content-Security-Policy\": {\n                \"schema\": {\n                  \"type\": \"string\"\n                },\n                \"description\": \"FILE_CSP: the API policy with sandbox\"\n              },\n              \"X-Content-Type-Options\": {\n                \"schema\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"nosniff\"\n                  ]\n                }\n              },\n              \"Content-Disposition\": {\n                \"schema\": {\n                  \"type\": \"string\"\n                },\n                \"description\": \"attachment; filename=\\\"<id>.<ext>\\\", on every file that is not an inline image (R16-50)\"\n              },\n              \"Cross-Origin-Resource-Policy\": {\n                \"schema\": {\n                  \"type\": \"string\",\n                  \"enum\": [\n                    \"same-origin\",\n                    \"cross-origin\"\n                  ]\n                }\n              }\n            }\n          },\n          \"401\": {\n            \"description\": \"no token, or a token that fails a check (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"403\": {\n            \"description\": \"the caller may not pass this door (0004)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"404\": {\n            \"description\": \"there is nothing at this path\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          },\n          \"503\": {\n            \"description\": \"a store is not available, or the app is starting (1002)\",\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/Error\"\n                }\n              }\n            }\n          }\n        }\n      }\n    },\n    \"/openapi.json\": {\n      \"get\": {\n        \"operationId\": \"openapi\",\n        \"tags\": [\n          \"contract\"\n        ],\n        \"responses\": {\n          \"200\": {\n            \"description\": \"this document\"\n          }\n        }\n      }\n    }\n  },\n  \"components\": {\n    \"schemas\": {\n      \"Error\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"error\",\n          \"message\",\n          \"details\"\n        ],\n        \"properties\": {\n          \"error\": {\n            \"type\": \"string\"\n          },\n          \"message\": {\n            \"type\": \"string\"\n          },\n          \"details\": {\n            \"type\": \"object\",\n            \"required\": [\n              \"errorCode\"\n            ],\n            \"properties\": {\n              \"errorCode\": {\n                \"type\": \"string\"\n              }\n            }\n          }\n        }\n      },\n      \"PlaceOrderCommand\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"x-data-class\": \"none\"\n          },\n          \"customer\": {\n            \"type\": \"string\",\n            \"x-data-class\": \"none\"\n          },\n          \"items\": {\n            \"type\": \"integer\",\n            \"minimum\": 1,\n            \"x-data-class\": \"none\"\n          }\n        },\n        \"required\": [\n          \"id\",\n          \"customer\",\n          \"items\"\n        ]\n      },\n      \"CancelOrderCommand\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"x-data-class\": \"none\"\n          }\n        },\n        \"required\": [\n          \"id\"\n        ]\n      },\n      \"AttachReceiptCommand\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"x-data-class\": \"none\"\n          },\n          \"receipt\": {\n            \"type\": \"string\",\n            \"format\": \"binary\",\n            \"contentMediaType\": \"application/octet-stream\",\n            \"description\": \"a file of kind image, at most 2000000 bytes\"\n          }\n        },\n        \"required\": [\n          \"id\",\n          \"receipt\"\n        ]\n      },\n      \"MyOrdersResponse\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"items\",\n          \"total\"\n        ],\n        \"properties\": {\n          \"items\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"id\": {\n                  \"type\": \"string\"\n                },\n                \"customer\": {\n                  \"type\": \"string\"\n                },\n                \"items\": {\n                  \"type\": \"integer\"\n                },\n                \"receipt\": {\n                  \"type\": \"string\"\n                },\n                \"status\": {\n                  \"type\": \"string\"\n                }\n              },\n              \"required\": [\n                \"id\",\n                \"customer\",\n                \"items\",\n                \"status\"\n              ]\n            }\n          },\n          \"total\": {\n            \"type\": \"integer\",\n            \"minimum\": 0\n          }\n        }\n      },\n      \"OpenTicketCommand\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"x-data-class\": \"none\"\n          },\n          \"customer\": {\n            \"type\": \"string\",\n            \"x-data-class\": \"none\"\n          },\n          \"text\": {\n            \"type\": \"string\",\n            \"minLength\": 1,\n            \"x-data-class\": \"none\"\n          }\n        },\n        \"required\": [\n          \"id\",\n          \"customer\",\n          \"text\"\n        ]\n      },\n      \"MyTicketsResponse\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"items\",\n          \"total\"\n        ],\n        \"properties\": {\n          \"items\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"id\": {\n                  \"type\": \"string\"\n                },\n                \"customer\": {\n                  \"type\": \"string\"\n                },\n                \"text\": {\n                  \"type\": \"string\"\n                }\n              },\n              \"required\": [\n                \"id\",\n                \"customer\",\n                \"text\"\n              ]\n            }\n          },\n          \"total\": {\n            \"type\": \"integer\",\n            \"minimum\": 0\n          }\n        }\n      }\n    },\n    \"securitySchemes\": {\n      \"bearerAuth\": {\n        \"type\": \"http\",\n        \"scheme\": \"bearer\",\n        \"bearerFormat\": \"JWT\"\n      }\n    }\n  }\n}\n"
+          }
+        ],
+        "json": {
+          "openapi": "3.1.0",
+          "info": {
+            "title": "shop",
+            "version": "0.6.0+517580c8e174"
+          },
+          "paths": {
+            "/ordering/place-order": {
+              "post": {
+                "operationId": "place-order",
+                "tags": [
+                  "ordering"
+                ],
+                "security": [
+                  {
+                    "bearerAuth": []
+                  }
+                ],
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/PlaceOrderCommand"
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "the command is stored, or the query answers",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  },
+                  "400": {
+                    "description": "invalid input (1003)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "401": {
+                    "description": "no token, or a token that fails a check (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "403": {
+                    "description": "the caller may not pass this door (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "409": {
+                    "description": "a guard, an invariant or a boundary refuses the command",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "413": {
+                    "description": "the body, or a file of an upload field, is above its limit",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "503": {
+                    "description": "a store is not available, or the app is starting (1002)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "/ordering/cancel-order": {
+              "post": {
+                "operationId": "cancel-order",
+                "tags": [
+                  "ordering"
+                ],
+                "security": [
+                  {
+                    "bearerAuth": []
+                  }
+                ],
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/CancelOrderCommand"
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "the command is stored, or the query answers",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  },
+                  "400": {
+                    "description": "invalid input (1003)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "401": {
+                    "description": "no token, or a token that fails a check (0004); or the token shows no second factor (FACTOR_REQUIRED, RFC 9470 WWW-Authenticate)",
+                    "headers": {
+                      "WWW-Authenticate": {
+                        "schema": {
+                          "type": "string"
+                        },
+                        "description": "insufficient_user_authentication"
+                      }
+                    },
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "403": {
+                    "description": "the caller may not pass this door (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "409": {
+                    "description": "a guard, an invariant or a boundary refuses the command",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "413": {
+                    "description": "the body, or a file of an upload field, is above its limit",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "503": {
+                    "description": "a store is not available, or the app is starting (1002)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "/ordering/attach-receipt": {
+              "post": {
+                "operationId": "attach-receipt",
+                "tags": [
+                  "ordering"
+                ],
+                "security": [
+                  {
+                    "bearerAuth": []
+                  }
+                ],
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "multipart/form-data": {
+                      "schema": {
+                        "$ref": "#/components/schemas/AttachReceiptCommand"
+                      },
+                      "encoding": {
+                        "id": {
+                          "contentType": "application/json"
+                        }
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "the command is stored, or the query answers",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  },
+                  "400": {
+                    "description": "invalid input (1003)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "401": {
+                    "description": "no token, or a token that fails a check (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "403": {
+                    "description": "the caller may not pass this door (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "409": {
+                    "description": "a guard, an invariant or a boundary refuses the command",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "413": {
+                    "description": "the body, or a file of an upload field, is above its limit",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "415": {
+                    "description": "a file of an upload field is of the wrong kind (0012)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "422": {
+                    "description": "a file is infected (FILE_INFECTED, 0012); no file is kept",
+                    "headers": {},
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "503": {
+                    "description": "a store is not available, or the app is starting (1002); or the upload scan is not available (SCAN_UNAVAILABLE, 0012); Retry-After says when to try again",
+                    "headers": {
+                      "Retry-After": {
+                        "schema": {
+                          "type": "integer"
+                        },
+                        "description": "seconds"
+                      }
+                    },
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "/ordering/my-orders": {
+              "get": {
+                "operationId": "my-orders",
+                "tags": [
+                  "ordering"
+                ],
+                "security": [
+                  {
+                    "bearerAuth": []
+                  }
+                ],
+                "parameters": [
+                  {
+                    "name": "status",
+                    "in": "query",
+                    "required": false,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "page",
+                    "in": "query",
+                    "required": false,
+                    "schema": {
+                      "type": "integer",
+                      "default": 1,
+                      "minimum": 1
+                    }
+                  },
+                  {
+                    "name": "pageSize",
+                    "in": "query",
+                    "required": false,
+                    "schema": {
+                      "type": "integer",
+                      "default": 50,
+                      "minimum": 1,
+                      "maximum": 200
+                    }
+                  }
+                ],
+                "responses": {
+                  "200": {
+                    "description": "the command is stored, or the query answers",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/MyOrdersResponse"
+                        }
+                      }
+                    }
+                  },
+                  "400": {
+                    "description": "invalid input (1003)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "401": {
+                    "description": "no token, or a token that fails a check (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "403": {
+                    "description": "the caller may not pass this door (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "503": {
+                    "description": "a store is not available, or the app is starting (1002)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "/support/open-ticket": {
+              "post": {
+                "operationId": "open-ticket",
+                "tags": [
+                  "support"
+                ],
+                "security": [
+                  {
+                    "bearerAuth": []
+                  }
+                ],
+                "requestBody": {
+                  "required": true,
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/OpenTicketCommand"
+                      }
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "the command is stored, or the query answers",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  },
+                  "400": {
+                    "description": "invalid input (1003)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "401": {
+                    "description": "no token, or a token that fails a check (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "403": {
+                    "description": "the caller may not pass this door (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "409": {
+                    "description": "a guard, an invariant or a boundary refuses the command",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "413": {
+                    "description": "the body, or a file of an upload field, is above its limit",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "503": {
+                    "description": "a store is not available, or the app is starting (1002)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "/support/my-tickets": {
+              "get": {
+                "operationId": "my-tickets",
+                "tags": [
+                  "support"
+                ],
+                "security": [
+                  {
+                    "bearerAuth": []
+                  }
+                ],
+                "parameters": [
+                  {
+                    "name": "page",
+                    "in": "query",
+                    "required": false,
+                    "schema": {
+                      "type": "integer",
+                      "default": 1,
+                      "minimum": 1
+                    }
+                  },
+                  {
+                    "name": "pageSize",
+                    "in": "query",
+                    "required": false,
+                    "schema": {
+                      "type": "integer",
+                      "default": 50,
+                      "minimum": 1,
+                      "maximum": 200
+                    }
+                  }
+                ],
+                "responses": {
+                  "200": {
+                    "description": "the command is stored, or the query answers",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/MyTicketsResponse"
+                        }
+                      }
+                    }
+                  },
+                  "400": {
+                    "description": "invalid input (1003)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "401": {
+                    "description": "no token, or a token that fails a check (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "403": {
+                    "description": "the caller may not pass this door (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "503": {
+                    "description": "a store is not available, or the app is starting (1002)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "/files/{id}": {
+              "get": {
+                "operationId": "read-file",
+                "tags": [
+                  "files"
+                ],
+                "security": [
+                  {},
+                  {
+                    "bearerAuth": []
+                  }
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "responses": {
+                  "200": {
+                    "description": "the file with its detected type",
+                    "headers": {
+                      "Content-Security-Policy": {
+                        "schema": {
+                          "type": "string"
+                        },
+                        "description": "FILE_CSP: the API policy with sandbox"
+                      },
+                      "X-Content-Type-Options": {
+                        "schema": {
+                          "type": "string",
+                          "enum": [
+                            "nosniff"
+                          ]
+                        }
+                      },
+                      "Content-Disposition": {
+                        "schema": {
+                          "type": "string"
+                        },
+                        "description": "attachment; filename=\"<id>.<ext>\", on every file that is not an inline image (R16-50)"
+                      },
+                      "Cross-Origin-Resource-Policy": {
+                        "schema": {
+                          "type": "string",
+                          "enum": [
+                            "same-origin",
+                            "cross-origin"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "401": {
+                    "description": "no token, or a token that fails a check (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "403": {
+                    "description": "the caller may not pass this door (0004)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "404": {
+                    "description": "there is nothing at this path",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  },
+                  "503": {
+                    "description": "a store is not available, or the app is starting (1002)",
+                    "content": {
+                      "application/json": {
+                        "schema": {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "/openapi.json": {
+              "get": {
+                "operationId": "openapi",
+                "tags": [
+                  "contract"
+                ],
+                "responses": {
+                  "200": {
+                    "description": "this document"
+                  }
+                }
+              }
+            }
+          },
+          "components": {
+            "schemas": {
+              "Error": {
+                "type": "object",
+                "required": [
+                  "error",
+                  "message",
+                  "details"
+                ],
+                "properties": {
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "object",
+                    "required": [
+                      "errorCode"
+                    ],
+                    "properties": {
+                      "errorCode": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "PlaceOrderCommand": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "x-data-class": "none"
+                  },
+                  "customer": {
+                    "type": "string",
+                    "x-data-class": "none"
+                  },
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "x-data-class": "none"
+                  }
+                },
+                "required": [
+                  "id",
+                  "customer",
+                  "items"
+                ]
+              },
+              "CancelOrderCommand": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "x-data-class": "none"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              },
+              "AttachReceiptCommand": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "x-data-class": "none"
+                  },
+                  "receipt": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "application/octet-stream",
+                    "description": "a file of kind image, at most 2000000 bytes"
+                  }
+                },
+                "required": [
+                  "id",
+                  "receipt"
+                ]
+              },
+              "MyOrdersResponse": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "total"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "customer": {
+                          "type": "string"
+                        },
+                        "items": {
+                          "type": "integer"
+                        },
+                        "receipt": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "customer",
+                        "items",
+                        "status"
+                      ]
+                    }
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "OpenTicketCommand": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "x-data-class": "none"
+                  },
+                  "customer": {
+                    "type": "string",
+                    "x-data-class": "none"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "x-data-class": "none"
+                  }
+                },
+                "required": [
+                  "id",
+                  "customer",
+                  "text"
+                ]
+              },
+              "MyTicketsResponse": {
+                "type": "object",
+                "required": [
+                  "items",
+                  "total"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "customer": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "customer",
+                        "text"
+                      ]
+                    }
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "securitySchemes": {
+              "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "get-mcp",
+      "endpoint": "MCP http",
+      "status": 405,
+      "body": {
+        "error": "METHOD_NOT_ALLOWED",
+        "message": "The MCP endpoint takes POST only",
+        "details": {
+          "errorCode": "METHOD_NOT_ALLOWED"
+        }
+      }
+    },
+    {
+      "step": "notification",
+      "endpoint": "MCP raw",
+      "status": 202,
+      "body": null
+    },
+    {
+      "step": "batch",
+      "endpoint": "MCP raw",
+      "status": 200,
+      "body": {
+        "rpcError": {
+          "code": -32600,
+          "message": "A batch is not taken"
+        }
+      }
+    },
+    {
+      "step": "not-json",
+      "endpoint": "MCP raw",
+      "status": 400,
+      "body": {
+        "rpcError": {
+          "code": -32700,
+          "message": "Parse error"
+        }
+      }
+    },
+    {
+      "step": "foreign-origin",
+      "endpoint": "MCP list",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "This origin may not call the MCP endpoint",
+        "details": {
+          "errorCode": "ORIGIN_REFUSED"
+        }
+      }
+    },
+    {
+      "step": "ping",
+      "endpoint": "MCP ping",
+      "status": 200,
+      "body": {}
+    },
+    {
+      "step": "unknown-method",
+      "endpoint": "MCP method,params",
+      "status": 200,
+      "body": {
+        "rpcError": {
+          "code": -32601,
+          "message": "Method not found: prompts/list"
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "order",
+          "aggregateId": "o-1",
+          "event": "cancelled",
+          "playhead": 2,
+          "payload": {
+            "id": "o-1"
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "o-1",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "o-1",
+            "items": 2,
+            "customer": "c-1"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "steps": [
+    {
+      "step": "start-due",
+      "endpoint": "POST billing/start-trial",
+      "status": 200,
+      "body": {
+        "id": "\u00abstart-due\u00bb"
+      }
+    },
+    {
+      "step": "start-later",
+      "endpoint": "POST billing/start-trial",
+      "status": 200,
+      "body": {
+        "id": "\u00abstart-later\u00bb"
+      }
+    },
+    {
+      "step": "rows-ready",
+      "endpoint": "GET billing/list-trials",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abstart-due\u00bb",
+            "tenant": "t-1",
+            "endsOn": "2026-01-01",
+            "status": "active"
+          },
+          {
+            "id": "\u00abstart-later\u00bb",
+            "tenant": "t-1",
+            "endsOn": "2099-01-01",
+            "status": "active"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "step": "run-night",
+      "endpoint": "DEV run-schedule",
+      "status": 200,
+      "body": {
+        "actor": "trial-ender",
+        "command": "end-trial",
+        "due": "2026-12-16T02:00:00.000Z",
+        "rows": 1,
+        "sent": 1,
+        "repeated": 0,
+        "refused": 0,
+        "failed": 0
+      }
+    },
+    {
+      "step": "ended-by-the-actor",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "trial",
+          "aggregateId": "\u00abstart-due\u00bb",
+          "event": "ended",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abstart-due\u00bb",
+            "onDate": "2026-12-16",
+            "status": "ended"
+          }
+        },
+        {
+          "aggregate": "trial",
+          "aggregateId": "\u00abstart-later\u00bb",
+          "event": "started",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abstart-later\u00bb",
+            "endsOn": "2099-01-01",
+            "tenant": "t-1"
+          }
+        },
+        {
+          "aggregate": "trial",
+          "aggregateId": "\u00abstart-due\u00bb",
+          "event": "started",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abstart-due\u00bb",
+            "endsOn": "2026-01-01",
+            "tenant": "t-1"
+          }
+        }
+      ]
+    },
+    {
+      "step": "run-night-again",
+      "endpoint": "DEV run-schedule",
+      "status": 200,
+      "body": {
+        "actor": "trial-ender",
+        "command": "end-trial",
+        "due": "2026-12-16T02:00:00.000Z",
+        "rows": 0,
+        "sent": 0,
+        "repeated": 0,
+        "refused": 0,
+        "failed": 0
+      }
+    },
+    {
+      "step": "still-one-ended",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "trial",
+          "aggregateId": "\u00abstart-due\u00bb",
+          "event": "ended",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abstart-due\u00bb",
+            "onDate": "2026-12-16",
+            "status": "ended"
+          }
+        },
+        {
+          "aggregate": "trial",
+          "aggregateId": "\u00abstart-later\u00bb",
+          "event": "started",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abstart-later\u00bb",
+            "endsOn": "2099-01-01",
+            "tenant": "t-1"
+          }
+        },
+        {
+          "aggregate": "trial",
+          "aggregateId": "\u00abstart-due\u00bb",
+          "event": "started",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abstart-due\u00bb",
+            "endsOn": "2026-01-01",
+            "tenant": "t-1"
+          }
+        }
+      ]
+    },
+    {
+      "step": "run-summer-day",
+      "endpoint": "DEV run-schedule",
+      "status": 200,
+      "body": {
+        "actor": "trial-ender",
+        "command": "end-trial",
+        "due": "2026-03-29T01:00:00.000Z",
+        "rows": 0,
+        "sent": 0,
+        "repeated": 0,
+        "refused": 0,
+        "failed": 0
+      }
+    },
+    {
+      "step": "off-schedule",
+      "endpoint": "DEV run-schedule",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The time is no due time of the schedule",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "at"
+              ],
+              "rule": "due"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "no-schedule",
+      "endpoint": "DEV run-schedule",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The actor has no schedule",
+        "details": {
+          "errorCode": "INVALID_INPUT",
+          "issues": [
+            {
+              "path": [
+                "actor"
+              ],
+              "rule": "schedule"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "schedules",
+      "endpoint": "GET _dev/schedules",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "actor": "trial-ender",
+            "schedule": "0 3 * * * Europe/Berlin",
+            "command": "end-trial",
+            "query": "due-trials",
+            "next": "2026-12-16T02:00:00.000Z",
+            "last": {
+              "due": "2026-03-29T01:00:00.000Z",
+              "endedAt": "2026-12-15T12:05:01.219Z",
+              "failed": 0,
+              "refused": 0,
+              "repeated": 0,
+              "rows": 0,
+              "sent": 0,
+              "startedAt": "2026-12-15T12:05:01.218Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "trials",
+      "endpoint": "GET billing/list-trials",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abstart-due\u00bb",
+            "tenant": "t-1",
+            "endsOn": "2026-01-01",
+            "status": "ended"
+          },
+          {
+            "id": "\u00abstart-later\u00bb",
+            "tenant": "t-1",
+            "endsOn": "2099-01-01",
+            "status": "active"
+          }
+        ],
+        "total": 2
+      }
+    }
+  ]
+}

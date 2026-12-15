@@ -110,7 +110,8 @@ several files; it **must not** be merged into another module.
 
 ### 2. The module map
 
-Sixteen modules, seven more from blueprint 0.4 (M17 to M23) and eleven from blueprint 0.5 (M24 to M34). The column **1002** names the rule
+Sixteen modules, seven more from blueprint 0.4 (M17 to M23), eleven from blueprint 0.5 (M24 to M34) and
+seventeen from blueprint 0.6 (M35 to M51). The column **1002** names the rule
 a function serves; **from** names the generator whose design the entry is taken from.
 
 #### M1 `store` (event store port; per store)
@@ -692,6 +693,164 @@ No function: the SBOM `sbom.cdx.json` made in the image build, the audit task an
 No function: the production files `compose.prod.yaml`, `Caddyfile` and the `ops/` scripts and settings
 (R16-56 to R16-62).
 
+#### From blueprint 0.6: M35 to M51
+
+Seventeen modules of the 0.6 parts (blueprint R17-2). Every app of a generator at blueprint 0.6 lists all
+seventeen; a module the app does not use is listed with no files and no functions, as from 0.5. A module
+lists only the functions one of its files holds. Two modules may share a file: M38 and M39 share the
+delivery worker, M49 reads tokens through the files of M17.
+
+#### M35 `schedule` (0013; shared)
+
+| Function                               | Does                                                       | Concern    | Rule            |
+|----------------------------------------|------------------------------------------------------------|------------|-----------------|
+| `parse_schedule`, `next_due`, `is_due` | the cron and `every` forms, the next due time in a zone    | `schedule` | R17-5 to R17-7  |
+| `start_scheduler`, `run_schedule`      | the scheduler of the worker role and one run of an actor   | `schedule` | R17-8 to R17-12 |
+| `last_run`, `schedule_degraded`        | the newest run of an actor, and its entry under `degraded` | `schedule` | R17-12          |
+| `dev_run_schedule`, `dev_schedules`    | the two dev doors of the scheduler                         | `schedule` | R17-13, R17-14  |
+
+#### M36 `mailTemplate` (0014; shared)
+
+| Function      | Does                                                                    | Concern         | Rule           |
+|---------------|-------------------------------------------------------------------------|-----------------|----------------|
+| `render_mail` | subject, text and HTML of a mail from its template, before each attempt | `mail-template` | R17-18, R17-20 |
+| `pick_locale` | the locale of the mail                                                  | `mail-template` | R17-17         |
+| `hole_text`   | the text of one hole                                                    | `mail-template` | R17-19         |
+
+#### M37 `notifications` (0020; shared)
+
+| Function                                  | Does                                                          | Concern         | Rule                   |
+|-------------------------------------------|---------------------------------------------------------------|-----------------|------------------------|
+| `prepare_notifications`                   | the tables and the directory at boot                          | `notifications` | R17-26, R17-46         |
+| `resolve_recipients`, `notify`            | the recipients of an event, and their inbox and delivery rows | `notifications` | R17-25, R17-28, R17-29 |
+| `render_notice`                           | title, text and link in the locale of the recipient           | `notifications` | R17-27, R17-32         |
+| `inbox_routes`, `read_inbox`, `mark_read` | the inbox doors                                               | `notifications` | R17-34, R17-35, R17-37 |
+| `read_preferences`, `write_preferences`   | the preferences of a recipient                                | `notifications` | R17-36                 |
+| `forget_notifications`                    | what a forget deletes                                         | `notifications` | R17-45                 |
+
+#### M38 `webPush` (0020; shared)
+
+| Function                                                         | Does                                                          | Concern    | Rule   |
+|------------------------------------------------------------------|---------------------------------------------------------------|------------|--------|
+| `vapid_keys`, `check_vapid`                                      | the VAPID settings, checked at boot                           | `web-push` | R17-40 |
+| `push_routes`, `add_push_subscription`                           | the push key and the subscription doors                       | `web-push` | R17-41 |
+| `push_payload`, `encrypt_push`                                   | the payload of a push and its encryption                      | `web-push` | R17-40 |
+| `start_notify_delivery`, `send_due_notifications`, `deliver_row` | the delivery worker of the outside channels (shared with M39) | `web-push` | R17-30 |
+
+#### M39 `chatTargets` (0020; shared)
+
+| Function                                                         | Does                                                          | Concern        | Rule   |
+|------------------------------------------------------------------|---------------------------------------------------------------|----------------|--------|
+| `chat_routes`, `check_chat_target`, `add_chat_target`            | the chat target doors                                         | `chat-targets` | R17-42 |
+| `chat_targets_for`, `chat_body`                                  | the targets of a tenant and the body of a post                | `chat-targets` | R17-43 |
+| `start_notify_delivery`, `send_due_notifications`, `deliver_row` | the delivery worker of the outside channels (shared with M38) | `chat-targets` | R17-30 |
+
+#### M40 `webhooks` (0015; shared)
+
+| Function                                                                 | Does                                              | Concern    | Rule             |
+|--------------------------------------------------------------------------|---------------------------------------------------|------------|------------------|
+| `webhook_routes`, `check_registration`                                   | the webhook doors and the check of a registration | `webhooks` | R17-51, R17-52   |
+| `url_problem`, `checked_address`                                         | the URL check at the door and before each attempt | `webhooks` | R17-53, R17-60   |
+| `prepare_webhooks`, `create_webhook`, `delete_webhook`, `resume_webhook` | the subscriptions and their sealed secrets        | `webhooks` | R17-54, R17-56   |
+| `enqueue`, `feed_webhook_event`                                          | the delivery rows of an event                     | `webhooks` | R17-57, R17-58   |
+| `start_webhook_sender`, `send_due`, `signature`, `webhook_delay`         | the signed delivery, its order and its retries    | `webhooks` | R17-60 to R17-62 |
+| `webhook_ops`                                                            | the `webhook:` target of `ops`                    | `webhooks` | R17-63           |
+
+#### M41 `stream` (0016; shared)
+
+| Function                                       | Does                                                   | Concern  | Rule             |
+|------------------------------------------------|--------------------------------------------------------|----------|------------------|
+| `stream_routes`, `stream_request`              | the stream door and its parameters                     | `stream` | R17-67 to R17-70 |
+| `start_of`                                     | where a stream begins after `Last-Event-ID` or `after` | `stream` | R17-72           |
+| `configure_stream`, `publish_stream`, `listen` | the live items, from the store and from any isolate    | `stream` | R17-71           |
+| `open_stream`, `close_stream`                  | the streams a process and a caller may hold            | `stream` | R17-76           |
+| `end_streams`                                  | the end of every stream at shutdown                    | `stream` | R17-75           |
+
+#### M42 `telemetry` (1006; shared)
+
+| Function                                 | Does                                      | Concern     | Rule             |
+|------------------------------------------|-------------------------------------------|-------------|------------------|
+| `span`                                   | the spans of reactions and outbound calls | `telemetry` | R17-79 to R17-81 |
+| `count`, `count_refused`, `start_gauges` | the runtime and the security metrics      | `telemetry` | R17-83, R17-84   |
+| `log_fields`, `log_formatter`            | the fields of a log line                  | `telemetry` | R17-86           |
+
+#### M43 `versions` (0018; shared)
+
+| Function                                                       | Does                                                               | Concern    | Rule               |
+|----------------------------------------------------------------|--------------------------------------------------------------------|------------|--------------------|
+| `apply_steps`, `undo_steps`                                    | the steps from one version to the next, and back                   | `versions` | R17-91, R17-102    |
+| `upcast`, `stored_types`                                       | a stored event in its current shape, and the types a read asks for | `versions` | R17-93, R17-96     |
+| `api_version_step`, `requested_version`, `api_version_headers` | the `Api-Version` of a request and the headers of its answer       | `versions` | R17-99, R17-100    |
+| `map_request`, `map_answer`, `openapi_of`                      | a request, an answer and the contract in an older version          | `versions` | R17-101 to R17-103 |
+| `ops_versions`                                                 | `ops versions`                                                     | `versions` | R17-98             |
+
+#### M44 `jobs` (0008, 0019; shared)
+
+| Function                                             | Does                                        | Concern | Rule               |
+|------------------------------------------------------|---------------------------------------------|---------|--------------------|
+| `prepare_jobs`, `create_job`, `job_routes`           | the table, a new job and the doors of a job | `jobs`  | R17-108 to R17-111 |
+| `start_jobs`, `claim_job`, `run_job`, `reclaim_jobs` | the worker that runs the jobs under a lease | `jobs`  | R17-112            |
+| `sweep_jobs`, `forget_jobs`                          | what expiry and a forget delete             | `jobs`  | R17-112, R17-113   |
+
+#### M45 `cells` (0008, 1004; shared)
+
+| Function                 | Does                                 | Concern | Rule             |
+|--------------------------|--------------------------------------|---------|------------------|
+| `cell_of`, `csv_line`    | a value as a cell, a row as a line   | `cells` | R17-116, R17-131 |
+| `read_cell`, `parse_csv` | a cell as a value, a text as records | `cells` | R17-131          |
+
+#### M46 `exports` (0008; shared)
+
+| Function                                           | Does                                | Concern   | Rule                      |
+|----------------------------------------------------|-------------------------------------|-----------|---------------------------|
+| `export_routes`, `export_request`, `export_answer` | the export door of a query          | `exports` | R17-114, R17-115, R17-117 |
+| `register_export_jobs`                             | the same export as a background job | `exports` | R17-108                   |
+| `render_pdf`, `plan_pdf`                           | the PDF of an export                | `exports` | R17-118                   |
+
+#### M47 `personalExport` (0019; shared)
+
+| Function                                         | Does                                | Concern           | Rule               |
+|--------------------------------------------------|-------------------------------------|-------------------|--------------------|
+| `personal_export_routes`, `personal_data_answer` | the two doors                       | `personal-export` | R17-122, R17-129   |
+| `build_document`                                 | the document of a subject           | `personal-export` | R17-123 to R17-128 |
+| `record_export`                                  | the event of an export              | `personal-export` | R17-127            |
+| `register_personal_export`                       | the same export as a background job | `personal-export` | R17-108            |
+
+#### M48 `imports` (1004; shared)
+
+| Function                                              | Does                                                   | Concern   | Rule                      |
+|-------------------------------------------------------|--------------------------------------------------------|-----------|---------------------------|
+| `import_door`, `csv_records`                          | the import door of a command and the records of a file | `imports` | R17-130, R17-132, R17-133 |
+| `prepare_import_rows`, `stored_rows`, `remember_rows` | the rows an earlier request stored                     | `imports` | R17-135                   |
+| `decided_items`                                       | the events the rows before decided, in mode `all`      | `imports` | R17-134, R17-136          |
+
+#### M49 `hostAuth` (0011; shared)
+
+| Function                                   | Does                                         | Concern     | Rule               |
+|--------------------------------------------|----------------------------------------------|-------------|--------------------|
+| `use_hosts`, `start_hosts`, `hosts_health` | the hosts, their key caches and their health | `host-auth` | R17-140, R17-142   |
+| `source_of`, `issuer_pattern`              | the source a token belongs to                | `host-auth` | R17-141, R17-143   |
+| `host_factor_rule`                         | the second factor of a host token            | `host-auth` | R17-145            |
+| `prepare_host_links`, `mount_host_links`   | the link codes and the link doors            | `host-auth` | R17-147 to R17-150 |
+| `forget_host_accounts`                     | what a forget deletes                        | `host-auth` | R17-153            |
+
+#### M50 `customStubs` (1005; shared)
+
+| Function                              | Does                                                 | Concern        | Rule             |
+|---------------------------------------|------------------------------------------------------|----------------|------------------|
+| `call_command_stub`, `custom_refusal` | the body of a command stub and its declared refusals | `custom-stubs` | R17-166, R17-169 |
+| `stub_empty`                          | the answer of a fresh body                           | `custom-stubs` | R17-167          |
+| `call_policy_stub`                    | the body of a policy stub                            | `custom-stubs` | R17-168          |
+
+#### M51 `mcp` (1007; shared)
+
+| Function                  | Does                                          | Concern | Rule               |
+|---------------------------|-----------------------------------------------|---------|--------------------|
+| `mcp_routes`              | `POST /mcp` and the two metadata paths        | `mcp`   | R17-173 to R17-178 |
+| `tools_of`                | the tools of the contexts                     | `mcp`   | R17-179, R17-180   |
+| `mcp_call`, `tool_result` | the door a tool call runs, and its result     | `mcp`   | R17-181, R17-182   |
+| `once_by_key`             | a tool call with `_idempotencyKey`, only once | `mcp`   | R17-183            |
+
 ### 3. The store adapter boundary
 
 Two seams, nothing else per target:
@@ -846,33 +1005,51 @@ minor: a generator implementing blueprint 0.3 is version 0.3.z.
 Every module of section 2 is present in every app. Each function in `module-map.json` carries a
 concern; it is required when the concern holds for the model:
 
-| Concern     | Holds when the model has                            | Functions                                                                                             |
-|-------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| `always`    | anything                                            | all others                                                                                            |
-| `process`   | a process manager                                   | every M11 function                                                                                    |
-| `boundary`  | a dynamic consistency boundary                      | M1 `query`, M2 `mutate_checked`, M4 `concurrent_write` and `invariant_violation`, every M15 function  |
-| `external`  | an external system                                  | the M16 external functions (`send`, `run_effects`, `signature_ok`, `fingerprint`, `seen`, `remember`) |
-| `search`    | a read model with paradigm `search-index`           | M13 `candidates`, M14 `stem`, `osa_distance`, `distance_m`                                            |
-| `auth`      | an actors annotation or an `auth.yaml` (0004, 0011) | M17 but sign-in, every M18 function                                                                   |
-| `sign-in`   | an `auth.yaml` that issues tokens (0004 section 10) | M17 `sign_in_router`, `prepare_sign_in`, `argon_hash`, `argon_verify`                                 |
-| `personal`  | a personal field (0003)                             | every M19 function                                                                                    |
-| `secrets`   | a secret field, or own sign-in                      | every M20 function                                                                                    |
-| `uploads`   | an upload field, model or custom (0012)             | every M21 function                                                                                    |
-| `custom`    | custom fields (0003 section 8)                      | every M22 function                                                                                    |
-| `flags`     | a `when` over flags (0002)                          | the M16 flag functions                                                                                |
-| `limits`    | a rate annotation or a rate settings file (1002)    | every M24 function                                                                                    |
-| `framing`   | any 0.5 part beside the production setup and SBOM   | every M25 function                                                                                    |
-| `challenge` | a door that takes a proof of work (1002)            | every M26 function                                                                                    |
-| `key-ring`  | the personal store (0003)                           | every M27 function                                                                                    |
-| `audit`     | an `audit` or `audit-callers` annotation (0003)     | every M28 function                                                                                    |
-| `factor`    | own sign-in, or a `needs-factor` door (0004)        | every M29 function                                                                                    |
-| `passkeys`  | `issue.passkeys` in `auth.yaml` (0004)              | every M30 function                                                                                    |
-| `token-end` | key or issuer mode with PostgreSQL (0011)           | every M31 function                                                                                    |
-| `scan`      | an upload field (0012)                              | every M32 function                                                                                    |
+| Concern           | Holds when the model has                                    | Functions                                                                                             |
+|-------------------|-------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `always`          | anything                                                    | all others                                                                                            |
+| `process`         | a process manager                                           | every M11 function                                                                                    |
+| `boundary`        | a dynamic consistency boundary                              | M1 `query`, M2 `mutate_checked`, M4 `concurrent_write` and `invariant_violation`, every M15 function  |
+| `external`        | an external system                                          | the M16 external functions (`send`, `run_effects`, `signature_ok`, `fingerprint`, `seen`, `remember`) |
+| `search`          | a read model with paradigm `search-index`                   | M13 `candidates`, M14 `stem`, `osa_distance`, `distance_m`                                            |
+| `auth`            | an actors annotation or an `auth.yaml` (0004, 0011)         | M17 but sign-in, every M18 function                                                                   |
+| `sign-in`         | an `auth.yaml` that issues tokens (0004 section 10)         | M17 `sign_in_router`, `prepare_sign_in`, `argon_hash`, `argon_verify`                                 |
+| `personal`        | a personal field (0003)                                     | every M19 function                                                                                    |
+| `secrets`         | a secret field, or own sign-in                              | every M20 function                                                                                    |
+| `uploads`         | an upload field, model or custom (0012)                     | every M21 function                                                                                    |
+| `custom`          | custom fields (0003 section 8)                              | every M22 function                                                                                    |
+| `flags`           | a `when` over flags (0002)                                  | the M16 flag functions                                                                                |
+| `limits`          | a rate annotation or a rate settings file (1002)            | every M24 function                                                                                    |
+| `framing`         | any 0.5 part beside the production setup and SBOM           | every M25 function                                                                                    |
+| `challenge`       | a door that takes a proof of work (1002)                    | every M26 function                                                                                    |
+| `key-ring`        | the personal store (0003)                                   | every M27 function                                                                                    |
+| `audit`           | an `audit` or `audit-callers` annotation (0003)             | every M28 function                                                                                    |
+| `factor`          | own sign-in, or a `needs-factor` door (0004)                | every M29 function                                                                                    |
+| `passkeys`        | `issue.passkeys` in `auth.yaml` (0004)                      | every M30 function                                                                                    |
+| `token-end`       | key or issuer mode with PostgreSQL (0011)                   | every M31 function                                                                                    |
+| `scan`            | an upload field (0012)                                      | every M32 function                                                                                    |
+| `schedule`        | a `type: system` actor with a `schedule` (0013)             | every M35 function                                                                                    |
+| `mail-template`   | an outbound call with `template` (0014)                     | every M36 function                                                                                    |
+| `notifications`   | a `notification` document (0020)                            | every M37 function                                                                                    |
+| `web-push`        | a notification with the `push` channel (0020)               | every M38 function                                                                                    |
+| `chat-targets`    | a notification with a chat channel (0020)                   | every M39 function                                                                                    |
+| `webhooks`        | a `webhook-actors` annotation (0015)                        | every M40 function                                                                                    |
+| `stream`          | a `stream-actors` annotation, or notifications (0016, 0020) | every M41 function                                                                                    |
+| `telemetry`       | the generator option `telemetry: signals` (1006)            | every M42 function                                                                                    |
+| `versions`        | a `versions` document (0018)                                | every M43 function                                                                                    |
+| `jobs`            | an export or a personal data export (0008, 0019)            | every M44 function                                                                                    |
+| `cells`           | an export or an import (0008, 1004)                         | every M45 function                                                                                    |
+| `exports`         | an `export` annotation (0008)                               | every M46 function                                                                                    |
+| `personal-export` | a `personal-export` annotation (0019)                       | every M47 function                                                                                    |
+| `imports`         | an `import` annotation (1004)                               | every M48 function                                                                                    |
+| `host-auth`       | `hosts` in `auth.yaml` (0011)                               | every M49 function                                                                                    |
+| `custom-stubs`    | a `custom` annotation (1005)                                | every M50 function                                                                                    |
+| `mcp`             | the generator option `mcp: true` (1007)                     | every M51 function                                                                                    |
 
 The concerns from `auth` on are not read from the `model` section of `modules.json`, so the check
 never requires their functions; it knows their names. A module of M17 to M23 is required only in
-a document whose `blueprint` is 0.4.0 or newer, one of M24 to M34 only from 0.5.0.
+a document whose `blueprint` is 0.4.0 or newer, one of M24 to M34 only from 0.5.0 and one of M35 to M51
+only from 0.6.0.
 
 A per-item module needs its per-item functions once per item (`decide_<command>` and
 `run_<command>` for every command of the aggregate).
@@ -963,8 +1140,8 @@ the structure check of section 5 (`conformance/modules.py` with `conformance/mod
 `conformance/modules.schema.json`) passes in `enforce` mode for all of them. The parts marked **MEASURED**
 describe the generators before this work, as of 2026-11-30.
 
-The modules of blueprint 0.4 (M17 to M23) and 0.5 (M24 to M34) are built by esdm-2-nimbus only, from its
-releases 0.4.0 and 0.5.0; the other six generators stay at blueprint 0.3.1.
+The modules of blueprint 0.4 (M17 to M23), 0.5 (M24 to M34) and 0.6 (M35 to M51) are built by esdm-2-nimbus
+only, from its releases 0.4.0, 0.5.0 and 0.6.0; the other six generators stay at blueprint 0.3.1.
 
 ## Migration
 

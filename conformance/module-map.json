@@ -22,7 +22,24 @@
     "factor": "own sign-in, or a needs-factor door (0004); not read from the model section",
     "passkeys": "an auth.yaml with issue.passkeys (0004); not read from the model section",
     "token-end": "key or issuer mode with PostgreSQL and a forget command or a back-channel logout (0011); not read from the model section",
-    "scan": "an upload field (0012); not read from the model section"
+    "scan": "an upload field (0012); not read from the model section",
+    "schedule": "a system actor with a schedule annotation (0013); not read from the model section",
+    "mail-template": "an outbound call with a mail template (0014); not read from the model section",
+    "notifications": "a notification document (0020); not read from the model section",
+    "web-push": "a notification with the push channel (0020); not read from the model section",
+    "chat-targets": "a notification with a chat channel (0020); not read from the model section",
+    "webhooks": "a webhook-actors annotation (0015); not read from the model section",
+    "stream": "a stream-actors annotation, or the stream of the notifications (0016, 0020); not read from the model section",
+    "telemetry": "the generator option telemetry: signals (1006); not read from the model section",
+    "versions": "a versions document (0018); not read from the model section",
+    "jobs": "an export or a personal data export (0008, 0019); not read from the model section",
+    "cells": "an export or an import (0008, 1004); not read from the model section",
+    "exports": "an export annotation (0008); not read from the model section",
+    "personal-export": "a personal-export annotation (0019); not read from the model section",
+    "imports": "an import annotation (1004); not read from the model section",
+    "host-auth": "an auth.yaml with hosts (0011); not read from the model section",
+    "custom-stubs": "a custom annotation (1005); not read from the model section",
+    "mcp": "the generator option mcp: true (1007); not read from the model section"
   },
   "modules": [
     {
@@ -238,6 +255,135 @@
     {
       "id": "prodSetup", "number": 34, "scope": "shared", "since": "0.5.0",
       "functions": {}
+    },
+    {
+      "id": "schedule", "number": 35, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "parse_schedule": "schedule", "next_due": "schedule", "is_due": "schedule",
+        "start_scheduler": "schedule", "run_schedule": "schedule", "last_run": "schedule",
+        "schedule_degraded": "schedule", "dev_run_schedule": "schedule", "dev_schedules": "schedule"
+      }
+    },
+    {
+      "id": "mailTemplate", "number": 36, "scope": "shared", "since": "0.6.0",
+      "functions": { "render_mail": "mail-template", "pick_locale": "mail-template", "hole_text": "mail-template" }
+    },
+    {
+      "id": "notifications", "number": 37, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "prepare_notifications": "notifications", "resolve_recipients": "notifications",
+        "notify": "notifications", "render_notice": "notifications", "inbox_routes": "notifications",
+        "read_inbox": "notifications", "mark_read": "notifications", "read_preferences": "notifications",
+        "write_preferences": "notifications", "forget_notifications": "notifications"
+      }
+    },
+    {
+      "id": "webPush", "number": 38, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "vapid_keys": "web-push", "check_vapid": "web-push", "push_routes": "web-push",
+        "add_push_subscription": "web-push", "push_payload": "web-push", "encrypt_push": "web-push",
+        "start_notify_delivery": "web-push", "send_due_notifications": "web-push", "deliver_row": "web-push"
+      }
+    },
+    {
+      "id": "chatTargets", "number": 39, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "chat_routes": "chat-targets", "check_chat_target": "chat-targets",
+        "add_chat_target": "chat-targets", "chat_targets_for": "chat-targets", "chat_body": "chat-targets",
+        "start_notify_delivery": "chat-targets", "send_due_notifications": "chat-targets",
+        "deliver_row": "chat-targets"
+      }
+    },
+    {
+      "id": "webhooks", "number": 40, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "webhook_routes": "webhooks", "check_registration": "webhooks", "url_problem": "webhooks",
+        "checked_address": "webhooks", "prepare_webhooks": "webhooks", "create_webhook": "webhooks",
+        "delete_webhook": "webhooks", "resume_webhook": "webhooks", "enqueue": "webhooks",
+        "feed_webhook_event": "webhooks", "start_webhook_sender": "webhooks", "send_due": "webhooks",
+        "signature": "webhooks", "webhook_delay": "webhooks", "webhook_ops": "webhooks"
+      }
+    },
+    {
+      "id": "stream", "number": 41, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "stream_routes": "stream", "stream_request": "stream", "start_of": "stream",
+        "configure_stream": "stream", "publish_stream": "stream", "listen": "stream",
+        "open_stream": "stream", "close_stream": "stream", "end_streams": "stream"
+      }
+    },
+    {
+      "id": "telemetry", "number": 42, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "span": "telemetry", "count": "telemetry", "count_refused": "telemetry", "start_gauges": "telemetry",
+        "log_fields": "telemetry", "log_formatter": "telemetry"
+      }
+    },
+    {
+      "id": "versions", "number": 43, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "apply_steps": "versions", "undo_steps": "versions", "upcast": "versions",
+        "stored_types": "versions", "api_version_step": "versions", "requested_version": "versions",
+        "api_version_headers": "versions", "map_request": "versions", "map_answer": "versions",
+        "openapi_of": "versions", "ops_versions": "versions"
+      }
+    },
+    {
+      "id": "jobs", "number": 44, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "prepare_jobs": "jobs", "create_job": "jobs", "job_routes": "jobs", "start_jobs": "jobs",
+        "claim_job": "jobs", "run_job": "jobs", "reclaim_jobs": "jobs", "sweep_jobs": "jobs",
+        "forget_jobs": "jobs"
+      }
+    },
+    {
+      "id": "cells", "number": 45, "scope": "shared", "since": "0.6.0",
+      "functions": { "cell_of": "cells", "csv_line": "cells", "read_cell": "cells", "parse_csv": "cells" }
+    },
+    {
+      "id": "exports", "number": 46, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "export_routes": "exports", "export_request": "exports", "export_answer": "exports",
+        "register_export_jobs": "exports", "render_pdf": "exports", "plan_pdf": "exports"
+      }
+    },
+    {
+      "id": "personalExport", "number": 47, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "personal_export_routes": "personal-export", "personal_data_answer": "personal-export",
+        "build_document": "personal-export", "record_export": "personal-export",
+        "register_personal_export": "personal-export"
+      }
+    },
+    {
+      "id": "imports", "number": 48, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "import_door": "imports", "csv_records": "imports", "prepare_import_rows": "imports",
+        "stored_rows": "imports", "remember_rows": "imports", "decided_items": "imports"
+      }
+    },
+    {
+      "id": "hostAuth", "number": 49, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "use_hosts": "host-auth", "start_hosts": "host-auth", "hosts_health": "host-auth",
+        "source_of": "host-auth", "issuer_pattern": "host-auth", "host_factor_rule": "host-auth",
+        "prepare_host_links": "host-auth", "mount_host_links": "host-auth",
+        "forget_host_accounts": "host-auth"
+      }
+    },
+    {
+      "id": "customStubs", "number": 50, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "call_command_stub": "custom-stubs", "custom_refusal": "custom-stubs", "stub_empty": "custom-stubs",
+        "call_policy_stub": "custom-stubs"
+      }
+    },
+    {
+      "id": "mcp", "number": 51, "scope": "shared", "since": "0.6.0",
+      "functions": {
+        "mcp_routes": "mcp", "tools_of": "mcp", "mcp_call": "mcp", "tool_result": "mcp",
+        "once_by_key": "mcp"
+      }
     }
   ],
   "names": {

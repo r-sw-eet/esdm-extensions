@@ -1,0 +1,181 @@
+# C4 scenario: host platforms - the 0011 host platforms amendment (blueprint 0.6, R17-140 to
+# R17-157). The runner serves the app's own issuer (`issuer: runner`) and one host issuer per `hosts`
+# entry of auth.yaml (`hosts: runner`, a new step key, see ../README.md, "Runner contract additions
+# of 0.6"). A token with `via: chat` is signed by the host `chat`, with `iss` the host's issuer pattern filled with the token's `tid` (or with `iss-org` when given) and `aud` the host's audience.
+# Organisations org-a and org-b may sign in, org-z may not. The host feed of 0020 (R17-156) is checked by
+# the notifications scenario, not here.
+app: directory
+model: esdm-extensions/examples/0011-host-platforms/model
+wiring: esdm-extensions/examples/0011-host-platforms/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+issuer: runner
+hosts: runner
+host-organisations: { chat: "org-a,org-b" }
+tokens:
+  sup:           { sub: u-sup, roles: [support-agent] }
+  acme-admin:    { sub: u-a1, tenant: t-acme, roles: [company-admin] }
+  acme-ann:      { sub: u-ann, tenant: t-acme, roles: [company-member] }
+  beta-admin:    { sub: u-b1, tenant: t-beta, roles: [company-admin] }
+  chat-a-admin:  { via: chat, tid: org-a, oid: h-1, roles: [Admin] }
+  chat-a-user:   { via: chat, tid: org-a, oid: h-2 }
+  chat-a-ann:    { via: chat, tid: org-a, oid: h-3 }
+  chat-b-admin:  { via: chat, tid: org-b, oid: h-9, roles: [Admin] }
+  chat-mixed:    { via: chat, tid: org-b, oid: h-4, iss-org: org-a }
+  chat-z:        { via: chat, tid: org-z, oid: h-5 }
+  chat-act:      { via: chat, tid: org-a, oid: h-2, act: { sub: h-1 } }
+  chat-own-aud:  { via: chat, tid: org-a, oid: h-2, aud: directory }
+
+steps:
+  - { name: list-acme, post: companies/list-company, body: { id: t-acme, name: "Acme" }, as: sup, expect: 200 }
+  - { name: list-beta, post: companies/list-company, body: { id: t-beta, name: "Beta" }, as: sup, expect: 200 }
+
+  # R17-152.health-lines: the host's keys are loaded; with hosts and no FRAME_ANCESTORS the health
+  # says why a tab stays blank.
+  - name: health
+    get: health
+    expect: { status: 200, body: { status: { hosts: { chat: ok }, framing: denied } } }
+
+  # R17-144.unlinked-null-tenant: a host user of an unlinked organisation is a caller without a
+  # tenant: a public door passes, a row rule on the tenant shows nothing, an access rule refuses.
+  - { name: unlinked-public, get: companies/list-companies, as: chat-a-user, expect: { status: 200, total: 2 } }
+  - { name: unlinked-rows, get: companies/my-company, as: chat-a-user, expect: { status: 200, total: 0 } }
+  - name: unlinked-access
+    post: companies/change-company-profile
+    body: { id: t-acme, name: "Acme by a stranger" }
+    as: chat-a-user
+    expect: { status: 403, code: ACCESS_DENIED }
+
+  # R17-146.start-link, R17-147.code-shape: an app admin starts a tenant link and gets the code once.
+  - name: start-acme-link
+    post: access/start-host-link
+    body: { host: chat }
+    as: acme-admin
+    capture: { CODE1: code }
+    expect: { status: 200, headers: { Cache-Control: "private, no-store" } }
+  # R17-148.admin-rule: a host user for whom the host's admin rule is false is refused, before the
+  # code is read, so the code stays good.
+  - name: complete-by-non-admin
+    post: access/complete-host-link
+    body: { code: $CODE1 }
+    as: chat-a-user
+    expect: { status: 403, code: ACCESS_DENIED }
+  - name: complete-acme-link
+    post: access/complete-host-link
+    body: { code: $CODE1 }
+    as: chat-a-admin
+    expect: { status: 200, body: { id: "chat:org-a", tenant: t-acme } }
+  # R17-147.code-once: a used code is the one 401 body.
+  - name: code-again
+    post: access/complete-host-link
+    body: { code: $CODE1 }
+    as: chat-a-admin
+    expect: { status: 401, code: TOKEN_INVALID }
+
+  # R17-144.caller-fields: after the link the host user works in the linked tenant, and the event
+  # carries the host subject and caller.host.
+  - { name: linked-rows, get: companies/my-company, as: chat-a-user, expect: { status: 200, total: 1, ids: [t-acme] } }
+  - name: linked-change
+    post: companies/change-company-profile
+    body: { id: t-acme, name: "Acme from the chat" }
+    as: chat-a-user
+    expect: 200
+  - name: linked-change-event
+    get: _dev/events
+    expect:
+      profile-changed:
+        - { name: "Acme from the chat", caller: { subject: "chat:h-2", tenant: t-acme, host: { name: chat, organisation: org-a, user: h-2 } } }
+
+  # R17-148.one-tenant-per-organisation: org-a is taken; org-b links to beta with the same code.
+  - name: start-beta-link
+    post: access/start-host-link
+    body: { host: chat }
+    as: beta-admin
+    capture: { CODE2: code }
+    expect: 200
+  - name: org-a-twice
+    post: access/complete-host-link
+    body: { code: $CODE2 }
+    as: chat-a-admin
+    expect: { status: 409, code: HOST_TENANT_LINKED }
+  - name: complete-beta-link
+    post: access/complete-host-link
+    body: { code: $CODE2 }
+    as: chat-b-admin
+    expect: { status: 200, body: { id: "chat:org-b", tenant: t-beta } }
+
+  # R17-147.code-once: a code is good for ten minutes on the app clock.
+  - name: start-late-link
+    post: access/start-host-link
+    body: { host: chat }
+    as: beta-admin
+    capture: { CODE3: code }
+    expect: 200
+  - { name: eleven-minutes, dev: advance-clock, minutes: 11 }
+  - name: complete-late
+    post: access/complete-host-link
+    body: { code: $CODE3 }
+    as: chat-b-admin
+    expect: { status: 401, code: TOKEN_INVALID }
+
+  # R17-143.host-token-checks: iss of another organisation than tid, an organisation not listed, an
+  # act claim and a token for the app's own audience are each the one 401 body.
+  - { name: iss-other-org, get: companies/my-company, as: chat-mixed, expect: { status: 401, code: TOKEN_INVALID } }
+  - { name: org-not-listed, get: companies/my-company, as: chat-z, expect: { status: 401, code: TOKEN_INVALID } }
+  - { name: host-act, get: companies/my-company, as: chat-act, expect: { status: 401, code: TOKEN_INVALID } }
+  - { name: host-wrong-aud, get: companies/my-company, as: chat-own-aud, expect: { status: 401, code: TOKEN_INVALID, same-as: iss-other-org } }
+
+  # R17-149.account-link: a person links the host account to the app account; the host caller's
+  # subject is then the app subject.
+  - name: start-ann-link
+    post: access/start-account-link
+    body: { host: chat }
+    as: acme-ann
+    capture: { CODE4: code }
+    expect: 200
+  - name: complete-ann-link
+    post: access/complete-account-link
+    body: { code: $CODE4 }
+    as: chat-a-ann
+    expect: { status: 200, body: { id: "chat:h-3", subject: u-ann } }
+  - { name: ann-in-chat-changes, post: companies/change-company-profile, body: { id: t-acme, name: "Acme by Ann" }, as: chat-a-ann, expect: 200 }
+  - name: ann-in-chat-link-events
+    get: _dev/events
+    expect:
+      profile-changed:
+        - { name: "Acme from the chat" }
+        - { name: "Acme by Ann", caller: { subject: u-ann, tenant: t-acme, host: { name: chat, organisation: org-a, user: h-3 } } }
+  # R17-149.same-tenant-only: a person of beta cannot pull a host user of org-a (linked to acme).
+  - name: start-beta-account-link
+    post: access/start-account-link
+    body: { host: chat }
+    as: beta-admin
+    capture: { CODE5: code }
+    expect: 200
+  - name: cross-tenant-account-link
+    post: access/complete-account-link
+    body: { code: $CODE5 }
+    as: chat-a-user
+    expect: { status: 403, code: ACCESS_DENIED }
+  # R17-151.own-source-starts: a start needs an own-source token.
+  - name: start-with-host-token
+    post: access/start-account-link
+    body: { host: chat }
+    as: chat-a-user
+    expect: { status: 403, code: ACCESS_DENIED }
+
+  # R17-150.unlink: after the unlink the host users of org-a have no tenant again; own tokens pass.
+  - name: unlink-acme
+    post: access/unlink-host-tenant
+    body: { host: chat, organisation: org-a }
+    as: acme-admin
+    expect: { status: 200, body: { id: "chat:org-a" } }
+  - { name: unlinked-again, get: companies/my-company, as: chat-a-user, expect: { status: 200, total: 0 } }
+  - { name: own-token-unchanged, get: companies/my-company, as: acme-admin, expect: { status: 200, total: 1, ids: [t-acme] } }
+
+  # R17-142.host-keys: the host issuer down at start keeps the app not ready.
+  - { name: stop-host, service: { stop: c4host-chat } }
+  - { name: restart-without-host, boot: { not-ready: 20s } }
+
+checkpoints:
+  - name: link-events
+    get: _dev/events

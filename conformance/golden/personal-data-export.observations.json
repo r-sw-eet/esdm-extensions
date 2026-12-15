@@ -1,0 +1,1704 @@
+{
+  "steps": [
+    {
+      "step": "def-plate",
+      "endpoint": "POST custom-fields/define-field",
+      "status": 200,
+      "body": {
+        "record": "customer",
+        "name": "plate"
+      }
+    },
+    {
+      "step": "reg-42",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abreg-42\u00bb"
+      }
+    },
+    {
+      "step": "mail-42",
+      "endpoint": "POST customers/change-email",
+      "status": 200,
+      "body": {
+        "id": "\u00abreg-42\u00bb"
+      }
+    },
+    {
+      "step": "photo-42",
+      "endpoint": "POST customers/set-photo",
+      "status": 200,
+      "body": {
+        "id": "\u00abreg-42\u00bb"
+      }
+    },
+    {
+      "step": "profile",
+      "endpoint": "GET customers/my-profile",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abreg-42\u00bb",
+            "name": "Ada Example",
+            "email": "ada@example.net",
+            "photo": "\u00abPHOTO\u00bb",
+            "status": "",
+            "customFields": {
+              "plate": "SN-42"
+            }
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "reg-77",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abreg-77\u00bb"
+      }
+    },
+    {
+      "step": "inquiry",
+      "endpoint": "POST customers/send-inquiry",
+      "status": 200,
+      "body": {
+        "id": "\u00abinquiry\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "own-export",
+      "endpoint": "GET personal-data/me",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-42\u00bb",
+        "exportedAt": "2026-12-15T12:28:48.044Z",
+        "forgotten": false,
+        "values": [
+          {
+            "field": "registered.name",
+            "value": "Ada Example",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "registered.email",
+            "value": "ada@example.org",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "email-changed.email",
+            "value": "ada@example.net",
+            "time": "2026-12-15T12:28:47.927Z",
+            "event": "3",
+            "source": "self"
+          },
+          {
+            "field": "photo-set.photo",
+            "value": "\u00abPHOTO\u00bb",
+            "time": "2026-12-15T12:28:47.949Z",
+            "event": "4",
+            "source": "self"
+          },
+          {
+            "field": "inquiry-sent.message",
+            "value": "Where is my parcel?",
+            "time": "2026-12-15T12:28:48.035Z",
+            "event": "6",
+            "source": "self"
+          }
+        ],
+        "secrets": [
+          {
+            "key": "customer/c-42/password",
+            "kind": "hash",
+            "exists": true,
+            "changedAt": "2026-12-15T12:28:47.908Z"
+          }
+        ],
+        "customFields": [
+          {
+            "record": "\u00abreg-42\u00bb",
+            "field": "plate",
+            "values": [
+              {
+                "value": "SN-42",
+                "time": "2026-12-15T12:28:47.908Z",
+                "event": "2"
+              }
+            ]
+          }
+        ],
+        "files": [
+          {
+            "id": "\u00abPHOTO\u00bb",
+            "field": "photo",
+            "record": "\u00abreg-42\u00bb",
+            "kind": "image/png",
+            "size": 2000,
+            "sha256": "05a6ce200ff06601259c4449caffcf1cf17a2014a0a5d56448c308b0662dc50a",
+            "createdAt": "2026-12-15T12:28:47.942Z"
+          }
+        ],
+        "account": null,
+        "notifications": null,
+        "events": [
+          {
+            "id": "2",
+            "type": "registered",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.908Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "name": "Ada Example",
+              "email": "ada@example.org",
+              "password": {
+                "secret": true
+              },
+              "customFields": {
+                "plate": "SN-42"
+              }
+            }
+          },
+          {
+            "id": "3",
+            "type": "email-changed",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.927Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "email": "ada@example.net"
+            }
+          },
+          {
+            "id": "4",
+            "type": "photo-set",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.949Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "photo": "\u00abPHOTO\u00bb"
+            }
+          },
+          {
+            "id": "6",
+            "type": "inquiry-sent",
+            "version": 1,
+            "time": "2026-12-15T12:28:48.035Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "inquiry",
+              "id": "\u00abinquiry\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abinquiry\u00bb",
+              "customerId": "\u00abreg-42\u00bb",
+              "message": "Where is my parcel?",
+              "contactId": "\u00abreg-77\u00bb",
+              "contactName": {
+                "masked": true
+              }
+            }
+          }
+        ],
+        "exports": [],
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "contact-export",
+      "endpoint": "GET personal-data/me",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-77\u00bb",
+        "exportedAt": "2026-12-15T12:28:48.058Z",
+        "forgotten": false,
+        "values": [
+          {
+            "field": "registered.name",
+            "value": "Cy Contact",
+            "time": "2026-12-15T12:28:48.024Z",
+            "event": "5",
+            "source": "self"
+          },
+          {
+            "field": "registered.email",
+            "value": "cy@example.org",
+            "time": "2026-12-15T12:28:48.024Z",
+            "event": "5",
+            "source": "self"
+          },
+          {
+            "field": "inquiry-sent.contactName",
+            "value": "Cy Contact",
+            "time": "2026-12-15T12:28:48.035Z",
+            "event": "6",
+            "source": "other"
+          }
+        ],
+        "secrets": [
+          {
+            "key": "customer/c-77/password",
+            "kind": "hash",
+            "exists": true,
+            "changedAt": "2026-12-15T12:28:48.024Z"
+          }
+        ],
+        "customFields": [],
+        "files": [],
+        "account": null,
+        "notifications": null,
+        "events": [
+          {
+            "id": "5",
+            "type": "registered",
+            "version": 1,
+            "time": "2026-12-15T12:28:48.024Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-77\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-77\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-77\u00bb",
+              "name": "Cy Contact",
+              "email": "cy@example.org",
+              "password": {
+                "secret": true
+              }
+            }
+          },
+          {
+            "id": "6",
+            "type": "inquiry-sent",
+            "version": 1,
+            "time": "2026-12-15T12:28:48.035Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "inquiry",
+              "id": "\u00abinquiry\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abinquiry\u00bb",
+              "customerId": "\u00abreg-42\u00bb",
+              "message": {
+                "masked": true
+              },
+              "contactId": "\u00abreg-77\u00bb",
+              "contactName": "Cy Contact"
+            }
+          }
+        ],
+        "exports": [],
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "other-customer",
+      "endpoint": "GET personal-data/c-42",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of personal-data does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "personal-data"
+        }
+      }
+    },
+    {
+      "checkpoint": "start-acting",
+      "endpoint": "POST access/start-acting",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-42\u00bb"
+      }
+    },
+    {
+      "checkpoint": "acting-refused",
+      "endpoint": "GET personal-data/me",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "personal-data refuses an acting token",
+        "details": {
+          "errorCode": "ACTING_AS_REFUSED",
+          "door": "personal-data"
+        }
+      }
+    },
+    {
+      "checkpoint": "end-acting",
+      "endpoint": "POST access/end-acting",
+      "status": 200,
+      "body": {}
+    },
+    {
+      "checkpoint": "no-token",
+      "endpoint": "GET personal-data/me",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "This door needs a token",
+        "details": {
+          "errorCode": "TOKEN_MISSING"
+        }
+      }
+    },
+    {
+      "checkpoint": "officer-same-tenant",
+      "endpoint": "GET personal-data/c-42",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-42\u00bb",
+        "exportedAt": "2026-12-15T12:28:48.108Z",
+        "forgotten": false,
+        "values": [
+          {
+            "field": "registered.name",
+            "value": "Ada Example",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "registered.email",
+            "value": "ada@example.org",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "email-changed.email",
+            "value": "ada@example.net",
+            "time": "2026-12-15T12:28:47.927Z",
+            "event": "3",
+            "source": "self"
+          },
+          {
+            "field": "photo-set.photo",
+            "value": "\u00abPHOTO\u00bb",
+            "time": "2026-12-15T12:28:47.949Z",
+            "event": "4",
+            "source": "self"
+          },
+          {
+            "field": "inquiry-sent.message",
+            "value": "Where is my parcel?",
+            "time": "2026-12-15T12:28:48.035Z",
+            "event": "6",
+            "source": "self"
+          }
+        ],
+        "secrets": [
+          {
+            "key": "customer/c-42/password",
+            "kind": "hash",
+            "exists": true,
+            "changedAt": "2026-12-15T12:28:47.908Z"
+          }
+        ],
+        "customFields": [
+          {
+            "record": "\u00abreg-42\u00bb",
+            "field": "plate",
+            "values": [
+              {
+                "value": "SN-42",
+                "time": "2026-12-15T12:28:47.908Z",
+                "event": "2"
+              }
+            ]
+          }
+        ],
+        "files": [
+          {
+            "id": "\u00abPHOTO\u00bb",
+            "field": "photo",
+            "record": "\u00abreg-42\u00bb",
+            "kind": "image/png",
+            "size": 2000,
+            "sha256": "05a6ce200ff06601259c4449caffcf1cf17a2014a0a5d56448c308b0662dc50a",
+            "createdAt": "2026-12-15T12:28:47.942Z"
+          }
+        ],
+        "account": null,
+        "notifications": null,
+        "events": [
+          {
+            "id": "2",
+            "type": "registered",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.908Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "name": "Ada Example",
+              "email": "ada@example.org",
+              "password": {
+                "secret": true
+              },
+              "customFields": {
+                "plate": "SN-42"
+              }
+            }
+          },
+          {
+            "id": "3",
+            "type": "email-changed",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.927Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "email": "ada@example.net"
+            }
+          },
+          {
+            "id": "4",
+            "type": "photo-set",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.949Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "photo": "\u00abPHOTO\u00bb"
+            }
+          },
+          {
+            "id": "6",
+            "type": "inquiry-sent",
+            "version": 1,
+            "time": "2026-12-15T12:28:48.035Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "inquiry",
+              "id": "\u00abinquiry\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abinquiry\u00bb",
+              "customerId": "\u00abreg-42\u00bb",
+              "message": "Where is my parcel?",
+              "contactId": "\u00abreg-77\u00bb",
+              "contactName": {
+                "masked": true
+              }
+            }
+          }
+        ],
+        "exports": [
+          {
+            "time": "2026-12-15T12:28:48.051Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          }
+        ],
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "officer-other-tenant",
+      "endpoint": "GET personal-data/c-42",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-42\u00bb",
+        "exportedAt": "2026-12-15T12:28:48.119Z",
+        "forgotten": false,
+        "values": [],
+        "secrets": [],
+        "customFields": [],
+        "files": [],
+        "account": null,
+        "notifications": null,
+        "events": [],
+        "exports": [
+          {
+            "time": "2026-12-15T12:28:48.051Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.112Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          }
+        ],
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "unknown-subject",
+      "endpoint": "GET personal-data/c-zz",
+      "status": 200,
+      "body": {
+        "subject": "c-zz",
+        "exportedAt": "2026-12-15T12:28:48.131Z",
+        "forgotten": false,
+        "values": [],
+        "secrets": [],
+        "customFields": [],
+        "files": [],
+        "account": null,
+        "notifications": null,
+        "events": [],
+        "exports": [],
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "zip-export",
+      "endpoint": "GET personal-data/c-42",
+      "status": 200,
+      "body": {
+        "contentType": "application/zip"
+      }
+    },
+    {
+      "checkpoint": "html-refused",
+      "endpoint": "GET personal-data/c-42",
+      "status": 406,
+      "body": {
+        "error": "NOT_ACCEPTABLE",
+        "message": "The personal data export answers application/json or application/zip",
+        "details": {
+          "errorCode": "NOT_ACCEPTABLE"
+        }
+      }
+    },
+    {
+      "checkpoint": "recorded",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "personal-export",
+          "aggregateId": "Yy00Mg",
+          "event": "personal-data-exported",
+          "playhead": 4,
+          "payload": {
+            "counts": {
+              "files": 1,
+              "events": 4,
+              "values": 5,
+              "exports": 3,
+              "secrets": 1,
+              "customFields": 1
+            },
+            "format": "zip",
+            "sha256": "cd12ee86333701820b922b348dad3e58c208f3197c2ecdc9b4bf2fa6f3690c4a",
+            "subject": "\u00abreg-42\u00bb"
+          }
+        },
+        {
+          "aggregate": "personal-export",
+          "aggregateId": "Yy16eg",
+          "event": "personal-data-exported",
+          "playhead": 1,
+          "payload": {
+            "counts": {
+              "files": 0,
+              "events": 0,
+              "values": 0,
+              "exports": 0,
+              "secrets": 0,
+              "customFields": 0
+            },
+            "format": "json",
+            "sha256": "458d5e796fbf1a653b3f73b76fad65c1304cc9442f43a8d74409459bd03bf233",
+            "subject": "c-zz"
+          }
+        },
+        {
+          "aggregate": "personal-export",
+          "aggregateId": "Yy00Mg",
+          "event": "personal-data-exported",
+          "playhead": 3,
+          "payload": {
+            "counts": {
+              "files": 0,
+              "events": 0,
+              "values": 0,
+              "exports": 2,
+              "secrets": 0,
+              "customFields": 0
+            },
+            "format": "json",
+            "sha256": "b35d73e1ab9c0fdbd8c348c323e02c38f026e71ca90ebcdd285daeead904279c",
+            "subject": "\u00abreg-42\u00bb"
+          }
+        },
+        {
+          "aggregate": "personal-export",
+          "aggregateId": "Yy00Mg",
+          "event": "personal-data-exported",
+          "playhead": 2,
+          "payload": {
+            "counts": {
+              "files": 1,
+              "events": 4,
+              "values": 5,
+              "exports": 1,
+              "secrets": 1,
+              "customFields": 1
+            },
+            "format": "json",
+            "sha256": "88ae557defb73679d00eaa798af08c99fc9c67f9b7d30e5b06f029c642ab79d6",
+            "subject": "\u00abreg-42\u00bb"
+          }
+        },
+        {
+          "aggregate": "acting",
+          "aggregateId": "c2EtMQ",
+          "event": "acting-ended",
+          "playhead": 2,
+          "payload": {
+            "subject": "\u00abreg-42\u00bb",
+            "realSubject": "sa-1"
+          }
+        },
+        {
+          "aggregate": "acting",
+          "aggregateId": "c2EtMQ",
+          "event": "acting-started",
+          "playhead": 1,
+          "payload": {
+            "reason": "call 7",
+            "tenant": "t-1",
+            "subject": "\u00abreg-42\u00bb",
+            "realSubject": "sa-1"
+          }
+        },
+        {
+          "aggregate": "personal-export",
+          "aggregateId": "Yy03Nw",
+          "event": "personal-data-exported",
+          "playhead": 1,
+          "payload": {
+            "counts": {
+              "files": 0,
+              "events": 2,
+              "values": 3,
+              "exports": 0,
+              "secrets": 1,
+              "customFields": 0
+            },
+            "format": "json",
+            "sha256": "333322ce0f307ed0e615dd25b331e214abf20b2a300d382c874f80523b1f19d1",
+            "subject": "\u00abreg-77\u00bb"
+          }
+        },
+        {
+          "aggregate": "personal-export",
+          "aggregateId": "Yy00Mg",
+          "event": "personal-data-exported",
+          "playhead": 1,
+          "payload": {
+            "counts": {
+              "files": 1,
+              "events": 4,
+              "values": 5,
+              "exports": 0,
+              "secrets": 1,
+              "customFields": 1
+            },
+            "format": "json",
+            "sha256": "636df5cbbafcf972a528b430d6610710ab9b46d7ab4beda315916d80dc4e047d",
+            "subject": "\u00abreg-42\u00bb"
+          }
+        },
+        {
+          "aggregate": "inquiry",
+          "aggregateId": "\u00abinquiry\u00bb",
+          "event": "inquiry-sent",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abinquiry\u00bb",
+            "message": {
+              "$personal": "\u00abreg-42\u00bb"
+            },
+            "contactId": "\u00abreg-77\u00bb",
+            "customerId": "\u00abreg-42\u00bb",
+            "contactName": {
+              "$personal": "\u00abreg-77\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abreg-77\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abreg-77\u00bb",
+            "name": {
+              "$personal": "\u00abreg-77\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abreg-77\u00bb"
+            },
+            "password": {
+              "$secret": "customer/c-77/password"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abreg-42\u00bb",
+          "event": "photo-set",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abreg-42\u00bb",
+            "photo": {
+              "$personal": "\u00abreg-42\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abreg-42\u00bb",
+          "event": "email-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abreg-42\u00bb",
+            "email": {
+              "$personal": "\u00abreg-42\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "customer",
+          "aggregateId": "\u00abreg-42\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abreg-42\u00bb",
+            "name": {
+              "$personal": "\u00abreg-42\u00bb"
+            },
+            "email": {
+              "$personal": "\u00abreg-42\u00bb"
+            },
+            "password": {
+              "$secret": "customer/c-42/password"
+            },
+            "customFields": {
+              "$custom": "\u00abreg-42\u00bb"
+            }
+          }
+        },
+        {
+          "aggregate": "custom-fields",
+          "aggregateId": "dC0x",
+          "event": "field-defined",
+          "playhead": 1,
+          "payload": {
+            "name": "plate",
+            "record": "customer",
+            "tenant": "t-1",
+            "definition": {
+              "name": "plate",
+              "sort": true,
+              "type": "text",
+              "facet": false,
+              "label": null,
+              "filter": true,
+              "record": "customer",
+              "search": false,
+              "personal": false,
+              "required": false,
+              "settings": {},
+              "retention": "keep"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "again",
+      "endpoint": "GET personal-data/me",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-42\u00bb",
+        "exportedAt": "2026-12-15T12:28:48.180Z",
+        "forgotten": false,
+        "values": [
+          {
+            "field": "registered.name",
+            "value": "Ada Example",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "registered.email",
+            "value": "ada@example.org",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "email-changed.email",
+            "value": "ada@example.net",
+            "time": "2026-12-15T12:28:47.927Z",
+            "event": "3",
+            "source": "self"
+          },
+          {
+            "field": "photo-set.photo",
+            "value": "\u00abPHOTO\u00bb",
+            "time": "2026-12-15T12:28:47.949Z",
+            "event": "4",
+            "source": "self"
+          },
+          {
+            "field": "inquiry-sent.message",
+            "value": "Where is my parcel?",
+            "time": "2026-12-15T12:28:48.035Z",
+            "event": "6",
+            "source": "self"
+          }
+        ],
+        "secrets": [
+          {
+            "key": "customer/c-42/password",
+            "kind": "hash",
+            "exists": true,
+            "changedAt": "2026-12-15T12:28:47.908Z"
+          }
+        ],
+        "customFields": [
+          {
+            "record": "\u00abreg-42\u00bb",
+            "field": "plate",
+            "values": [
+              {
+                "value": "SN-42",
+                "time": "2026-12-15T12:28:47.908Z",
+                "event": "2"
+              }
+            ]
+          }
+        ],
+        "files": [
+          {
+            "id": "\u00abPHOTO\u00bb",
+            "field": "photo",
+            "record": "\u00abreg-42\u00bb",
+            "kind": "image/png",
+            "size": 2000,
+            "sha256": "05a6ce200ff06601259c4449caffcf1cf17a2014a0a5d56448c308b0662dc50a",
+            "createdAt": "2026-12-15T12:28:47.942Z"
+          }
+        ],
+        "account": null,
+        "notifications": null,
+        "events": [
+          {
+            "id": "2",
+            "type": "registered",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.908Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "name": "Ada Example",
+              "email": "ada@example.org",
+              "password": {
+                "secret": true
+              },
+              "customFields": {
+                "plate": "SN-42"
+              }
+            }
+          },
+          {
+            "id": "3",
+            "type": "email-changed",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.927Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "email": "ada@example.net"
+            }
+          },
+          {
+            "id": "4",
+            "type": "photo-set",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.949Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "photo": "\u00abPHOTO\u00bb"
+            }
+          },
+          {
+            "id": "6",
+            "type": "inquiry-sent",
+            "version": 1,
+            "time": "2026-12-15T12:28:48.035Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "inquiry",
+              "id": "\u00abinquiry\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abinquiry\u00bb",
+              "customerId": "\u00abreg-42\u00bb",
+              "message": "Where is my parcel?",
+              "contactId": "\u00abreg-77\u00bb",
+              "contactName": {
+                "masked": true
+              }
+            }
+          }
+        ],
+        "exports": [
+          {
+            "time": "2026-12-15T12:28:48.051Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.112Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.124Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-2",
+              "subject": "po-2"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.144Z",
+            "format": "zip",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.161Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          }
+        ],
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "again-too-soon",
+      "endpoint": "GET personal-data/me",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "personal-data: too many requests, retry in 1200 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "personal-data",
+          "retryAfter": 1200
+        }
+      }
+    },
+    {
+      "checkpoint": "hour-later",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T13:29:48.215Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "async-export",
+      "endpoint": "GET personal-data/me",
+      "status": 202,
+      "body": {
+        "job": "\u00abJOB\u00bb",
+        "door": "personal-data",
+        "format": "json",
+        "status": "queued",
+        "total": 9,
+        "createdAt": "2026-12-15T13:29:48.221Z"
+      }
+    },
+    {
+      "checkpoint": "job-ready",
+      "endpoint": "GET exports/$JOB",
+      "status": 200,
+      "body": {
+        "job": "\u00abJOB\u00bb",
+        "door": "personal-data",
+        "format": "json",
+        "status": "ready",
+        "total": 9,
+        "createdAt": "2026-12-15T13:29:48.221Z",
+        "startedAt": "2026-12-15T12:28:48.470Z",
+        "finishedAt": "2026-12-15T13:29:48.221Z",
+        "expiresAt": "2026-12-16T13:29:48.221Z",
+        "size": 2917,
+        "sha256": "6b50040a32f66aed5e836af2167d05474c65e9fcf3a4a1a6f0df2a0de1240ef5",
+        "file": "/exports/job_01M9WTTH6XB95VYRBV3ZJB9ANE/file"
+      }
+    },
+    {
+      "checkpoint": "job-file",
+      "endpoint": "GET exports/$JOB/file",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-42\u00bb",
+        "exportedAt": "2026-12-15T12:28:48.472Z",
+        "forgotten": false,
+        "values": [
+          {
+            "field": "registered.name",
+            "value": "Ada Example",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "registered.email",
+            "value": "ada@example.org",
+            "time": "2026-12-15T12:28:47.908Z",
+            "event": "2",
+            "source": "self"
+          },
+          {
+            "field": "email-changed.email",
+            "value": "ada@example.net",
+            "time": "2026-12-15T12:28:47.927Z",
+            "event": "3",
+            "source": "self"
+          },
+          {
+            "field": "photo-set.photo",
+            "value": "\u00abPHOTO\u00bb",
+            "time": "2026-12-15T12:28:47.949Z",
+            "event": "4",
+            "source": "self"
+          },
+          {
+            "field": "inquiry-sent.message",
+            "value": "Where is my parcel?",
+            "time": "2026-12-15T12:28:48.035Z",
+            "event": "6",
+            "source": "self"
+          }
+        ],
+        "secrets": [
+          {
+            "key": "customer/c-42/password",
+            "kind": "hash",
+            "exists": true,
+            "changedAt": "2026-12-15T12:28:47.908Z"
+          }
+        ],
+        "customFields": [
+          {
+            "record": "\u00abreg-42\u00bb",
+            "field": "plate",
+            "values": [
+              {
+                "value": "SN-42",
+                "time": "2026-12-15T12:28:47.908Z",
+                "event": "2"
+              }
+            ]
+          }
+        ],
+        "files": [
+          {
+            "id": "\u00abPHOTO\u00bb",
+            "field": "photo",
+            "record": "\u00abreg-42\u00bb",
+            "kind": "image/png",
+            "size": 2000,
+            "sha256": "05a6ce200ff06601259c4449caffcf1cf17a2014a0a5d56448c308b0662dc50a",
+            "createdAt": "2026-12-15T12:28:47.942Z"
+          }
+        ],
+        "account": null,
+        "notifications": null,
+        "events": [
+          {
+            "id": "2",
+            "type": "registered",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.908Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "name": "Ada Example",
+              "email": "ada@example.org",
+              "password": {
+                "secret": true
+              },
+              "customFields": {
+                "plate": "SN-42"
+              }
+            }
+          },
+          {
+            "id": "3",
+            "type": "email-changed",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.927Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "email": "ada@example.net"
+            }
+          },
+          {
+            "id": "4",
+            "type": "photo-set",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.949Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "photo": "\u00abPHOTO\u00bb"
+            }
+          },
+          {
+            "id": "6",
+            "type": "inquiry-sent",
+            "version": 1,
+            "time": "2026-12-15T12:28:48.035Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "inquiry",
+              "id": "\u00abinquiry\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abinquiry\u00bb",
+              "customerId": "\u00abreg-42\u00bb",
+              "message": "Where is my parcel?",
+              "contactId": "\u00abreg-77\u00bb",
+              "contactName": {
+                "masked": true
+              }
+            }
+          }
+        ],
+        "exports": [
+          {
+            "time": "2026-12-15T12:28:48.051Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.112Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.124Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-2",
+              "subject": "po-2"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.144Z",
+            "format": "zip",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.161Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.186Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          }
+        ],
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "job-other-caller",
+      "endpoint": "GET exports/$JOB/file",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of exports does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "exports"
+        }
+      }
+    },
+    {
+      "checkpoint": "job-unknown",
+      "endpoint": "GET exports/job_00000000000000000000000000/file",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of exports does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "exports"
+        }
+      }
+    },
+    {
+      "checkpoint": "day-later",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-16T13:34:49.258Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "job-expired",
+      "endpoint": "GET exports/$JOB/file",
+      "status": 410,
+      "body": {
+        "error": "GONE",
+        "message": "The export has expired",
+        "details": {
+          "errorCode": "EXPORT_EXPIRED"
+        }
+      }
+    },
+    {
+      "checkpoint": "officer-job",
+      "endpoint": "GET personal-data/c-42",
+      "status": 202,
+      "body": {
+        "job": "\u00abJOB2\u00bb",
+        "door": "personal-data",
+        "format": "json",
+        "status": "queued",
+        "total": 9,
+        "createdAt": "2026-12-16T13:34:49.269Z"
+      }
+    },
+    {
+      "checkpoint": "officer-job-ready",
+      "endpoint": "GET exports/$JOB2",
+      "status": 200,
+      "body": {
+        "job": "\u00abJOB2\u00bb",
+        "door": "personal-data",
+        "format": "json",
+        "status": "ready",
+        "total": 9,
+        "createdAt": "2026-12-16T13:34:49.269Z",
+        "startedAt": "2026-12-15T12:28:49.503Z",
+        "finishedAt": "2026-12-16T13:34:49.269Z",
+        "expiresAt": "2026-12-17T13:34:49.269Z",
+        "size": 3012,
+        "sha256": "e59d7c19a301539aab454eb6072435c48c04b16758293919fc110f6f5c1adbbe",
+        "file": "/exports/job_01M9WTTJ7NYZN45RT2H56Z9J21/file"
+      }
+    },
+    {
+      "checkpoint": "forget-42",
+      "endpoint": "POST customers/forget-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abreg-42\u00bb"
+      }
+    },
+    {
+      "checkpoint": "job-gone-after-forget",
+      "endpoint": "GET exports/$JOB2",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of exports does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "exports"
+        }
+      }
+    },
+    {
+      "checkpoint": "hour-after-forget",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-16T14:35:50.311Z",
+        "erased": 0
+      }
+    },
+    {
+      "checkpoint": "after-forget",
+      "endpoint": "GET personal-data/c-42",
+      "status": 200,
+      "body": {
+        "subject": "\u00abreg-42\u00bb",
+        "exportedAt": "2026-12-16T14:35:50.317Z",
+        "forgotten": true,
+        "forgottenAt": "2026-12-15T12:28:50.286Z",
+        "values": [],
+        "secrets": [],
+        "customFields": [],
+        "files": [],
+        "account": null,
+        "notifications": null,
+        "events": [
+          {
+            "id": "2",
+            "type": "registered",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.908Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "name": {
+                "erased": true
+              },
+              "email": {
+                "erased": true
+              },
+              "password": {
+                "secret": true
+              },
+              "customFields": {}
+            }
+          },
+          {
+            "id": "3",
+            "type": "email-changed",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.927Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "email": {
+                "erased": true
+              }
+            }
+          },
+          {
+            "id": "4",
+            "type": "photo-set",
+            "version": 1,
+            "time": "2026-12-15T12:28:47.949Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb",
+              "photo": {
+                "erased": true
+              }
+            }
+          },
+          {
+            "id": "6",
+            "type": "inquiry-sent",
+            "version": 1,
+            "time": "2026-12-15T12:28:48.035Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "inquiry",
+              "id": "\u00abinquiry\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            },
+            "data": {
+              "id": "\u00abinquiry\u00bb",
+              "customerId": "\u00abreg-42\u00bb",
+              "message": {
+                "erased": true
+              },
+              "contactId": "\u00abreg-77\u00bb",
+              "contactName": {
+                "masked": true
+              }
+            }
+          },
+          {
+            "id": "19",
+            "type": "forgotten",
+            "version": 1,
+            "time": "2026-12-15T12:28:50.286Z",
+            "record": {
+              "context": "customers",
+              "aggregate": "customer",
+              "id": "\u00abreg-42\u00bb"
+            },
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            },
+            "data": {
+              "id": "\u00abreg-42\u00bb"
+            }
+          }
+        ],
+        "exports": [
+          {
+            "time": "2026-12-15T12:28:48.051Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.112Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.124Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-2",
+              "subject": "po-2"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.144Z",
+            "format": "zip",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.161Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.186Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:48.492Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "\u00abreg-42\u00bb"
+            }
+          },
+          {
+            "time": "2026-12-15T12:28:49.509Z",
+            "format": "json",
+            "caller": {
+              "tenant": "t-1",
+              "subject": "po-1"
+            }
+          }
+        ],
+        "complete": true
+      }
+    }
+  ]
+}

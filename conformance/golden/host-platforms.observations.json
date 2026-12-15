@@ -1,0 +1,737 @@
+{
+  "steps": [
+    {
+      "step": "list-acme",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-acme\u00bb"
+      }
+    },
+    {
+      "step": "list-beta",
+      "endpoint": "POST companies/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-beta\u00bb"
+      }
+    },
+    {
+      "step": "health",
+      "endpoint": "GET health",
+      "status": 200,
+      "body": {
+        "timestamp": "2026-12-15T12:14:05.383Z",
+        "correlationId": "01M9WSZK212MHBNQ8RM9N50V8P",
+        "status": {
+          "httpApi": "OK",
+          "eventStore": "OK",
+          "readStore": "OK",
+          "subscriptions": "OK",
+          "processes": "OK",
+          "worker": "OK",
+          "auth": "issuer",
+          "hosts": {
+            "chat": "ok"
+          },
+          "framing": "denied",
+          "mongoDb": "OK",
+          "postgres": "OK"
+        },
+        "haltedSubscriptions": [],
+        "haltedProcesses": [],
+        "degraded": []
+      }
+    },
+    {
+      "step": "unlinked-public",
+      "endpoint": "GET companies/list-companies",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme"
+          },
+          {
+            "id": "\u00ablist-beta\u00bb",
+            "name": "Beta"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "step": "unlinked-rows",
+      "endpoint": "GET companies/my-company",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "step": "unlinked-access",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of change-company-profile does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "change-company-profile"
+        }
+      }
+    },
+    {
+      "step": "start-acme-link",
+      "endpoint": "POST access/start-host-link",
+      "status": 200,
+      "body": {
+        "id": "01M9WSZK3Z0Z6T15CJZW2TD8EX",
+        "code": "\u00abCODE1\u00bb",
+        "expiresAt": "2026-12-15T12:24:05.439Z"
+      }
+    },
+    {
+      "step": "complete-by-non-admin",
+      "endpoint": "POST access/complete-host-link",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of complete-host-link does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "complete-host-link"
+        }
+      }
+    },
+    {
+      "step": "complete-acme-link",
+      "endpoint": "POST access/complete-host-link",
+      "status": 200,
+      "body": {
+        "id": "\u00abcomplete-acme-link\u00bb",
+        "tenant": "\u00ablist-acme\u00bb"
+      }
+    },
+    {
+      "step": "code-again",
+      "endpoint": "POST access/complete-host-link",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "step": "linked-rows",
+      "endpoint": "GET companies/my-company",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "linked-change",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-acme\u00bb"
+      }
+    },
+    {
+      "step": "linked-change-event",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "profile-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme from the chat"
+          }
+        },
+        {
+          "aggregate": "host-tenants",
+          "aggregateId": "Y2hhdDpvcmctYQ",
+          "event": "host-tenant-linked",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "tenant": "\u00ablist-acme\u00bb",
+            "organisation": "org-a"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWkszWjBaNlQxNUNKWlcyVEQ4RVg",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "tenant",
+            "linkId": "01M9WSZK3Z0Z6T15CJZW2TD8EX",
+            "tenant": "\u00ablist-acme\u00bb",
+            "expires": "2026-12-15T12:24:05.439Z",
+            "subject": null
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-beta\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-beta\u00bb",
+            "name": "Beta"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme"
+          }
+        }
+      ]
+    },
+    {
+      "step": "start-beta-link",
+      "endpoint": "POST access/start-host-link",
+      "status": 200,
+      "body": {
+        "id": "01M9WSZK78V89Q1Z46WM453HGN",
+        "code": "\u00abCODE2\u00bb",
+        "expiresAt": "2026-12-15T12:24:05.544Z"
+      }
+    },
+    {
+      "step": "org-a-twice",
+      "endpoint": "POST access/complete-host-link",
+      "status": 409,
+      "body": {
+        "error": "CONFLICT",
+        "message": "The host organisation is linked to a tenant already",
+        "details": {
+          "errorCode": "HOST_TENANT_LINKED",
+          "host": "chat",
+          "organisation": "org-a"
+        }
+      }
+    },
+    {
+      "step": "complete-beta-link",
+      "endpoint": "POST access/complete-host-link",
+      "status": 200,
+      "body": {
+        "id": "\u00abcomplete-beta-link\u00bb",
+        "tenant": "\u00ablist-beta\u00bb"
+      }
+    },
+    {
+      "step": "start-late-link",
+      "endpoint": "POST access/start-host-link",
+      "status": 200,
+      "body": {
+        "id": "01M9WSZK8JJ6888TQB7Y8DFR2A",
+        "code": "\u00abCODE3\u00bb",
+        "expiresAt": "2026-12-15T12:24:05.586Z"
+      }
+    },
+    {
+      "step": "eleven-minutes",
+      "endpoint": "DEV advance-clock",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "now": "2026-12-15T12:25:05.609Z"
+      }
+    },
+    {
+      "step": "complete-late",
+      "endpoint": "POST access/complete-host-link",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "step": "iss-other-org",
+      "endpoint": "GET companies/my-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "step": "org-not-listed",
+      "endpoint": "GET companies/my-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "step": "host-act",
+      "endpoint": "GET companies/my-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "step": "host-wrong-aud",
+      "endpoint": "GET companies/my-company",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "step": "start-ann-link",
+      "endpoint": "POST access/start-account-link",
+      "status": 200,
+      "body": {
+        "id": "01M9WSZKA0XHTK0AAAEZC4F7A0",
+        "code": "\u00abCODE4\u00bb",
+        "expiresAt": "2026-12-15T12:35:05.632Z"
+      }
+    },
+    {
+      "step": "complete-ann-link",
+      "endpoint": "POST access/complete-account-link",
+      "status": 200,
+      "body": {
+        "id": "\u00abcomplete-ann-link\u00bb",
+        "subject": "u-ann"
+      }
+    },
+    {
+      "step": "ann-in-chat-changes",
+      "endpoint": "POST companies/change-company-profile",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-acme\u00bb"
+      }
+    },
+    {
+      "step": "ann-in-chat-link-events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "profile-changed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme by Ann"
+          }
+        },
+        {
+          "aggregate": "host-accounts",
+          "aggregateId": "Y2hhdDpoLTM",
+          "event": "host-account-linked",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "user": "h-3",
+            "tenant": "\u00ablist-acme\u00bb",
+            "subject": "u-ann"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWktBMFhIVEswQUFBRVpDNEY3QTA",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "account",
+            "linkId": "01M9WSZKA0XHTK0AAAEZC4F7A0",
+            "tenant": "\u00ablist-acme\u00bb",
+            "expires": "2026-12-15T12:35:05.632Z",
+            "subject": "u-ann"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWks4Sko2ODg4VFFCN1k4REZSMkE",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "tenant",
+            "linkId": "01M9WSZK8JJ6888TQB7Y8DFR2A",
+            "tenant": "\u00ablist-beta\u00bb",
+            "expires": "2026-12-15T12:24:05.586Z",
+            "subject": null
+          }
+        },
+        {
+          "aggregate": "host-tenants",
+          "aggregateId": "Y2hhdDpvcmctYg",
+          "event": "host-tenant-linked",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "tenant": "\u00ablist-beta\u00bb",
+            "organisation": "org-b"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWks3OFY4OVExWjQ2V000NTNIR04",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "tenant",
+            "linkId": "01M9WSZK78V89Q1Z46WM453HGN",
+            "tenant": "\u00ablist-beta\u00bb",
+            "expires": "2026-12-15T12:24:05.544Z",
+            "subject": null
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "profile-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme from the chat"
+          }
+        },
+        {
+          "aggregate": "host-tenants",
+          "aggregateId": "Y2hhdDpvcmctYQ",
+          "event": "host-tenant-linked",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "tenant": "\u00ablist-acme\u00bb",
+            "organisation": "org-a"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWkszWjBaNlQxNUNKWlcyVEQ4RVg",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "tenant",
+            "linkId": "01M9WSZK3Z0Z6T15CJZW2TD8EX",
+            "tenant": "\u00ablist-acme\u00bb",
+            "expires": "2026-12-15T12:24:05.439Z",
+            "subject": null
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-beta\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-beta\u00bb",
+            "name": "Beta"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme"
+          }
+        }
+      ]
+    },
+    {
+      "step": "start-beta-account-link",
+      "endpoint": "POST access/start-account-link",
+      "status": 200,
+      "body": {
+        "id": "01M9WSZKBGTF7SY8A0QG86MGEV",
+        "code": "\u00abCODE5\u00bb",
+        "expiresAt": "2026-12-15T12:35:05.680Z"
+      }
+    },
+    {
+      "step": "cross-tenant-account-link",
+      "endpoint": "POST access/complete-account-link",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of complete-account-link does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "complete-account-link"
+        }
+      }
+    },
+    {
+      "step": "start-with-host-token",
+      "endpoint": "POST access/start-account-link",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "The access rule of start-account-link does not hold",
+        "details": {
+          "errorCode": "ACCESS_DENIED",
+          "door": "start-account-link"
+        }
+      }
+    },
+    {
+      "step": "unlink-acme",
+      "endpoint": "POST access/unlink-host-tenant",
+      "status": 200,
+      "body": {
+        "id": "\u00abcomplete-acme-link\u00bb"
+      }
+    },
+    {
+      "step": "unlinked-again",
+      "endpoint": "GET companies/my-company",
+      "status": 200,
+      "body": {
+        "items": [],
+        "total": 0
+      }
+    },
+    {
+      "step": "own-token-unchanged",
+      "endpoint": "GET companies/my-company",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme by Ann"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "stop-host",
+      "endpoint": "SERVICE stop",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "step": "restart-without-host",
+      "endpoint": "BOOT",
+      "status": 200,
+      "body": {
+        "ready": false
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "link-events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "host-tenants",
+          "aggregateId": "Y2hhdDpvcmctYQ",
+          "event": "host-tenant-unlinked",
+          "playhead": 2,
+          "payload": {
+            "host": "chat",
+            "organisation": "org-a"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWktCR1RGN1NZOEEwUUc4Nk1HRVY",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "account",
+            "linkId": "01M9WSZKBGTF7SY8A0QG86MGEV",
+            "tenant": "\u00ablist-beta\u00bb",
+            "expires": "2026-12-15T12:35:05.680Z",
+            "subject": "u-b1"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "profile-changed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme by Ann"
+          }
+        },
+        {
+          "aggregate": "host-accounts",
+          "aggregateId": "Y2hhdDpoLTM",
+          "event": "host-account-linked",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "user": "h-3",
+            "tenant": "\u00ablist-acme\u00bb",
+            "subject": "u-ann"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWktBMFhIVEswQUFBRVpDNEY3QTA",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "account",
+            "linkId": "01M9WSZKA0XHTK0AAAEZC4F7A0",
+            "tenant": "\u00ablist-acme\u00bb",
+            "expires": "2026-12-15T12:35:05.632Z",
+            "subject": "u-ann"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWks4Sko2ODg4VFFCN1k4REZSMkE",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "tenant",
+            "linkId": "01M9WSZK8JJ6888TQB7Y8DFR2A",
+            "tenant": "\u00ablist-beta\u00bb",
+            "expires": "2026-12-15T12:24:05.586Z",
+            "subject": null
+          }
+        },
+        {
+          "aggregate": "host-tenants",
+          "aggregateId": "Y2hhdDpvcmctYg",
+          "event": "host-tenant-linked",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "tenant": "\u00ablist-beta\u00bb",
+            "organisation": "org-b"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWks3OFY4OVExWjQ2V000NTNIR04",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "tenant",
+            "linkId": "01M9WSZK78V89Q1Z46WM453HGN",
+            "tenant": "\u00ablist-beta\u00bb",
+            "expires": "2026-12-15T12:24:05.544Z",
+            "subject": null
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "profile-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme from the chat"
+          }
+        },
+        {
+          "aggregate": "host-tenants",
+          "aggregateId": "Y2hhdDpvcmctYQ",
+          "event": "host-tenant-linked",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "tenant": "\u00ablist-acme\u00bb",
+            "organisation": "org-a"
+          }
+        },
+        {
+          "aggregate": "host-links",
+          "aggregateId": "MDFNOVdTWkszWjBaNlQxNUNKWlcyVEQ4RVg",
+          "event": "host-link-started",
+          "playhead": 1,
+          "payload": {
+            "host": "chat",
+            "kind": "tenant",
+            "linkId": "01M9WSZK3Z0Z6T15CJZW2TD8EX",
+            "tenant": "\u00ablist-acme\u00bb",
+            "expires": "2026-12-15T12:24:05.439Z",
+            "subject": null
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-beta\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-beta\u00bb",
+            "name": "Beta"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00ablist-acme\u00bb",
+          "event": "listed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00ablist-acme\u00bb",
+            "name": "Acme"
+          }
+        }
+      ]
+    }
+  ]
+}

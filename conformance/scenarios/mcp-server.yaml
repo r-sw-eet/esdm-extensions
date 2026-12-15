@@ -1,0 +1,184 @@
+# C4 scenario: MCP server - proposal 1007 (blueprint 0.6, R17-172 to R17-185).
+# The app is generated with the generator option `mcp: true` and runs with the runner's OIDC issuer,
+# which is the authorization server the protected resource metadata names. `mcp:` is the runner's
+# MCP client (a new step key, see
+# ../README.md, "Runner contract additions of 0.6"): it posts JSON-RPC to /mcp with
+# the step's token and records the JSON-RPC result (or `rpcError`) as the body. Every tool call runs
+# the door's own checks, so the refusals below are the 1003 envelopes of the HTTP doors.
+app: shop
+model: esdm-extensions/examples/1007-agent-mcp-server/model
+wiring: esdm-extensions/examples/1007-agent-mcp-server/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+issuer: runner
+generator-options: { mcp: true }
+tokens:
+  ann:          { sub: c-1, roles: [customer] }
+  ann-mfa:      { sub: c-1, roles: [customer], amr: [pwd, mfa] }
+  sam:          { sub: s-1, roles: [support-agent] }
+  other-aud:    { sub: c-1, roles: [customer], aud: another-app }
+  ann-resource: { sub: c-1, roles: [customer], aud: $RES }
+
+steps:
+  # R17-176.bare-401, R17-178.metadata: a client without a token follows the 401 to the protected
+  # resource metadata and from there to the issuer's metadata.
+  - name: discover
+    mcp: discover
+    capture: { RES: metadata.resource }
+    expect:
+      status: 200
+      body:
+        metadata: { authorization_servers: ["http://c4issuer:9002"], bearer_methods_supported: [header], resource_name: shop }
+        authorizationServer: { issuer: "http://c4issuer:9002" }
+  - name: bare-initialize
+    mcp: initialize
+    expect: { status: 401, code: TOKEN_MISSING, header-contains: { WWW-Authenticate: "resource_metadata=" } }
+  - name: metadata-path-form
+    get: .well-known/oauth-protected-resource/mcp
+    expect: { status: 200, headers: { Cache-Control: "public, max-age=300" }, body: { resource: $RES } }
+  - { name: metadata-root-form, get: .well-known/oauth-protected-resource, expect: { status: 200, same-as: metadata-path-form } }
+
+  # R17-177.audience: a token for another resource is 401 with invalid_token; one issued for the
+  # canonical resource URI passes as well as one for the auth.yaml audience.
+  - name: wrong-audience
+    mcp: initialize
+    as: other-aud
+    expect: { status: 401, code: TOKEN_INVALID, header-contains: { WWW-Authenticate: "error=\"invalid_token\"" } }
+  - { name: resource-audience, mcp: initialize, as: ann-resource, expect: { status: 200 } }
+
+  # R17-175.initialize: the version the client asks for when the app speaks it, else the newest.
+  - name: initialize
+    mcp: initialize
+    as: ann
+    expect:
+      status: 200
+      body: { protocolVersion: "2025-06-18", serverInfo: { name: shop }, capabilities: { tools: { listChanged: false }, resources: { listChanged: false } } }
+  - name: initialize-unknown-version
+    mcp: { method: initialize, params: { protocolVersion: "1999-01-01", capabilities: {}, clientInfo: { name: c4, version: "1" } } }
+    as: ann
+    expect: { status: 200, body: { protocolVersion: "2026-07-28" } }
+  - name: bad-version-header
+    mcp: { list: tools }
+    as: ann
+    headers: { MCP-Protocol-Version: "1999-01-01" }
+    expect: { status: 400, code: PROTOCOL_VERSION }
+
+  # R17-179.tool-set: one tool per command and query door; the upload door is HTTP only.
+  - name: list-tools
+    mcp: { list: tools }
+    as: ann
+    expect: { status: 200, body: { names: [cancel-order, my-orders, my-tickets, open-ticket, place-order] } }
+  # R17-180.slice: a slice by bounded context lists and reaches only its tools.
+  - name: list-support-slice
+    mcp: { list: tools }
+    contexts: [support]
+    as: ann
+    expect: { status: 200, body: { names: [my-tickets, open-ticket] } }
+  - { name: unknown-slice, mcp: { list: tools }, contexts: [nowhere], as: ann, expect: { status: 400, code: INVALID_PARAMETER } }
+  - name: outside-slice
+    mcp: { call: place-order, arguments: { id: o-9, customer: c-1, items: 1 } }
+    contexts: [support]
+    as: ann
+    expect: { status: 200, body: { rpcError: { code: -32602 } } }
+
+  # R17-181.call-is-the-door, R17-182.results: a command tool lands its event and answers the door's answer.
+  - name: place-order
+    mcp: { call: place-order, arguments: { id: o-1, customer: c-1, items: 2, _idempotencyKey: k-1 } }
+    as: ann
+    expect: { status: 200, body: { isError: false, structuredContent: { id: o-1 } } }
+  # R17-183.same-call-once: the same call with the same key answers the first answer and writes nothing.
+  - name: place-order-again
+    mcp: { call: place-order, arguments: { id: o-1, customer: c-1, items: 2, _idempotencyKey: k-1 } }
+    as: ann
+    expect: { status: 200, body: { isError: false, structuredContent: { id: o-1 } } }
+  - { name: one-placed, get: _dev/events, expect: { placed: 1 } }
+  # R17-183.same-call-once: without a key the call is the HTTP call, judged by the door (the id is taken).
+  - name: place-order-no-key
+    mcp: { call: place-order, arguments: { id: o-1, customer: c-1, items: 2 } }
+    as: ann
+    expect: { status: 200, body: { isError: true, structuredContent: { status: 409, details: { errorCode: SUBJECT_NOT_PRISTINE } } } }
+  # R17-183.same-call-once: another key is another intent, judged by the door too.
+  - name: place-order-new-key
+    mcp: { call: place-order, arguments: { id: o-1, customer: c-1, items: 2, _idempotencyKey: k-2 } }
+    as: ann
+    expect: { status: 200, body: { isError: true, structuredContent: { status: 409, details: { errorCode: SUBJECT_NOT_PRISTINE } } } }
+
+  # R17-181.call-is-the-door: the actor list, the access rule and the second factor refuse as on HTTP.
+  - name: wrong-actor
+    mcp: { call: place-order, arguments: { id: o-2, customer: s-1, items: 1 } }
+    as: sam
+    expect: { status: 200, body: { isError: true, structuredContent: { status: 403, details: { errorCode: FORBIDDEN, door: place-order } } } }
+  - name: access-rule
+    mcp: { call: place-order, arguments: { id: o-3, customer: c-2, items: 1 } }
+    as: ann
+    expect: { status: 200, body: { isError: true, envelope: { details: { errorCode: ACCESS_DENIED } } } }
+  - name: no-factor
+    mcp: { call: cancel-order, arguments: { id: o-1 } }
+    as: ann
+    expect: { status: 200, body: { isError: true, structuredContent: { status: 401, details: { errorCode: FACTOR_REQUIRED } } } }
+  - name: bad-input
+    mcp: { call: place-order, arguments: { id: o-4, customer: c-1, items: 0 } }
+    as: ann
+    expect: { status: 200, body: { isError: true, structuredContent: { status: 400 } } }
+  - name: with-factor
+    mcp: { call: cancel-order, arguments: { id: o-1 } }
+    as: ann-mfa
+    expect: { status: 200, body: { isError: false } }
+  - name: cancel-event
+    get: _dev/events
+    expect: { cancelled: [{ id: o-1, caller: { subject: c-1 } }] }
+
+  # R17-179.query-tool: a query tool answers { items, total } under the door's row rule and parameters.
+  - name: my-orders
+    mcp: { call: my-orders, arguments: {} }
+    as: ann
+    within: 30s
+    expect: { status: 200, body: { isError: false, structuredContent: { total: 1 } } }
+  - name: my-open-orders
+    mcp: { call: my-orders, arguments: { status: open } }
+    as: ann
+    within: 30s
+    expect: { status: 200, body: { isError: false, structuredContent: { total: 0 } } }
+  - name: unknown-tool
+    mcp: { call: attach-receipt, arguments: { id: o-1 } }
+    as: ann
+    expect: { status: 200, body: { rpcError: { code: -32602 } } }
+
+  # R17-184.resources: the OpenAPI document always; the catalog in dev mode (C4 runs with DEV_CONSOLE).
+  - name: resources
+    mcp: { list: resources }
+    as: ann
+    expect: { status: 200, body: { uris: ["esdm://catalog", "esdm://openapi"] } }
+  - name: read-openapi
+    mcp: { read: "esdm://openapi" }
+    as: ann
+    expect: { status: 200, body: { json: { openapi: "3.1.0", info: { title: shop } } } }
+
+  # R17-173.transport, R17-174.origin: stateless POST only; notifications 202; no batches; a foreign
+  # browser origin is refused.
+  - { name: get-mcp, mcp: { http: GET }, as: ann, expect: { status: 405, headers: { Allow: POST } } }
+  - name: notification
+    mcp: { raw: '{"jsonrpc":"2.0","method":"notifications/initialized"}' }
+    as: ann
+    expect: { status: 202, empty-body: true }
+  - name: batch
+    mcp: { raw: '[{"jsonrpc":"2.0","id":1,"method":"ping"}]' }
+    as: ann
+    expect: { status: 200, body: { rpcError: { code: -32600 } } }
+  - name: not-json
+    mcp: { raw: '{"jsonrpc":' }
+    as: ann
+    expect: { status: 400, body: { rpcError: { code: -32700 } } }
+  - name: foreign-origin
+    mcp: { list: tools }
+    as: ann
+    headers: { Origin: "https://elsewhere.example" }
+    expect: { status: 403, code: ORIGIN_REFUSED }
+  - { name: ping, mcp: ping, as: ann, expect: { status: 200, body: {} } }
+  - name: unknown-method
+    mcp: { method: prompts/list, params: {} }
+    as: ann
+    expect: { status: 200, body: { rpcError: { code: -32601 } } }
+
+checkpoints:
+  - name: events
+    get: _dev/events

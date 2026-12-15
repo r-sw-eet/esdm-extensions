@@ -1,0 +1,433 @@
+{
+  "steps": [
+    {
+      "step": "register",
+      "endpoint": "POST accounts/register",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "wrong-password",
+      "endpoint": "POST auth/sign-in",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The name or the password is wrong",
+        "details": {
+          "errorCode": "SIGN_IN_FAILED"
+        }
+      }
+    },
+    {
+      "checkpoint": "sign-in",
+      "endpoint": "POST auth/sign-in",
+      "status": 200,
+      "body": {
+        "accessToken": "\u00abaccess\u00bb",
+        "refreshToken": "\u00abrefresh\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "open-k1",
+      "endpoint": "POST support/open-ticket",
+      "status": 200,
+      "body": {
+        "id": "\u00abopen-k1\u00bb"
+      }
+    },
+    {
+      "checkpoint": "acknowledged",
+      "endpoint": "GET support/my-tickets",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abopen-k1\u00bb",
+            "owner": "\u00abregister\u00bb",
+            "title": "Printer",
+            "status": "acknowledged"
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "checkpoint": "one-trace",
+      "endpoint": "TELEMETRY spans",
+      "status": 200,
+      "body": {
+        "total": 18,
+        "items": [
+          {
+            "name": "HTTP GET /health",
+            "kind": 2,
+            "traceId": "618842eeb32389d43fa8fa53d722836c",
+            "spanId": "281929a1014a6a28",
+            "parentSpanId": null,
+            "attributes": {
+              "http.method": "GET",
+              "url.path": "/health",
+              "http.target": "/health",
+              "correlationId": "01M9WTTFNCY4Q3XDCF557W80D4",
+              "http.statusCode": 200
+            }
+          },
+          {
+            "name": "HTTP GET /health/ready",
+            "kind": 2,
+            "traceId": "43bd6e4bcb6cc316a1fad63d7e8d48d0",
+            "spanId": "b731ffcadda22fc3",
+            "parentSpanId": null,
+            "attributes": {
+              "http.method": "GET",
+              "url.path": "/health/ready",
+              "http.target": "/health/ready",
+              "correlationId": "01M9WTTGHMM26HEC0ARCBGCBYC",
+              "http.statusCode": 200
+            }
+          },
+          {
+            "name": "HTTP POST /accounts/register",
+            "kind": 2,
+            "traceId": "2413f3f3a234019507dd4ae4cdcf8f4f",
+            "spanId": "530cb3116f7af1be",
+            "parentSpanId": null,
+            "attributes": {
+              "http.method": "POST",
+              "url.path": "/accounts/register",
+              "http.target": "/accounts/register",
+              "correlationId": "01M9WTTGKN26P3XSMS0DY8A8VE",
+              "http.statusCode": 200
+            }
+          },
+          {
+            "name": "router.route",
+            "kind": 1,
+            "traceId": "2413f3f3a234019507dd4ae4cdcf8f4f",
+            "spanId": "091a7881b19258f3",
+            "parentSpanId": "530cb3116f7af1be",
+            "attributes": {
+              "messaging.system": "nimbusRouter",
+              "messaging.routerName": "commandRouter",
+              "messaging.operation": "route",
+              "messaging.destination": "helpdesk.account.register",
+              "correlationId": "01M9WTTGKN26P3XSMS0DY8A8VE"
+            }
+          },
+          {
+            "name": "postgresql.writeEvents",
+            "kind": 3,
+            "traceId": "2413f3f3a234019507dd4ae4cdcf8f4f",
+            "spanId": "079c9dd3cb4f5349",
+            "parentSpanId": "091a7881b19258f3",
+            "attributes": {
+              "db.system": "postgresql",
+              "db.operation": "writeEvents"
+            }
+          },
+          {
+            "name": "HTTP POST /auth/sign-in",
+            "kind": 2,
+            "traceId": "df6f8919defdb8040f49c6209bcb7757",
+            "spanId": "9375099ffe444f94",
+            "parentSpanId": null,
+            "attributes": {
+              "http.method": "POST",
+              "url.path": "/auth/sign-in",
+              "http.target": "/auth/sign-in",
+              "correlationId": "01M9WTTGP1ZJ4AMVA97T8R13TJ",
+              "http.statusCode": 401
+            }
+          },
+          {
+            "name": "HTTP POST /auth/sign-in",
+            "kind": 2,
+            "traceId": "09c4e877d3ae692cb280a62f2d3ad6a1",
+            "spanId": "f67c43abac0af2cc",
+            "parentSpanId": null,
+            "attributes": {
+              "http.method": "POST",
+              "url.path": "/auth/sign-in",
+              "http.target": "/auth/sign-in",
+              "correlationId": "01M9WTTGQ9CDCWJMA2PP28XJ39",
+              "http.statusCode": 200
+            }
+          },
+          {
+            "name": "HTTP POST /support/open-ticket",
+            "kind": 2,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "9052c73d35c7a580",
+            "parentSpanId": null,
+            "attributes": {
+              "http.method": "POST",
+              "url.path": "/support/open-ticket",
+              "http.target": "/support/open-ticket",
+              "correlationId": "01M9WTTGRS4GJY0GYJVPKPKBDE",
+              "http.statusCode": 200
+            }
+          },
+          {
+            "name": "router.route",
+            "kind": 1,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "47f6ca6ab798b79d",
+            "parentSpanId": "9052c73d35c7a580",
+            "attributes": {
+              "messaging.system": "nimbusRouter",
+              "messaging.routerName": "commandRouter",
+              "messaging.operation": "route",
+              "messaging.destination": "helpdesk.ticket.open-ticket",
+              "correlationId": "01M9WTTGRS4GJY0GYJVPKPKBDE"
+            }
+          },
+          {
+            "name": "postgresql.writeEvents",
+            "kind": 3,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "bbe29f88d965cab5",
+            "parentSpanId": "47f6ca6ab798b79d",
+            "attributes": {
+              "db.system": "postgresql",
+              "db.operation": "writeEvents"
+            }
+          },
+          {
+            "name": "HTTP GET /support/my-tickets",
+            "kind": 2,
+            "traceId": "8f2f5a033f9a4555dd58aeaaf01643ea",
+            "spanId": "f4c27bb3824277ce",
+            "parentSpanId": null,
+            "attributes": {
+              "http.method": "GET",
+              "url.path": "/support/my-tickets",
+              "http.target": "/support/my-tickets",
+              "correlationId": "01M9WTTGS283M6BYVS4J4GAGFM",
+              "http.statusCode": 200
+            }
+          },
+          {
+            "name": "router.route",
+            "kind": 1,
+            "traceId": "8f2f5a033f9a4555dd58aeaaf01643ea",
+            "spanId": "6aa71790552789b0",
+            "parentSpanId": "f4c27bb3824277ce",
+            "attributes": {
+              "messaging.system": "nimbusRouter",
+              "messaging.routerName": "queryRouter",
+              "messaging.operation": "route",
+              "messaging.destination": "helpdesk.support.my-tickets",
+              "correlationId": "01M9WTTGS283M6BYVS4J4GAGFM"
+            }
+          },
+          {
+            "name": "router.route",
+            "kind": 1,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "27839eddbe13ea18",
+            "parentSpanId": "b6780ca26d40509e",
+            "attributes": {
+              "messaging.system": "nimbusRouter",
+              "messaging.routerName": "commandRouter",
+              "messaging.operation": "route",
+              "messaging.destination": "helpdesk.ticket.acknowledge-ticket",
+              "correlationId": "policy_acknowledge_on_open_1:2:0"
+            }
+          },
+          {
+            "name": "reaction.send",
+            "kind": 1,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "b6780ca26d40509e",
+            "parentSpanId": "704ab82b57fbeba9",
+            "attributes": {
+              "esdm.reaction": "policy_acknowledge_on_open_1",
+              "esdm.command.type": "helpdesk.ticket.acknowledge-ticket",
+              "esdm.causation": "policy_acknowledge_on_open_1:2:0"
+            }
+          },
+          {
+            "name": "subscription.handle",
+            "kind": 5,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "704ab82b57fbeba9",
+            "parentSpanId": "bbe29f88d965cab5",
+            "attributes": {
+              "messaging.system": "esdm",
+              "esdm.subscription": "policy_acknowledge_on_open_1",
+              "esdm.event.type": "helpdesk.ticket.opened",
+              "esdm.event.id": "2",
+              "esdm.outcome": "handled"
+            }
+          },
+          {
+            "name": "subscription.handle",
+            "kind": 5,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "e1147d6b97175d28",
+            "parentSpanId": "bbe29f88d965cab5",
+            "attributes": {
+              "messaging.system": "esdm",
+              "esdm.subscription": "tickets_1",
+              "esdm.event.type": "helpdesk.ticket.opened",
+              "esdm.event.id": "2",
+              "esdm.outcome": "handled"
+            }
+          },
+          {
+            "name": "postgresql.writeEvents",
+            "kind": 3,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "2a03faf76c6f11c5",
+            "parentSpanId": "27839eddbe13ea18",
+            "attributes": {
+              "db.system": "postgresql",
+              "db.operation": "writeEvents"
+            }
+          },
+          {
+            "name": "subscription.handle",
+            "kind": 5,
+            "traceId": "f30869cf6f1bf2cec6320db4c1993354",
+            "spanId": "f542706652313e93",
+            "parentSpanId": "2a03faf76c6f11c5",
+            "attributes": {
+              "messaging.system": "esdm",
+              "esdm.subscription": "tickets_1",
+              "esdm.event.type": "helpdesk.ticket.acknowledged",
+              "esdm.event.id": "3",
+              "esdm.outcome": "handled"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "no-token",
+      "endpoint": "POST support/open-ticket",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "This door needs a token",
+        "details": {
+          "errorCode": "TOKEN_MISSING"
+        }
+      }
+    },
+    {
+      "checkpoint": "bad-token",
+      "endpoint": "POST support/open-ticket",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "not-an-agent",
+      "endpoint": "POST support/close-ticket",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "close-ticket is not open to this caller",
+        "details": {
+          "errorCode": "FORBIDDEN",
+          "door": "close-ticket",
+          "actors": [
+            "agent"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "open-k2",
+      "endpoint": "POST support/open-ticket",
+      "status": 200,
+      "body": {
+        "id": "\u00abopen-k2\u00bb"
+      }
+    },
+    {
+      "checkpoint": "open-k3",
+      "endpoint": "POST support/open-ticket",
+      "status": 429,
+      "body": {
+        "error": "TOO_MANY_REQUESTS",
+        "message": "open-ticket: too many requests, retry in 29 s",
+        "details": {
+          "errorCode": "RATE_LIMITED",
+          "door": "open-ticket",
+          "retryAfter": 29
+        }
+      }
+    },
+    {
+      "checkpoint": "refresh",
+      "endpoint": "POST auth/refresh",
+      "status": 200,
+      "body": {
+        "accessToken": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6ImZyakpUWjFGZTBjYThBV0JTSVZhX3o2cFU2U2oyaVNYZlJ6UmNwOUZzTzgifQ.eyJzdWIiOiJhLTEiLCJ0ZW5hbnQiOm51bGwsInJvbGVzIjpbIm1lbWJlciJdLCJhdWQiOiJoZWxwZGVzayIsImlzcyI6IiIsImlhdCI6MTc5NzMzNzcyOCwiZXhwIjoxNzk3MzM4NjI4LCJqdGkiOiIzYmI3Y2M1Yy0wZWVhLTQwY2EtYTNiMy0zOTM2YTA5M2IzNjAuMFktS3AtVUxDUy0zdURNRiIsImFtciI6WyJwd2QiXX0.cnUqhFkEyJbs_DmNTdnkXm37b4NYhRx1dvt1T-CVrFegfuzv0GSiJ5Jrhv9wSoOpxA2g1MJP4ukRVAvc6YKYDw",
+        "refreshToken": "\u00abrefresh2\u00bb",
+        "tokenType": "Bearer",
+        "expiresIn": 900
+      }
+    },
+    {
+      "checkpoint": "reuse-old",
+      "endpoint": "POST auth/refresh",
+      "status": 401,
+      "body": {
+        "error": "UNAUTHORIZED",
+        "message": "The token is not valid",
+        "details": {
+          "errorCode": "TOKEN_INVALID"
+        }
+      }
+    },
+    {
+      "checkpoint": "counters",
+      "endpoint": "TELEMETRY metrics",
+      "status": 200,
+      "body": {
+        "series": {
+          "esdmAccessRefusedTotal{code=\"FORBIDDEN\",door=\"close-ticket\"}": 1,
+          "esdmHalted{kind=\"subscription\"}": 0,
+          "esdmRateLimitedTotal{code=\"RATE_LIMITED\",door=\"open-ticket\"}": 1,
+          "esdmRefreshReuseTotal": 1,
+          "esdmSignInTotal{outcome=\"failed\"}": 1,
+          "esdmSignInTotal{outcome=\"ok\"}": 1,
+          "esdmSubscriptionLag{subscription=\"policyAcknowledgeOnOpen1\"}": 0,
+          "esdmSubscriptionLag{subscription=\"tickets1\"}": 0,
+          "esdmTokenRefusedTotal{reason=\"invalid\"}": 1,
+          "esdmTokenRefusedTotal{reason=\"missing\"}": 1,
+          "postgresqlEventSizeBytes": 3,
+          "postgresqlOperationDurationSeconds{operation=\"writeEvents\"}": 3,
+          "postgresqlOperationTotal{operation=\"writeEvents\",status=\"success\"}": 3,
+          "routerMessagesRoutedTotal{messageType=\"helpdesk.account.register\",routerName=\"commandRouter\",status=\"success\"}": 1,
+          "routerMessagesRoutedTotal{messageType=\"helpdesk.support.my-tickets\",routerName=\"queryRouter\",status=\"success\"}": 2,
+          "routerMessagesRoutedTotal{messageType=\"helpdesk.ticket.acknowledge-ticket\",routerName=\"commandRouter\",status=\"success\"}": 2,
+          "routerMessagesRoutedTotal{messageType=\"helpdesk.ticket.open-ticket\",routerName=\"commandRouter\",status=\"success\"}": 2,
+          "routerRoutingDurationSeconds{messageType=\"helpdesk.account.register\",routerName=\"commandRouter\"}": 1,
+          "routerRoutingDurationSeconds{messageType=\"helpdesk.support.my-tickets\",routerName=\"queryRouter\"}": 2,
+          "routerRoutingDurationSeconds{messageType=\"helpdesk.ticket.acknowledge-ticket\",routerName=\"commandRouter\"}": 2,
+          "routerRoutingDurationSeconds{messageType=\"helpdesk.ticket.open-ticket\",routerName=\"commandRouter\"}": 2
+        }
+      }
+    },
+    {
+      "checkpoint": "json-logs",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[0m\u001b[32mDownload\u001b[0m https://registry.npmjs.org/@nimbus-cqrs%2fcore\nworker-1  | \u001b[0m\u001b[32mDownload\u001b[0m https://registry.npmjs.org/@nimbus-cqrs%2fhono\nworker-1  | {\"time\":\"2026-12-15T12:28:45.908Z\",\"level\":\"info\",\"message\":\"OpenTelemetry SDK registered, exporting to http://c4otel:4318\"}\nworker-1  | {\"time\":\"2026-12-15T12:28:46.204Z\",\"level\":\"info\",\"message\":\"MongoConnectionManager :: Successfully connected\",\"category\":\"Nimbus\"}\napi-1     | \u001b[0m\u001b[32mDownload\u001b[0m https://registry.npmjs.org/@nimbus-cqrs%2fcore\napi-1     | \u001b[0m\u001b[32mDownload\u001b[0m https://registry.npmjs.org/@nimbus-cqrs%2fhono\napi-1     | {\"time\":\"2026-12-15T12:28:45.834Z\",\"level\":\"info\",\"message\":\"OpenTelemetry SDK registered, exporting to http://c4otel:4318\"}\napi-1     | {\"time\":\"2026-12-15T12:28:46.183Z\",\"level\":\"info\",\"message\":\"MongoConnectionManager :: Successfully connected\",\"category\":\"Nimbus\"}\napi-1     | {\"time\":\"2026-12-15T12:28:46.468Z\",\"level\":\"info\",\"message\":\"OpenTelemetry SDK registered, exporting to http://c4otel:4318\"}\napi-1     | {\"time\":\"2026-12-15T12:28:46.563Z\",\"level\":\"info\",\"message\":\"Started HTTP API on http://0.0.0.0:3100\",\"category\":\"HttpApi\"}\napi-1     | {\"time\":\"2026-12-15T12:28:46.637Z\",\"level\":\"info\",\"message\":\"REQ: [GET] /health\",\"category\":\"API\",\"correlationId\":\"01M9WTTFNCY4Q3XDCF557W80D4\"}\napi-1     | {\"time\":\"2026-12-15T12:28:46.677Z\",\"level\":\"info\",\"message\":\"MongoConnectionManager :: Successfully connected\",\"category\":\"Nimbus\",\"trace_id\":\"618842eeb32389d43fa8fa53d722836c\",\"span_id\":\"281929a1014a6a28\"}\napi-1     | {\"time\":\"2026-12-15T12:28:46.695Z\",\"level\":\"info\",\"message\":\"RES: [GET] /health - 58ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTFNCY4Q3XDCF557W80D4\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.540Z\",\"level\":\"info\",\"message\":\"REQ: [GET] /health/ready\",\"category\":\"API\",\"correlationId\":\"01M9WTTGHMM26HEC0ARCBGCBYC\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.544Z\",\"level\":\"info\",\"message\":\"RES: [GET] /health/ready - 4ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTGHMM26HEC0ARCBGCBYC\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.605Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /accounts/register\",\"category\":\"API\",\"correlationId\":\"01M9WTTGKN26P3XSMS0DY8A8VE\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.678Z\",\"level\":\"info\",\"message\":\"RES: [POST] /accounts/register - 73ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTGKN26P3XSMS0DY8A8VE\"}\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | {\"time\":\"2026-12-15T12:28:47.681Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /auth/sign-in\",\"category\":\"API\",\"correlationId\":\"01M9WTTGP1ZJ4AMVA97T8R13TJ\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.719Z\",\"level\":\"info\",\"message\":\"RES: [POST] /auth/sign-in - 38ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTGP1ZJ4AMVA97T8R13TJ\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.721Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /auth/sign-in\",\"category\":\"API\",\"correlationId\":\"01M9WTTGQ9CDCWJMA2PP28XJ39\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.767Z\",\"level\":\"info\",\"message\":\"RES: [POST] /auth/sign-in - 46ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTGQ9CDCWJMA2PP28XJ39\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.769Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /support/open-ticket\",\"category\":\"API\",\"correlationId\":\"01M9WTTGRS4GJY0GYJVPKPKBDE\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.776Z\",\"level\":\"info\",\"message\":\"RES: [POST] /support/open-ticket - 7ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTGRS4GJY0GYJVPKPKBDE\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.778Z\",\"level\":\"info\",\"message\":\"REQ: [GET] /support/my-tickets\",\"category\":\"API\",\"correlationId\":\"01M9WTTGS283M6BYVS4J4GAGFM\"}\napi-1     | {\"time\":\"2026-12-15T12:28:47.782Z\",\"level\":\"info\",\"message\":\"RES: [GET] /support/my-tickets - 4ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTGS283M6BYVS4J4GAGFM\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.786Z\",\"level\":\"info\",\"message\":\"REQ: [GET] /support/my-tickets\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRH6WW2NV3CXW7739R8\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.789Z\",\"level\":\"info\",\"message\":\"RES: [GET] /support/my-tickets - 3ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRH6WW2NV3CXW7739R8\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.791Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /support/open-ticket\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRQTEK18QRCHQ8MT3EE\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.792Z\",\"level\":\"info\",\"message\":\"RES: [POST] /support/open-ticket - 1ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRQTEK18QRCHQ8MT3EE\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.793Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /support/open-ticket\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRS9ARG43H8NVMSSWAY\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.794Z\",\"level\":\"info\",\"message\":\"token refused: not a signed JWT (three parts)\",\"category\":\"Auth\",\"data\":{\"kid\":null},\"trace_id\":\"505b7fcfaed867c04d722dee17fef91b\",\"span_id\":\"8a13a95841d429d1\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.795Z\",\"level\":\"info\",\"message\":\"RES: [POST] /support/open-ticket - 2ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRS9ARG43H8NVMSSWAY\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.795Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /support/close-ticket\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRV5WFKYWY8EBKS2WY6\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.797Z\",\"level\":\"info\",\"message\":\"RES: [POST] /support/close-ticket - 2ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRV5WFKYWY8EBKS2WY6\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.798Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /support/open-ticket\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRYC997F1FV4H4ZFRWQ\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.804Z\",\"level\":\"info\",\"message\":\"RES: [POST] /support/open-ticket - 6ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHRYC997F1FV4H4ZFRWQ\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.805Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /support/open-ticket\",\"category\":\"API\",\"correlationId\":\"01M9WTTHS5TDQT63CP1FXQFA02\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.806Z\",\"level\":\"info\",\"message\":\"open-ticket: rate limited, key caller\",\"category\":\"RateLimit\",\"trace_id\":\"bc28818fff32ecfed70922d76a6ffeb7\",\"span_id\":\"4618647b45ad2fdf\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.806Z\",\"level\":\"info\",\"message\":\"RES: [POST] /support/open-ticket - 1ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHS5TDQT63CP1FXQFA02\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.807Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /auth/refresh\",\"category\":\"API\",\"correlationId\":\"01M9WTTHS758N1NKN32SYQK37Q\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.812Z\",\"level\":\"info\",\"message\":\"RES: [POST] /auth/refresh - 5ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHS758N1NKN32SYQK37Q\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.813Z\",\"level\":\"info\",\"message\":\"REQ: [POST] /auth/refresh\",\"category\":\"API\",\"correlationId\":\"01M9WTTHSDKA7G7MW13M0349ZR\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.816Z\",\"level\":\"warn\",\"message\":\"a used refresh token came again; its family ends\",\"category\":\"Auth\",\"trace_id\":\"2aa56d0fd3dda6009fe2a7f216bbd76a\",\"span_id\":\"b4e07b3f5710d67c\"}\napi-1     | {\"time\":\"2026-12-15T12:28:48.817Z\",\"level\":\"info\",\"message\":\"RES: [POST] /auth/refresh - 4ms\",\"category\":\"API\",\"correlationId\":\"01M9WTTHSDKA7G7MW13M0349ZR\"}\n"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+# C4 scenario: model versioning - proposal 0018 (blueprint 0.6, R17-90 to R17-107). The app starts
+# from model-v1 (everything version 1) and writes customers and credits. `generate:` then moves the
+# same stores to ../model, where customer-registered is version 3 (was customer-signed-up, a renamed
+# personal field, an added locale, a zip turned into text), credit-granted is version 2 (an amount
+# turned into a number) and the API is version 3 (1 retired, 2 deprecated). Each step that checks a
+# rule names its test ID. New step keys are in
+# ../README.md, "Runner contract additions of 0.6".
+app: shop
+model: esdm-extensions/examples/0018-model-versioning/model-v1
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  - { name: c-1, post: crm/register-customer, body: { id: c-1, fullName: "Ada Example", zip: 12345 }, expect: 200 }
+  - { name: c-2, post: crm/register-customer, body: { id: c-2, fullName: "Bo Example", zip: 1067 }, expect: 200 }
+  - { name: cr-1, post: crm/grant-credit, body: { id: cr-1, customerId: c-1, amount: "100" }, expect: 200 }
+  # The bad amount is the last event of the run's first part, so its halt stops nothing the later
+  # checks read.
+  - { name: cr-2, post: crm/grant-credit, body: { id: cr-2, customerId: c-2, amount: "n/a" }, expect: 200 }
+  - { name: v1-rows, get: crm/list-customers, poll: true, min_rows: 2 }
+
+checkpoints:
+  # R17-90.no-versions-no-change: a model without versions documents writes no version part.
+  - name: v1-events
+    get: _dev/events
+    expect: { customer-signed-up: [ { id: c-1, zip: 12345 }, { id: c-2, zip: 1067 } ] }
+  - { name: hashes-before, dev: verify-hashes, expect: ok }
+
+  # The same stores, the next release of the model.
+  - name: upgrade
+    generate: { model: esdm-extensions/examples/0018-model-versioning/model }
+  - { name: rebuild, dev: rebuild-read-models, expect: ok }
+
+  # R17-93.upcast-on-read, R17-96.was-names: stored version 1 events answer the current shape;
+  # the read model rebuilt by replay has name, a text zip and the added locale.
+  - name: rows-after-upgrade
+    get: crm/list-customers
+    within: 60s
+    expect:
+      status: 200
+      headers: { Api-Version: "3" }
+      no-headers: [Deprecation, Sunset]
+      rows:
+        - { id: c-1, name: "Ada Example", zip: "12345", locale: de, status: active }
+        - { id: c-2, name: "Bo Example", zip: "1067", locale: de, status: active }
+  # R17-92.hash-chain-unchanged: the stored bytes are not touched.
+  - { name: hashes-after, dev: verify-hashes, expect: ok }
+  # R17-98.console-both-shapes: the console shows the stored version and the upcast shape.
+  - name: console-shapes
+    get: _dev/events
+    expect:
+      customer-signed-up:
+        - { id: c-1, version: 1, current: { type: customer-registered, version: 3, data: { id: c-1, zip: "12345", locale: de } } }
+        - { id: c-2, version: 1, current: { type: customer-registered, version: 3 } }
+
+  # R17-97.write-current: a new event is written at the current version and reads the same shape.
+  - { name: c-3, post: crm/register-customer, body: { id: c-3, name: "Cy Example", zip: "44135", locale: en }, expect: { status: 200, headers: { Api-Version: "3" } } }
+  - name: new-event-version
+    get: _dev/events
+    expect: { customer-registered: [ { id: c-3, zip: "44135", locale: en, version: 3 } ] }
+  # R17-93.upcast-on-read: the aggregate of an old event loads and decides.
+  - { name: cancel-cr-1, post: crm/cancel-credit, body: { id: cr-1 }, expect: 200 }
+
+  # R17-101.old-request-mapped, R17-100.deprecation-headers: an API version 2 client still registers with fullName and a numeric
+  # zip; the event is version 3 and the answer carries the deprecation headers.
+  - name: v2-command
+    post: crm/register-customer
+    headers: { Api-Version: "2" }
+    body: { id: c-4, fullName: "Di Example", zip: 44137 }
+    expect:
+      status: 200
+      headers:
+        Api-Version: "2"
+        Deprecation: "@1796083200"
+        Sunset: "Thu, 31 Dec 2099 00:00:00 GMT"
+        Link: '</openapi.json?version=3>; rel="successor-version"'
+  - name: v2-event
+    get: _dev/events
+    expect: { customer-registered: [ { id: c-3 }, { id: c-4, zip: "44137", locale: de, version: 3 } ] }
+  # R17-101.old-request-mapped: a field check on a mapped body names the current path and the old field.
+  - name: v2-command-missing
+    post: crm/register-customer
+    headers: { Api-Version: "2" }
+    body: { id: c-5, zip: 44137 }
+    expect: { status: 400, field: name, rule: required, headers: { Api-Version: "2" } }
+  # R17-101.convert-fails-400: a request value the convert step cannot turn is a field issue.
+  - name: v2-bad-amount
+    post: crm/grant-credit
+    headers: { Api-Version: "2" }
+    body: { id: cr-3, customerId: c-1, amount: "lots" }
+    expect: { status: 400, field: amount, rule: type }
+  # R17-102.query-back-mapped: a version 2 read answers the old names and types.
+  - name: v2-query
+    get: crm/list-customers
+    within: 60s
+    headers: { Api-Version: "2" }
+    expect:
+      status: 200
+      headers: { Api-Version: "2", Deprecation: "@1796083200" }
+      rows:
+        - { id: c-1, fullName: "Ada Example", zip: 12345 }
+        - { id: c-4, fullName: "Di Example", zip: 44137 }
+    absent: ['"locale"', '"name"']
+  # R17-99.retired-and-unknown: a retired version is 410, an unknown one 400; nothing is written.
+  - name: v1-retired
+    post: crm/register-customer
+    headers: { Api-Version: "1" }
+    body: { id: c-6, fullName: "Ed Example", zip: 1 }
+    expect: { status: 410, code: API_VERSION_RETIRED, headers: { Api-Version: "1" }, body: { details: { sunset: "2026-07-01" } } }
+  - name: v9-unknown
+    get: crm/list-customers
+    headers: { Api-Version: "9" }
+    expect: { status: 400, code: API_VERSION_UNKNOWN, body: { details: { supported: [2, 3] } } }
+  - { name: not-a-number, get: crm/list-customers, headers: { Api-Version: "two" }, expect: { status: 400, code: API_VERSION_UNKNOWN } }
+  - { name: no-c-6, get: _dev/events, absent: ['"c-6"'] }
+  # R17-103.openapi-per-version: the document of a served older version, marked deprecated.
+  - { name: openapi-v2, get: "openapi.json?version=2", expect: { status: 200, body: { info: { x-api-version: 2 } } } }
+  - { name: openapi-v1, get: "openapi.json?version=1", expect: { status: 410, code: API_VERSION_RETIRED } }
+
+  # R17-95.personal-rename-and-forget: the renamed personal field joins under its new name and is
+  # null after forget, also for a version 2 reader.
+  - { name: forget-c-1, post: crm/forget-customer, body: { id: c-1 }, expect: 200 }
+  - name: after-forget
+    get: crm/list-customers
+    within: 60s
+    expect: { rows: [ { id: c-1, name: null, status: erased } ] }
+  - name: after-forget-v2
+    get: crm/list-customers
+    headers: { Api-Version: "2" }
+    expect: { rows: [ { id: c-1, fullName: null, zip: 12345 } ] }
+    absent: ["Ada Example"]
+
+  # R17-94.upcast-failure: the stored amount "n/a" cannot become a number. The credits projection
+  # halts on that event; a command on that record answers 500 and writes nothing.
+  - { name: cancel-cr-2, post: crm/cancel-credit, body: { id: cr-2 }, expect: 500 }
+  # 1001: `ops status` exits 1 while something is halted.
+  - name: credits-halted
+    ops: status
+    within: 60s
+    expect: { exit: 1, output-contains: credits }
+  - { name: halted-on-cr-2, dev: logs, log-contains: [credit-granted, amount] }
+  - { name: no-cancel-of-cr-2, get: _dev/events, expect: { credit-cancelled: [ { id: cr-1 } ] } }

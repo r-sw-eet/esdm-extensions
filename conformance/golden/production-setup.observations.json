@@ -1,0 +1,242 @@
+{
+  "steps": [
+    {
+      "step": "register-1",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-1\u00bb"
+      }
+    },
+    {
+      "step": "register-2",
+      "endpoint": "POST customers/register-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-2\u00bb"
+      }
+    },
+    {
+      "step": "forget-2",
+      "endpoint": "POST customers/forget-customer",
+      "status": 200,
+      "body": {
+        "id": "\u00abregister-2\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "https-open",
+      "endpoint": "PORT tcp/443",
+      "status": 200,
+      "body": {
+        "value": true
+      }
+    },
+    {
+      "checkpoint": "http-open",
+      "endpoint": "PORT tcp/80",
+      "status": 200,
+      "body": {
+        "value": true
+      }
+    },
+    {
+      "checkpoint": "quic-open",
+      "endpoint": "PORT udp/443",
+      "status": 200,
+      "body": {
+        "value": true
+      }
+    },
+    {
+      "checkpoint": "api-closed",
+      "endpoint": "PORT tcp/api",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "postgres-closed",
+      "endpoint": "PORT tcp/postgres",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "mongo-closed",
+      "endpoint": "PORT tcp/mongo",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "eventstore-closed",
+      "endpoint": "PORT tcp/eventstore",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "http-redirects",
+      "endpoint": "GET http://localhost/customers/list-customers",
+      "status": 308,
+      "body": null
+    },
+    {
+      "checkpoint": "hsts",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-1\u00bb",
+            "name": "Ann Example",
+            "email": "ann@example.test",
+            "status": "active",
+            "customFields": {}
+          },
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": null,
+            "email": null,
+            "status": "erased",
+            "customFields": {}
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "checkpoint": "too-large-at-proxy",
+      "endpoint": "POST customers/register-customer",
+      "status": 413,
+      "body": null
+    },
+    {
+      "checkpoint": "health-hidden",
+      "endpoint": "GET health",
+      "status": 404,
+      "body": null
+    },
+    {
+      "checkpoint": "subscriptions-hidden",
+      "endpoint": "GET health/subscriptions",
+      "status": 404,
+      "body": null
+    },
+    {
+      "checkpoint": "health-other-hidden",
+      "endpoint": "GET health/live",
+      "status": 404,
+      "body": null
+    },
+    {
+      "checkpoint": "ready-open",
+      "endpoint": "GET health/ready",
+      "status": 200,
+      "body": {
+        "ready": true
+      }
+    },
+    {
+      "checkpoint": "dev-hidden",
+      "endpoint": "GET _dev",
+      "status": 404,
+      "body": null
+    },
+    {
+      "checkpoint": "dev-events-hidden",
+      "endpoint": "GET _dev/events",
+      "status": 404,
+      "body": []
+    },
+    {
+      "checkpoint": "mongo-needs-login",
+      "endpoint": "STORE mongo",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "postgres-needs-login",
+      "endpoint": "STORE postgres",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "eventstore-needs-login",
+      "endpoint": "STORE eventstore",
+      "status": 200,
+      "body": {
+        "value": false
+      }
+    },
+    {
+      "checkpoint": "backup",
+      "endpoint": "OPS-SERVICE backup",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "snapshot": "0a57e4053eb27c8cdfcea889507e8a16a4922c695106f9de79881978fbecb03e",
+        "parts": [
+          {
+            "name": "mongo",
+            "kind": "full",
+            "bytes": 812
+          },
+          {
+            "name": "eventstore",
+            "kind": "full",
+            "bytes": 50689
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "restore-test",
+      "endpoint": "OPS-SERVICE restore-test",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "snapshot": "0a57e405",
+        "verify": {
+          "broken": 0,
+          "personalBroken": 0
+        }
+      }
+    },
+    {
+      "checkpoint": "app-unchanged",
+      "endpoint": "GET customers/list-customers",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "\u00abregister-1\u00bb",
+            "name": "Ann Example",
+            "email": "ann@example.test",
+            "status": "active",
+            "customFields": {}
+          },
+          {
+            "id": "\u00abregister-2\u00bb",
+            "name": null,
+            "email": null,
+            "status": "erased",
+            "customFields": {}
+          }
+        ],
+        "total": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,355 @@
+{
+  "steps": [
+    {
+      "step": "fresh-stub",
+      "endpoint": "POST billing/place-order",
+      "status": 501,
+      "body": {
+        "error": "NOT_IMPLEMENTED",
+        "message": "The custom stub order-limit is not written yet",
+        "details": {
+          "errorCode": "STUB_EMPTY",
+          "stub": "order-limit"
+        }
+      }
+    },
+    {
+      "step": "status-fresh",
+      "endpoint": "CUSTOM status",
+      "status": 200,
+      "body": {
+        "name": "order-limit",
+        "seat": "command",
+        "state": "fresh",
+        "signature": "8637041967b8daf4",
+        "written": "8637041967b8daf4",
+        "body": "custom/orderLimit.ts"
+      }
+    },
+    {
+      "step": "status-policy-fresh",
+      "endpoint": "CUSTOM status",
+      "status": 200,
+      "body": {
+        "name": "charge-amount",
+        "seat": "policy",
+        "state": "fresh",
+        "signature": "f755422334da19ab",
+        "written": "f755422334da19ab",
+        "body": "custom/chargeAmount.ts"
+      }
+    },
+    {
+      "step": "regenerate-fresh",
+      "endpoint": "GENERATE",
+      "status": 200,
+      "body": {
+        "exit": 0,
+        "build": "skipped"
+      }
+    },
+    {
+      "step": "still-fresh",
+      "endpoint": "STUB-FILE order-limit",
+      "status": 200,
+      "body": {
+        "exists": true,
+        "sha256": "dc266b68eaf5c4f64d702f6aff865539ce46f2ec98aa2ff24ee504e30a8e28a4",
+        "marker": "8637041967b8daf4",
+        "ledger": "dc266b68eaf5c4f64d702f6aff865539ce46f2ec98aa2ff24ee504e30a8e28a4",
+        "fresh": true
+      }
+    },
+    {
+      "step": "fill-order-limit",
+      "endpoint": "STUB-FILE order-limit",
+      "status": 200,
+      "body": {
+        "exists": true,
+        "sha256": "\u00abB1\u00bb",
+        "marker": "8637041967b8daf4",
+        "ledger": "dc266b68eaf5c4f64d702f6aff865539ce46f2ec98aa2ff24ee504e30a8e28a4",
+        "fresh": false
+      }
+    },
+    {
+      "step": "fill-charge-amount",
+      "endpoint": "STUB-FILE charge-amount",
+      "status": 200,
+      "body": {
+        "exists": true,
+        "sha256": "13aa9443adb6e2c9151d44ec97fe52ae5df3d6d757f751f2ac683c8f75b3401c",
+        "marker": "f755422334da19ab",
+        "ledger": "7658dda55447d31f6249df08cd50039b9a4d4c9caa90a130d1c26899b0eb2d3b",
+        "fresh": false
+      }
+    },
+    {
+      "step": "regenerate-owned",
+      "endpoint": "GENERATE",
+      "status": 200,
+      "body": {
+        "exit": 0,
+        "build": "ok"
+      }
+    },
+    {
+      "step": "body-kept",
+      "endpoint": "STUB-FILE order-limit",
+      "status": 200,
+      "body": {
+        "exists": true,
+        "sha256": "\u00abB1\u00bb",
+        "marker": "8637041967b8daf4",
+        "ledger": "dc266b68eaf5c4f64d702f6aff865539ce46f2ec98aa2ff24ee504e30a8e28a4",
+        "fresh": false
+      }
+    },
+    {
+      "step": "status-owned",
+      "endpoint": "CUSTOM status",
+      "status": 200,
+      "body": {
+        "name": "order-limit",
+        "seat": "command",
+        "state": "owned",
+        "signature": "8637041967b8daf4",
+        "written": "8637041967b8daf4",
+        "body": "custom/orderLimit.ts"
+      }
+    },
+    {
+      "step": "small-order",
+      "endpoint": "POST billing/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00absmall-order\u00bb"
+      }
+    },
+    {
+      "step": "big-order",
+      "endpoint": "POST billing/place-order",
+      "status": 409,
+      "body": {
+        "error": "CUSTOM_REFUSAL",
+        "message": "orders above 1000 need a call",
+        "details": {
+          "errorCode": "LIMIT_EXCEEDED",
+          "stub": "order-limit"
+        }
+      }
+    },
+    {
+      "step": "charge-of-o-1",
+      "endpoint": "GET billing/list-charges",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "ch-o-1",
+            "amount": 80
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "free-order",
+      "endpoint": "POST billing/place-order",
+      "status": 200,
+      "body": {
+        "id": "\u00abfree-order\u00bb"
+      }
+    },
+    {
+      "step": "no-charge-of-o-3",
+      "endpoint": "GET billing/list-charges",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "ch-o-1",
+            "amount": 80
+          }
+        ],
+        "total": 1
+      }
+    },
+    {
+      "step": "drift",
+      "endpoint": "GENERATE",
+      "status": 500,
+      "body": {
+        "exit": 1,
+        "build": "skipped"
+      }
+    },
+    {
+      "step": "body-untouched",
+      "endpoint": "STUB-FILE order-limit",
+      "status": 200,
+      "body": {
+        "exists": true,
+        "sha256": "\u00abB1\u00bb",
+        "marker": "8637041967b8daf4",
+        "ledger": "dc266b68eaf5c4f64d702f6aff865539ce46f2ec98aa2ff24ee504e30a8e28a4",
+        "fresh": false
+      }
+    },
+    {
+      "step": "status-drifted",
+      "endpoint": "CUSTOM status",
+      "status": 200,
+      "body": {
+        "name": "order-limit",
+        "seat": "command",
+        "state": "drifted",
+        "signature": "98764eebdfa1f548",
+        "written": "8637041967b8daf4",
+        "body": "custom/orderLimit.ts"
+      }
+    },
+    {
+      "step": "old-app-still-runs",
+      "endpoint": "POST billing/place-order",
+      "status": 409,
+      "body": {
+        "error": "CUSTOM_REFUSAL",
+        "message": "orders above 1000 need a call",
+        "details": {
+          "errorCode": "LIMIT_EXCEEDED",
+          "stub": "order-limit"
+        }
+      }
+    },
+    {
+      "step": "adopt",
+      "endpoint": "CUSTOM adopt",
+      "status": 200,
+      "body": {
+        "adopted": "order-limit"
+      }
+    },
+    {
+      "step": "adopted-fresh",
+      "endpoint": "STUB-FILE order-limit",
+      "status": 200,
+      "body": {
+        "exists": true,
+        "sha256": "7f844addc7548588bcfe8ba02cec1600ade49755c5ea3a8dd593d7e257537eb8",
+        "marker": "98764eebdfa1f548",
+        "ledger": "7f844addc7548588bcfe8ba02cec1600ade49755c5ea3a8dd593d7e257537eb8",
+        "fresh": true
+      }
+    },
+    {
+      "step": "regenerate-v2",
+      "endpoint": "GENERATE",
+      "status": 200,
+      "body": {
+        "exit": 0,
+        "build": "ok"
+      }
+    },
+    {
+      "step": "policy-still-owned",
+      "endpoint": "CUSTOM status",
+      "status": 200,
+      "body": {
+        "name": "charge-amount",
+        "seat": "policy",
+        "state": "owned",
+        "signature": "f755422334da19ab",
+        "written": "f755422334da19ab",
+        "body": "custom/chargeAmount.ts"
+      }
+    },
+    {
+      "step": "adopted-stub-empty",
+      "endpoint": "POST billing/place-order",
+      "status": 501,
+      "body": {
+        "error": "NOT_IMPLEMENTED",
+        "message": "The custom stub order-limit is not written yet",
+        "details": {
+          "errorCode": "STUB_EMPTY",
+          "stub": "order-limit"
+        }
+      }
+    },
+    {
+      "step": "delete-body",
+      "endpoint": "STUB-FILE charge-amount",
+      "status": 200,
+      "body": {
+        "exists": false,
+        "sha256": null,
+        "marker": null,
+        "ledger": "7658dda55447d31f6249df08cd50039b9a4d4c9caa90a130d1c26899b0eb2d3b",
+        "fresh": false
+      }
+    },
+    {
+      "step": "regenerate-after-delete",
+      "endpoint": "GENERATE",
+      "status": 200,
+      "body": {
+        "exit": 0,
+        "build": "skipped"
+      }
+    },
+    {
+      "step": "body-back",
+      "endpoint": "STUB-FILE charge-amount",
+      "status": 200,
+      "body": {
+        "exists": true,
+        "sha256": "7658dda55447d31f6249df08cd50039b9a4d4c9caa90a130d1c26899b0eb2d3b",
+        "marker": "f755422334da19ab",
+        "ledger": "7658dda55447d31f6249df08cd50039b9a4d4c9caa90a130d1c26899b0eb2d3b",
+        "fresh": true
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "events",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00abfree-order\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abfree-order\u00bb",
+            "items": 1,
+            "total": 0
+          }
+        },
+        {
+          "aggregate": "charge",
+          "aggregateId": "ch-o-1",
+          "event": "created",
+          "playhead": 1,
+          "payload": {
+            "id": "ch-o-1",
+            "amount": 80
+          }
+        },
+        {
+          "aggregate": "order",
+          "aggregateId": "\u00absmall-order\u00bb",
+          "event": "placed",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00absmall-order\u00bb",
+            "items": 2,
+            "total": 40
+          }
+        }
+      ]
+    }
+  ]
+}

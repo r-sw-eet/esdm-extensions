@@ -1,0 +1,142 @@
+# C4 scenario: export - the 0008 export amendment (blueprint 0.6, R17-108 to R17-120). 312 companies
+# in two tenants: more than one page of 200 can hold. The export answers every row under the same
+# parameters, row rule and order as the paged query, as CSV, JSON or PDF, and in the background on
+# request. The runner signs test tokens as in audit-log.yaml. New step keys are in
+# ../README.md, "Runner contract additions of 0.6".
+app: directory
+model: esdm-extensions/examples/0008-export-import/model
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  pa:      { sub: u-pa, roles: [platform-admin] }
+  admin-1: { sub: u-ann, tenant: t-1, roles: [company-admin] }
+  admin-2: { sub: u-bob, tenant: t-2, roles: [company-admin] }
+  nobody:  { sub: u-x, tenant: t-1, roles: [] }
+
+steps:
+  - name: seed-t1
+    post: companies/register-company
+    as: admin-1
+    repeat: 309
+    body: { tenantId: t-1, externalId: "A-$i", name: "Firma $i", city: Musterstadt, district: MS, listedOn: "2026-11-02" }
+    expect: 200
+  - { name: acme, post: companies/register-company, as: admin-1, body: { tenantId: t-1, externalId: A-0, name: "=Acme Fräsen", city: "Südstadt", district: SD, contactPhone: "+495550", listedOn: "2026-11-01" }, expect: 200 }
+  - { name: beta, post: companies/register-company, as: admin-2, body: { tenantId: t-2, externalId: B-1, name: "Beta Werk", city: Testdorf, district: KR, listedOn: "2026-10-01" }, expect: 200 }
+  - { name: delta, post: companies/register-company, as: admin-2, body: { tenantId: t-2, externalId: B-2, name: "Delta Draht", city: Beispielheim, district: KR, contactPhone: "+495551", listedOn: "2026-10-02" }, capture: DELTA, expect: 200 }
+  - { name: all-rows, get: "companies/find-companies?pageSize=200", as: pa, poll: true, min_rows: 200 }
+
+checkpoints:
+  # R17-114.every-row-in-order: one JSON file with all 312 rows, in the order of the paged query.
+  - name: json-all
+    get: "companies/find-companies/export?format=json&sort=name"
+    as: pa
+    within: 60s
+    expect:
+      status: 200
+      headers: { Cache-Control: "private, no-store", X-Export-Total: "312" }
+      header: Content-Disposition
+      total: 312
+      complete: true
+      items-count: 312
+      pages-equal: "companies/find-companies?sort=name"
+  # R17-116.csv-shape: the model's column names, the formula guard, the joined personal value.
+  - name: csv-all
+    get: "companies/find-companies/export?format=csv&sort=name"
+    as: pa
+    expect:
+      status: 200
+      headers: { Content-Type: "text/csv; charset=utf-8", X-Export-Total: "312" }
+      csv:
+        header: [id, Mandant, Nr, Firma, Ort, Bezirk, Telefon, Seit, status]
+        rows: 312
+        lines: [ { line: 2, Nr: A-0, Firma: "'=Acme Fräsen", Ort: "Südstadt", Telefon: "'+495550", Seit: "2026-11-01" } ]
+  # R17-116.csv-shape: `columns` picks and orders columns; `delimiter` and `bom` shape the file.
+  - name: csv-columns
+    get: "companies/find-companies/export?format=csv&sort=name&columns=Nr,Firma&delimiter=;&bom=true"
+    as: pa
+    expect:
+      status: 200
+      csv: { delimiter: ";", bom: true, header: [Nr, Firma], rows: 312, lines: [ { line: 2, Nr: A-0, Firma: "'=Acme Fräsen" } ] }
+  - name: bad-column
+    get: "companies/find-companies/export?format=csv&columns=Nr,Farbe"
+    as: pa
+    expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: columns } } }
+
+  # R17-115.row-rule: a caller of another tenant exports only its own rows.
+  - name: json-tenant-2
+    get: "companies/find-companies/export?format=json&sort=name"
+    as: admin-2
+    expect: { status: 200, total: 2, items: [ { name: "Beta Werk" }, { name: "Delta Draht" } ] }
+  - name: filtered
+    get: "companies/find-companies/export?format=json&districts=SD"
+    as: admin-1
+    expect: { status: 200, total: 1, items: [ { externalId: A-0 } ] }
+
+  # R17-114.paging-refused, R17-115.row-rule: paging and unknown formats are refused; the actor list holds.
+  - { name: page-refused, get: "companies/find-companies/export?format=json&page=2", as: pa, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: page } } } }
+  - { name: no-format, get: "companies/find-companies/export", as: pa, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: format } } } }
+  - { name: xlsx-refused, get: "companies/find-companies/export?format=xlsx", as: pa, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: format } } } }
+  - { name: not-actor, get: "companies/find-companies/export?format=csv", as: nobody, expect: 403 }
+  - { name: no-token, get: "companies/find-companies/export?format=csv", expect: 401 }
+
+  # R17-117.erased-empty: a forgotten contact is an empty cell.
+  - { name: forget-delta, post: companies/forget-company-contact, as: pa, body: { id: $DELTA }, expect: 200 }
+  - name: csv-after-forget
+    get: "companies/find-companies/export?format=csv&sort=name"
+    as: admin-2
+    expect:
+      csv: { rows: 2, lines: [ { line: 3, Firma: "Delta Draht", Telefon: "" } ] }
+    absent: ["+495551"]
+
+  # R17-118.pdf: the template's title, header and column titles in the asked locale, and the rows.
+  - name: pdf-en
+    get: "companies/find-companies/export?format=pdf&sort=name&locale=en"
+    as: admin-2
+    expect:
+      status: 200
+      headers: { Content-Type: application/pdf }
+      pdf-text: ["Companies in the directory", "2 companies", "Company", "City", "Listed since", "Beta Werk", "Delta Draht", "Page 1 of 1"]
+  - name: pdf-de-default
+    get: "companies/find-companies/export?format=pdf&sort=name"
+    as: admin-2
+    headers: { Accept-Language: "fr, de;q=0.8" }
+    expect: { status: 200, pdf-text: ["Firmen im Verzeichnis", "Firma", "Beta Werk"] }
+  - name: pdf-empty
+    get: "companies/find-companies/export?format=pdf&districts=XX&locale=en"
+    as: admin-2
+    expect: { status: 200, pdf-text: ["No company matches the filter."] }
+
+  # R17-108.large-goes-background, R17-110.download: a job on request; the file is the same rows.
+  - name: async-json
+    get: "companies/find-companies/export?format=json&sort=name"
+    as: pa
+    headers: { Prefer: respond-async }
+    capture: { JOB: job }
+    expect: { status: 202, headers: { Preference-Applied: respond-async, Location: /exports/$JOB }, body: { status: queued, door: find-companies/export, format: json } }
+  - name: async-ready
+    get: exports/$JOB
+    as: pa
+    within: 60s
+    expect: { status: 200, body: { status: ready, total: 312 } }
+  - name: async-file
+    get: exports/$JOB/file
+    as: pa
+    expect: { status: 200, headers: { X-Export-Total: "312" }, total: 312, complete: true, items-count: 312 }
+  - { name: async-not-owner, get: exports/$JOB/file, as: admin-1, expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: exports } } } }
+
+  # R17-119.too-large: above `export-max` the export is refused before the first byte; a narrower
+  # filter passes.
+  - name: ten-more
+    post: companies/register-company
+    as: admin-1
+    repeat: 10
+    body: { tenantId: t-1, externalId: "N-$i", name: "Neu $i", city: Musterstadt, district: MS, listedOn: "2026-12-01" }
+    expect: 200
+  - name: too-large
+    get: "companies/find-companies/export?format=csv"
+    as: pa
+    within: 60s
+    expect: { status: 400, code: EXPORT_TOO_LARGE, body: { details: { total: 322, limit: 320 } } }
+  - { name: narrowed, get: "companies/find-companies/export?format=csv&districts=KR", as: pa, expect: { status: 200, csv: { rows: 2 } } }
+
+  # R17-120.export-log: one log line per export, never a value.
+  - { name: export-log, dev: logs, log-contains: ["find-companies/export"], absent: ["+495550"] }

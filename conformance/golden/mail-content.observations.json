@@ -1,0 +1,457 @@
+{
+  "steps": [
+    {
+      "step": "list-german",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-german\u00bb"
+      }
+    },
+    {
+      "step": "mail-german",
+      "endpoint": "RECEIVED outbound postbox",
+      "status": 200,
+      "body": {
+        "total": 2,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 500,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "list-british",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-british\u00bb"
+      }
+    },
+    {
+      "step": "mail-british",
+      "endpoint": "RECEIVED outbound postbox",
+      "status": 200,
+      "body": {
+        "total": 3,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 500,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "194",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:2:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "hello@bergmann.test",
+              "subject": "Welcome, Bergmann <Ltd>",
+              "text": "Hello Bergmann <Ltd>,\n\nyour company is now listed.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"hello@bergmann.test\",\"subject\":\"Welcome, Bergmann <Ltd>\",\"text\":\"Hello Bergmann <Ltd>,\\n\\nyour company is now listed.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "list-french",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-french\u00bb"
+      }
+    },
+    {
+      "step": "mail-french",
+      "endpoint": "RECEIVED outbound postbox",
+      "status": 200,
+      "body": {
+        "total": 4,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 500,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "194",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:2:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "hello@bergmann.test",
+              "subject": "Welcome, Bergmann <Ltd>",
+              "text": "Hello Bergmann <Ltd>,\n\nyour company is now listed.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"hello@bergmann.test\",\"subject\":\"Welcome, Bergmann <Ltd>\",\"text\":\"Hello Bergmann <Ltd>,\\n\\nyour company is now listed.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "199",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:3:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "bonjour@cartier.test",
+              "subject": "Willkommen, Cartier SA",
+              "text": "Hallo Cartier SA,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"bonjour@cartier.test\",\"subject\":\"Willkommen, Cartier SA\",\"text\":\"Hallo Cartier SA,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "step": "list-no-locale",
+      "endpoint": "POST listing/list-company",
+      "status": 200,
+      "body": {
+        "id": "\u00ablist-no-locale\u00bb"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "mails",
+      "endpoint": "RECEIVED outbound postbox",
+      "status": 200,
+      "body": {
+        "total": 5,
+        "items": [
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 500,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "200",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:1:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "welcome@acme.test",
+              "subject": "Willkommen, Acme Fr\u00e4sen",
+              "text": "Hallo Acme Fr\u00e4sen,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"welcome@acme.test\",\"subject\":\"Willkommen, Acme Fr\u00e4sen\",\"text\":\"Hallo Acme Fr\u00e4sen,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "194",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:2:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "hello@bergmann.test",
+              "subject": "Welcome, Bergmann <Ltd>",
+              "text": "Hello Bergmann <Ltd>,\n\nyour company is now listed.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"hello@bergmann.test\",\"subject\":\"Welcome, Bergmann <Ltd>\",\"text\":\"Hello Bergmann <Ltd>,\\n\\nyour company is now listed.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "199",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:3:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "bonjour@cartier.test",
+              "subject": "Willkommen, Cartier SA",
+              "text": "Hallo Cartier SA,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"bonjour@cartier.test\",\"subject\":\"Willkommen, Cartier SA\",\"text\":\"Hallo Cartier SA,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          },
+          {
+            "method": "POST",
+            "path": "/smtp/email",
+            "answered": 200,
+            "headers": {
+              "accept": "*/*",
+              "accept-encoding": "gzip,br",
+              "accept-language": "*",
+              "api-key": "c4-outbound-key",
+              "content-length": "194",
+              "content-type": "application/json",
+              "host": "mock:9000",
+              "idempotency-key": "handler_send_welcome_mail_1:4:0",
+              "user-agent": "Deno/2.9.2"
+            },
+            "body": {
+              "to": "info@delta.test",
+              "subject": "Willkommen, Delta GmbH",
+              "text": "Hallo Delta GmbH,\n\nIhre Firma ist jetzt im Verzeichnis.\n",
+              "sender": {
+                "name": "Directory",
+                "email": "noreply@directory.example"
+              }
+            },
+            "raw": "{\"to\":\"info@delta.test\",\"subject\":\"Willkommen, Delta GmbH\",\"text\":\"Hallo Delta GmbH,\\n\\nIhre Firma ist jetzt im Verzeichnis.\\n\",\"sender\":{\"name\":\"Directory\",\"email\":\"noreply@directory.example\"}}"
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "calls",
+      "endpoint": "GET mock/postbox/calls",
+      "status": 200,
+      "body": {
+        "capability": "send-welcome-mail",
+        "attempts": 5
+      }
+    },
+    {
+      "checkpoint": "logs",
+      "endpoint": "DEV logs",
+      "status": 200,
+      "body": "worker-1  | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\nworker-1  | {\"externalCall\":\"postbox.send-welcome-mail\",\"attempt\":1,\"status\":500}\nworker-1  | {\"externalCall\":\"postbox.send-welcome-mail\",\"attempt\":2,\"status\":200}\nworker-1  | {\"externalCall\":\"postbox.send-welcome-mail\",\"attempt\":1,\"status\":200}\nworker-1  | {\"externalCall\":\"postbox.send-welcome-mail\",\"attempt\":1,\"status\":200}\nworker-1  | {\"externalCall\":\"postbox.send-welcome-mail\",\"attempt\":1,\"status\":200}\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[HttpApi] INFO :: Started HTTP API on http://0.0.0.0:3100\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR652MKEE1K3M5SZ9NA64) :: REQ: [GET] /health\u001b[39m\napi-1     | \u001b[34m[Nimbus] INFO :: MongoConnectionManager :: Successfully connected\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR652MKEE1K3M5SZ9NA64) :: RES: [GET] /health - 32ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR6Y8VF8NBE8XWB5ETFBH) :: REQ: [GET] /health/ready\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR6Y8VF8NBE8XWB5ETFBH) :: RES: [GET] /health/ready - 2ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR6YF15K7JJ165T801PTN) :: REQ: [POST] /listing/list-company\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR6YF15K7JJ165T801PTN) :: RES: [POST] /listing/list-company - 20ms\u001b[39m\napi-1     | Deno.serve: request.signal aborts on successful responses (legacy behavior). To detect when a request has been fully delivered use the `completed` promise on the handler's info argument. Move cleanup to the handler's return path, or opt in to the new behavior with --unstable-no-legacy-abort. See https://docs.deno.com/go/unstable-no-legacy-abort\napi-1     | \u001b[34m[API] INFO (01M9WSR8XZHP1E03TTBZ5MVXS4) :: REQ: [POST] /listing/list-company\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR8XZHP1E03TTBZ5MVXS4) :: RES: [POST] /listing/list-company - 5ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR9XJJMKFKZ08M4CAKJRT) :: REQ: [POST] /listing/list-company\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSR9XJJMKFKZ08M4CAKJRT) :: RES: [POST] /listing/list-company - 4ms\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSRAX3C18C0PDSAFMWW92N) :: REQ: [POST] /listing/list-company\u001b[39m\napi-1     | \u001b[34m[API] INFO (01M9WSRAX3C18C0PDSAFMWW92N) :: RES: [POST] /listing/list-company - 5ms\u001b[39m\n"
+    }
+  ]
+}

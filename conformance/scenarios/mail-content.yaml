@@ -1,0 +1,50 @@
+# C4 scenario: mail content - proposal 0014 (blueprint 0.6, the mail template rules R17-16 to
+# R17-22). The handler renders welcome.mail.yaml per locale and the outbound mock records every
+# request it received (`received: { outbound: postbox }`, the HTTP recorder of
+# ../README.md, "Runner contract additions of 0.6"). The mock answers the first
+# call of the capability with 500, so one mail arrives twice with one Idempotency-Key.
+app: directory
+model: esdm-extensions/examples/0014-mail-content/model
+wiring: esdm-extensions/examples/0014-mail-content/external-systems
+targets: [nimbus-esdb, nimbus-postgres]
+
+# The mails of two companies have no order between them, so each step waits for its mail.
+steps:
+  - { name: list-german, post: listing/list-company, body: { id: com-1, name: "Acme Fräsen", email: "welcome@acme.test", locale: de }, expect: 200 }
+  - { name: mail-german, received: { outbound: postbox }, within: 60s, expect: { total: 2 } }
+  - { name: list-british, post: listing/list-company, body: { id: com-2, name: "Bergmann <Ltd>", email: "hello@bergmann.test", locale: "EN-gb" }, expect: 200 }
+  - { name: mail-british, received: { outbound: postbox }, within: 60s, expect: { total: 3 } }
+  - { name: list-french, post: listing/list-company, body: { id: com-3, name: "Cartier SA", email: "bonjour@cartier.test", locale: fr }, expect: 200 }
+  - { name: mail-french, received: { outbound: postbox }, within: 60s, expect: { total: 4 } }
+  - { name: list-no-locale, post: listing/list-company, body: { id: com-4, name: "Delta GmbH", email: "info@delta.test" }, expect: 200 }
+
+checkpoints:
+  # R17-17.locale-pick: `de` exactly; `EN-gb` by its primary language without case; `fr` and a
+  # missing locale fall back to `default-locale`.
+  # R17-18.mail-value: the body fields read `mail.subject`, `mail.text` and `mail.sender`.
+  # R17-19.no-escape-in-text: a `<` in a hole arrives as written in a text (only html escapes).
+  - name: mails
+    received: { outbound: postbox }
+    within: 60s
+    expect:
+      total: 5
+      some-items:
+        - method: POST
+          path: /smtp/email
+          body:
+            to: welcome@acme.test
+            subject: "Willkommen, Acme Fräsen"
+            text: "Hallo Acme Fräsen,\n\nIhre Firma ist jetzt im Verzeichnis.\n"
+            sender: { name: Directory, email: noreply@directory.example }
+        - body: { to: hello@bergmann.test, subject: "Welcome, Bergmann <Ltd>", text: "Hello Bergmann <Ltd>,\n\nyour company is now listed.\n" }
+        - body: { to: bonjour@cartier.test, subject: "Willkommen, Cartier SA" }
+        - body: { to: info@delta.test, subject: "Willkommen, Delta GmbH" }
+      # R17-20.same-mail-each-attempt: five requests, four keys: the retried mail kept its key.
+      distinct: { at: headers.idempotency-key, count: 4 }
+  - name: calls
+    get: mock/postbox/calls
+    expect: { capability: send-welcome-mail }
+  # R17-20.words-not-logged: the rendered words never reach a log line.
+  - name: logs
+    dev: logs
+    absent: ["Ihre Firma ist jetzt im Verzeichnis", "your company is now listed"]

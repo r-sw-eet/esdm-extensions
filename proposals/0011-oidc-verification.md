@@ -1,7 +1,7 @@
 # ESDM Extension Proposal 0011: OIDC Verification Config
 
 - **Status:** Accepted in esdm-extensions on 2026-12-14 (not part of upstream ESDM); the early
-  token end amendment added 2026-12-15, see *Implementation status*
+  token end and host platforms amendments added 2026-12-15, see *Implementation status*
 - **Target:** a *convention* over 0004's token check: the app reads its verification keys from an
   OIDC issuer instead of a fixed key. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -228,6 +228,268 @@ EventSourcingDB app in `key` or `issuer` mode with forget now needs PostgreSQL.
 - **Per-user "tokens valid after" times**, as Firebase Auth (`tokensValidAfterTime`) and Keycloak
   (`notBefore`) keep them.
 
+## Amendment (2026-12-15): host platforms
+
+Sign-in when the app runs inside another platform (a tab in a team chat or an office suite): the
+platform's single sign-on token is checked like a token of an OIDC issuer, mapped to 0004's caller,
+and linked to the app's tenants and accounts. No schema change. The example is
+[`examples/0011-host-platforms/`](../examples/0011-host-platforms/).
+
+A business app is more and more often opened inside the platform people work in all day: as a tab
+in a team chat, a side panel in an office suite. The platform signs the user in already and hands
+the tab a token on request (single sign-on). Today the generated app cannot read that token: 0004
+and 0011 know one token source, and the host's users would have to sign in a second time.
+
+This amendment adds host platforms beside the app's own token source:
+
+1. **`hosts:` in `auth.yaml`** names each host's issuer (with the host's tenant id as a placeholder
+   for multi-tenant issuers), audience and claim mapping. The host's keys are fetched as 0011 fetches
+   an issuer's keys.
+2. **The token's `iss` picks the source.** A host token is checked with the host's keys and rules;
+   any other token goes to the app's own source, as today.
+3. **The caller is mapped**: a host user's subject is `<host>:<user id>`, unless the person linked
+   the host account to an app account; the tenant comes from a **tenant link** between the host's
+   organisation and an app tenant.
+4. **Links need proof from both sides.** An app admin starts a link and gets a short code; a host
+   admin of that organisation completes it from inside the host. The same flow links one person's
+   host account to their app account.
+5. **Framing and notifications** are the other two pieces: the [1002
+   amendment](1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing) lets the host frame the app, and the
+   host's activity feed is a channel of [0020](0020-notifications.md).
+
+### Example of host platforms
+
+```yaml
+auth:
+  issue: { privateKey: ${AUTH_PRIVATE_KEY} }
+  audience: directory
+  hosts:
+    - name: chat
+      issuer: https://login.example-host.com/{tenant}/v2.0
+      discovery: https://login.example-host.com/common/v2.0/.well-known/openid-configuration
+      audience: ${HOST_CHAT_AUDIENCE}
+      tenant-claim: tid
+      claims: { subject: oid, actors: roles }
+      admin: "Admin" in claims.roles
+      actors: [company-member]
+      feed: { system: host-chat, call: send-activity }
+```
+
+With `FRAME_ANCESTORS` set to the host's origins, a user opens the app's tab; the tab asks the host
+for a token and sends it as `Authorization: Bearer`. Its `iss` is
+`https://login.example-host.com/9f2.../v2.0`, so the app checks it against the `chat` host. The
+host organisation `9f2...` is linked to app tenant `t-7`; the caller is `{ subject: "chat:5c1...",
+tenant: "t-7", actors: [company-member] }`, and 0004's checks run as for any caller.
+
+### Specification of host platforms
+
+#### 1. Hosts in `auth.yaml`
+
+`hosts` is a list beside the one source of 0004 section 2 (`key`, `issuer` or `issue`), which stays
+required: the host is an extra door in, never the only one.
+
+| Key             | Rule                                                                                                                                                                 |
+|-----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`          | a lower-case name, unique; it prefixes the host's subjects and names the host in links, the feed channel and the catalog                                             |
+| `issuer`        | an absolute HTTPS URL or `${ENV_NAME}`; may hold `{tenant}` once, standing for the host organisation's id                                                            |
+| `discovery`     | the discovery document URL; required when `issuer` holds `{tenant}` (the host's common document), else `<issuer>/.well-known/openid-configuration`                   |
+| `audience`      | required: the app's id at the host                                                                                                                                   |
+| `tenant-claim`  | the claim with the host organisation's id; required with `{tenant}`                                                                                                  |
+| `claims`        | `subject` (required), `actors` and `factor` (optional), as 0004 section 2 and its second factor amendment; without `factor` a host token never shows a second factor |
+| `admin`         | one boolean 0002 expression over `claims` (the verified token claims): who is an admin of the host organisation, for links (section 4)                               |
+| `actors`        | optional: actor names every caller of this host gets beside the mapped ones                                                                                          |
+| `organisations` | optional: a comma list (or `${ENV_NAME}`) of host organisation ids that may sign in; others are refused                                                              |
+| `feed`          | optional: `{ system, call }`, an 0010 outbound call for the activity feed (section 6)                                                                                |
+
+#### 2. Checking a host token
+
+Per request, before 0004's checks:
+
+1. Read the token's `iss` without trusting it yet. It names the source: equal to the app's own
+   issuer (or the app's base URL with `issue`), the own source; matching a host's `issuer` pattern,
+   that host (`{tenant}` matches one path segment); none, `401` `TOKEN_INVALID`. In `key` mode,
+   which has no issuer, every token that matches no host is an own token.
+2. Check the token with that host's keys exactly as 0011 section 2 checks an issuer's: signature,
+   algorithm, `exp`, `nbf`, `aud` against the host's `audience`.
+3. With `{tenant}`: the `iss` value must equal the pattern filled with the token's `tenant-claim`
+   value. A token whose `iss` names another organisation than its own claim is `401`. With
+   `organisations`, the claim must be listed, else `401`.
+4. A host token with an `act` claim is `401`: acting as another user (0004 section 7) uses the app's
+   own tokens only.
+
+The keys of each host are fetched, cached and refreshed as 0011 sections 2 and 3 say, each host on
+its own; `/health` shows `auth: degraded` naming the host when its refresh fails. A host whose keys
+are not loaded at start keeps the app not ready, like the own issuer. With `{tenant}` the discovery
+document is the host's common one, whose `issuer` is itself a pattern: it is not compared, and only
+its `jwks_uri` is used. Every failure in this section is the one `401` body of the token check.
+
+#### 3. The caller
+
+| Caller field     | Value                                                                                                                                                           |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `caller.subject` | the linked app subject (section 4) when the host account is linked; else `<host name>:<subject claim>`                                                          |
+| `caller.tenant`  | the app tenant linked to the token's host organisation (section 4); null when the organisation is not linked                                                    |
+| `caller.actors`  | the mapped `actors` claim, plus the host's `actors` list; a linked person's other rights come from custom roles (0004 section 6), which follow `caller.subject` |
+| `caller.host`    | `{ name, organisation, user }`: the host, its organisation id and the user's id at the host                                                                     |
+
+- `caller.host` is a new value source for 0002 (an access rule may say `caller.host != null`) and is
+  stored in the event's caller metadata beside `subject` and `tenant`. It holds ids only.
+- Custom roles (0004 section 6) work by `caller.subject` and `caller.tenant` as for any caller.
+- An unlinked organisation gives a null tenant, so every row rule that reads `caller.tenant` fails
+  closed, and doors that need a tenant refuse. The first thing a new organisation does is the link.
+
+#### 4. Links
+
+The generator adds four commands to the `access` context of 0004 (which then exists also without
+custom roles). The doors stay under `access/`; their events live in store contexts of their own
+(`host-links`, `host-tenants`, `host-accounts`):
+
+| Command                 | Called by                                                                           | Event                                                                         |
+|-------------------------|-------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| `start-host-link`       | an app caller with an actor of `role-admins` and a tenant, with an own-source token | `host-link-started` (link id, tenant, host, kind `tenant`, expires)           |
+| `complete-host-link`    | a host caller for whom the host's `admin` rule is true, with `{ code }`             | `host-tenant-linked` (host, organisation, tenant)                             |
+| `start-account-link`    | any app caller with an own-source token                                             | `host-link-started` (link id, subject, tenant, host, kind `account`, expires) |
+| `complete-account-link` | a host caller, with `{ code }`                                                      | `host-account-linked` (host, host user, subject, the tenant the start recorded) |
+
+and `unlink-host-tenant` (role-admins of that tenant) and `unlink-host-account` (the person or a
+role-admin) with their events.
+
+- The code is 8 random characters from the alphabet HOST_LINK_ALPHABET (20 consonants, as RFC 8628
+  suggests), shown as `XXXX-XXXX`, read without case, hyphens or spaces. It is valid
+  `HOST_LINK_CODE_MS`, single use, stored only as its hash in PostgreSQL (`host_link_codes`), and
+  never in an event or a log: not even its hash goes into an event, since a short code's hash is
+  found by trying every code.
+- The two complete doors take a rate limit of HOST_LINK_RATE by default (the 1002 rate limits
+  amendment), so a code cannot be guessed in its ten minutes.
+- An account link joins two accounts of the same customer only: `complete-account-link` is refused
+  (`403 ACCESS_DENIED`) unless the host organisation is linked to the tenant the person had when
+  they started the link (both null in an app without tenants).
+- So a tenant link needs two proofs: an admin of the app tenant made the code, an admin of the host
+  organisation used it. Neither side alone can pull the other's people into its tenant.
+- A host organisation links to one app tenant; a second `complete-host-link` for it is `409
+  CONFLICT`, `details.errorCode` `HOST_TENANT_LINKED`. An app tenant may link several organisations.
+- A wrong, used or expired code, and a code of another host or kind, is `401`, `details.errorCode`
+  `TOKEN_INVALID` (R15-26's answer). On a complete door a token of the own source is `403
+  ACCESS_DENIED`, and a host token without an organisation is `403` on `complete-host-link` before
+  the code is read.
+- The links are read models of the `access` context (`host-tenants`, `host-accounts`), applied before
+  the link command answers (the bounded wait of 0004 section 6).
+- The commands refuse acting-as, like every command of `access`.
+
+#### 5. Framing
+
+A host shows the app in a frame. The app allows that only when `FRAME_ANCESTORS` lists the host's
+origins ([1002 amendment](1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing) section 6). A model with `hosts`
+and no `FRAME_ANCESTORS` starts, and `/health` says `framing: denied`, so the reason for a blank tab
+is visible. The app never relies on cookies (R15-2), so the browser's third-party cookie rules
+inside the frame do not break sign-in.
+
+#### 6. The host activity feed (a channel of 0020)
+
+A host's `feed` names an 0010 outbound call that posts to the host's activity feed API. A 0020
+notification with the channel `host-feed: { host: chat }` delivers to each recipient whose subject
+belongs to that host: an unlinked `chat:<user>` subject, or a linked subject with a
+`host-accounts` row for that host. The call gets the holes `{user}` (the host user id) and
+`{organisation}`, and the body fields `title`, `text` and `link` rendered by 0020: its `params` and
+`body` `from` expressions read one value, `feed: {user, organisation, title, text, link, locale}`,
+as a 0020 mail call reads `mail`. The call's `auth`
+is the app's own credential at the host (an 0010 auth entry); calling on behalf of the user is out of
+scope. Delivery, retries and `Idempotency-Key` are 0020's.
+
+#### 7. Personal data (0003)
+
+- A host user id is an opaque id: `none` data, like any subject.
+- `forget` of a linked subject deletes its `host-accounts` rows after the forget write (retried,
+  repeated at boot), so the host account is no longer that person. Tenant links hold no person and
+  stay.
+- The export of 0019 lists the person's account links (host, host user id, linked at).
+
+#### 8. Conformance
+
+A C4 scenario with two OIDC issuer containers (the app's own and a host whose issuer has a tenant
+placeholder), keys the runner generates:
+
+- a host token of an unlinked organisation passes a public door and gets `403` on a door with a row
+  rule that reads the tenant;
+- an app admin starts a link; a host user without the admin claim completing it is refused; a host
+  admin completes it; the next host token's caller has the linked tenant;
+- a host token whose `iss` names organisation A while its `tid` is B is `401`; an organisation not
+  in `organisations` is `401`; an `act` claim is `401`;
+- an account link makes the host caller's subject the app subject, and an event written through the
+  host carries the app subject and `caller.host`;
+- a second link of the same organisation is `409 HOST_TENANT_LINKED`; a used code is `401`;
+- the app's own tokens still pass unchanged;
+- a 0020 notification with `host-feed` reaches the mock feed with the host user id.
+
+### What the generator compiles host platforms to
+
+```
+// before 0004's checks
+src = sourceFor(unverifiedIss(token))                  // own, a host, or 401
+claims = verify(token, keysOf(src))                    // 0011 rules, per source
+if src.host:
+    if src.tenantPattern and iss != fill(src.issuer, claims[src.tenantClaim]): return 401
+    if claims.act: return 401
+    user = claims[src.claims.subject]; org = claims[src.tenantClaim]
+    caller = { subject: hostAccounts.get(src.name, user) ?? src.name + ":" + user,
+               tenant: hostTenants.get(src.name, org),
+               actors: mapped(claims) + src.actors + linkedAccountActors,
+               host: { name: src.name, organisation: org, user } }
+// then 0004's checks, unchanged
+```
+
+### How host platforms compose
+
+- **0004.** The caller and every check after it; the `access` context gains the link commands;
+  `caller.host` joins the metadata.
+- **0011.** Each host is checked like an issuer, with its own key cache and health line.
+- **0003.** Forget removes account links; host ids are `none`.
+- **0010.** The feed is an outbound call.
+- **0019.** The export lists account links.
+- **0020.** The `host-feed` channel.
+- **1002 amendment.** `FRAME_ANCESTORS`.
+- **1003.** The catalog lists each host and its health; `/_dev` shows the links.
+- **1004.** A second security scheme per host (`openIdConnectUrl` its discovery URL) beside the app's
+  own; every gated operation accepts either.
+
+### Backwards compatibility of host platforms
+
+`auth.yaml` without `hosts` works as before. The caller metadata gains `host` only for events
+written through a host.
+
+### Out of scope for host platforms
+
+- **Calling the host's APIs on behalf of the user** (an on-behalf-of token exchange). The feed uses
+  the app's own credential.
+- **The host side**: the app manifest, the tab's script that asks the host for a token, the host's
+  admin consent. These are files of the product, not of the generated app.
+- **Chat bots and message extensions** of a host (the app answering inside a chat).
+
+- **Joining by e-mail**: accounts link by the short code only, never by a
+  matching e-mail address, since a host's e-mail claim is not always verified by the host.
+
+### Open points of host platforms
+
+- **Several app tenants per host organisation** (a large customer with departments). One link per
+  organisation for now.
+
+### Constants of host platforms
+
+| Name               | Value                                         |
+|--------------------|-----------------------------------------------|
+| HOST_LINK_CODE_MS  | 600 000 (ten minutes)                         |
+| HOST_LINK_ALPHABET | `BCDFGHJKLMNPQRSTVWXZ`, 8 characters          |
+| HOST_LINK_RATE     | `10/1h`, key `caller`, on both complete doors |
+
+### Prior art for host platforms
+
+- **Single sign-on for tabs in team chat platforms** (the tab asks the host for a token issued for
+  the app's audience; the app validates it as an OIDC token).
+- **Multi-tenant issuer validation**: an issuer URL with the tenant id in its path, checked against
+  the token's tenant claim.
+- **Device and account linking by short code** (RFC 8628 shows a code on one side and confirms it
+  on the other).
+
 ## Validation
 
 Errors, raised by the generator's lint (beside 0004 E5):
@@ -236,10 +498,19 @@ Errors, raised by the generator's lint (beside 0004 E5):
 |------|-------------------------------------------------------------------------|
 | E1   | `issuer` is not an absolute HTTPS URL or a `${ENV_NAME}` reference.     |
 | E2   | A claim path in `claims` is empty or has an empty segment.              |
+| E3   | Two hosts with one name; a name that is not lower-case letters and digits; a host issuer equal to the own issuer (host platforms amendment). |
+| E4   | `{tenant}` more than once, or without `tenant-claim` and `discovery`.                                                                    |
+| E5   | A host without `audience` or `claims.subject`; `actors` naming an actor that does not exist.                                             |
+| E6   | `admin` is not one boolean 0002 expression over `claims`; a model with `hosts` and without `role-admins` on the domain (no one can start a tenant link). |
+| E7   | `feed` naming no outbound call of 0010; a 0020 `host-feed` channel naming a host without `feed`.                                         |
 | E8   | `logout.backChannel` outside `issuer` mode (early token end amendment). |
 | E9   | `logout.backChannel` without `logout.clientId`.                         |
 
-The codes E3 to E7 are reserved.
+Warnings:
+
+| Code | Rule                                                                                                                 |
+|------|----------------------------------------------------------------------------------------------------------------------|
+| W1   | A host with a `{tenant}` issuer and no `organisations` list: any organisation may sign in (host platforms amendment). |
 
 ## What the generator compiles it to
 
@@ -265,7 +536,8 @@ Without `issuer`, 0004's fixed key applies unchanged.
 ## Out of scope
 
 - Sign-in flows: redirects, code exchange, refresh tokens, sessions, front-channel logout.
-- Several issuers per app.
+- Several own issuers per app (a host of the host platforms amendment is an extra source, not a
+  second own issuer).
 - Token introspection (asking the issuer about an opaque token on every request).
 - Token issuing.
 
@@ -283,6 +555,14 @@ esdm-2-nimbus 0.5.0 (blueprint 0.5), on both event stores, with all codes. Its e
 runner's own issuer (a container on the run's compose network). The rules are R16-47 to R16-49 of
 the blueprint.
 
+The [host platforms amendment](#amendment-2026-12-15-host-platforms) is implemented in esdm-2-nimbus
+0.6.0 (blueprint 0.6), on both event stores, with all codes. Its example is
+[`examples/0011-host-platforms/`](../examples/0011-host-platforms/), and the C4 scenario
+[`host-platforms.yaml`](../conformance/scenarios/host-platforms.yaml) runs it with the runner's own
+issuer and a host issuer whose URL holds the tenant. The rules are R17-140 to R17-157 of the
+blueprint; the `host-feed` channel (R17-156) is tested in the scenario of
+[0020](0020-notifications.md). Not built yet: the account links in the export of 0019 (section 7).
+
 ## Prior art
 
 - **OIDC Discovery 1.0** and **RFC 8414**: the discovery document and `jwks_uri`.
@@ -298,3 +578,5 @@ the blueprint.
 - OIDC Back-Channel Logout 1.0: https://openid.net/specs/openid-connect-backchannel-1_0.html
 - RFC 9700: https://www.rfc-editor.org/rfc/rfc9700.html
 - [0003](0003-data-classes.md)
+- RFC 8628: https://www.rfc-editor.org/rfc/rfc8628
+- [0019](0019-personal-data-export.md), [0020](0020-notifications.md)

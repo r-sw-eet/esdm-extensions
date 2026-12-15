@@ -1,0 +1,97 @@
+# C4 scenario: custom code - proposal 1005 (blueprint 0.6, R17-158 to R17-171).
+# The runner drives the generator itself: `generate:` regenerates the app into the same output folder
+# (with another model when given), rebuilds and restarts it; `stub-file:` reads, writes or deletes a
+# stub's body through the ledger; `custom:` runs the generator's own verbs. A body text is given per
+# language; `$marker` in it becomes the marker line of the stub's current signature. New step keys:
+# ../README.md, "Runner contract additions of 0.6".
+app: shop
+model: esdm-extensions/examples/1005-custom-code/model
+targets: [nimbus-esdb, nimbus-postgres]
+
+steps:
+  # R17-167.fresh-body-501: a fresh command stub answers "not implemented".
+  - name: fresh-stub
+    post: billing/place-order
+    body: { id: o-0, items: 1, total: 10 }
+    expect: { status: 501, code: STUB_EMPTY, body: { details: { stub: order-limit } } }
+  # R17-165.status-and-adopt: both stubs are fresh after the first generation.
+  - { name: status-fresh, custom: [status, order-limit], expect: { exit: 0, state: fresh, seat: command } }
+  - { name: status-policy-fresh, custom: [status, charge-amount], expect: { exit: 0, state: fresh, seat: policy } }
+  # R17-162.fresh-regenerates: an untouched body is rewritten freely and stays fresh.
+  - { name: regenerate-fresh, generate: { build: false }, expect: { exit: 0 } }
+  - { name: still-fresh, stub-file: { stub: order-limit }, expect: { exists: true, fresh: true } }
+
+  # R17-162.edit-survives: a filled body is owned and the next generation keeps it byte for byte.
+  - name: fill-order-limit
+    stub-file:
+      stub: order-limit
+      write:
+        typescript: |
+          // $marker
+          import type { OrderLimit } from '../src/custom/orderLimit.interface.ts';
+
+          export const orderLimit: OrderLimit = async ({ data }) =>
+              data.total > 1000 ? { code: 'LIMIT_EXCEEDED', message: 'orders above 1000 need a call' } : 'ok';
+    capture: { B1: sha256 }
+    expect: { exists: true, fresh: false }
+  - name: fill-charge-amount
+    stub-file:
+      stub: charge-amount
+      write:
+        typescript: |
+          // $marker
+          import type { ChargeAmount } from '../src/custom/chargeAmount.interface.ts';
+
+          export const chargeAmount: ChargeAmount = async ({ event }) =>
+              event.total === 0 ? 'skip' : { id: `ch-${event.id}`, amount: event.total * 2 };
+    expect: { exists: true, fresh: false }
+  # The app still builds with both bodies, and restarts on them.
+  - { name: regenerate-owned, generate: {}, expect: { exit: 0, build: ok } }
+  - { name: body-kept, stub-file: { stub: order-limit }, expect: { exists: true, sha256: $B1, fresh: false } }
+  - { name: status-owned, custom: [status, order-limit], expect: { exit: 0, state: owned } }
+
+  # R17-166.command-seat: the stub passes and refuses with a declared code.
+  - { name: small-order, post: billing/place-order, body: { id: o-1, items: 2, total: 40 }, expect: 200 }
+  - name: big-order
+    post: billing/place-order
+    body: { id: o-2, items: 9, total: 5000 }
+    expect:
+      status: 409
+      code: LIMIT_EXCEEDED
+      body: { error: CUSTOM_REFUSAL, message: "orders above 1000 need a call", details: { stub: order-limit } }
+  # R17-168.policy-seat: the policy sends the command data its stub computed; `skip` sends none.
+  - name: charge-of-o-1
+    get: billing/list-charges
+    within: 30s
+    expect: { rows: [{ id: ch-o-1, amount: 80 }] }
+  - { name: free-order, post: billing/place-order, body: { id: o-3, items: 1, total: 0 }, expect: 200 }
+  - { name: no-charge-of-o-3, get: billing/list-charges, expect: { total: 1 } }
+
+  # R17-163.drift-refused: the second model adds a field to place-order; the owned body was written
+  # for the old signature, so the generation is refused, names the stub and writes nothing.
+  - name: drift
+    generate: { model: esdm-extensions/examples/1005-custom-code/model-v2 }
+    expect: { exit: 1, build: skipped, output-contains: ["1005-E3", "order-limit", "custom adopt"] }
+  - { name: body-untouched, stub-file: { stub: order-limit }, expect: { sha256: $B1 } }
+  - { name: status-drifted, custom: [status, order-limit], expect: { exit: 0, state: drifted } }
+  - { name: old-app-still-runs, post: billing/place-order, body: { id: o-4, items: 9, total: 5000 }, expect: { status: 409, code: LIMIT_EXCEEDED } }
+
+  # R17-165.status-and-adopt: adopt writes the fresh body; the generation then passes and the seat answers
+  # "not implemented" again. The policy's body was not touched by the model change and stays owned.
+  - { name: adopt, custom: [adopt, order-limit], expect: { exit: 0 } }
+  - { name: adopted-fresh, stub-file: { stub: order-limit }, expect: { exists: true, fresh: true } }
+  - { name: regenerate-v2, generate: { model: esdm-extensions/examples/1005-custom-code/model-v2 }, expect: { exit: 0, build: ok } }
+  - { name: policy-still-owned, custom: [status, charge-amount], expect: { exit: 0, state: owned } }
+  - name: adopted-stub-empty
+    post: billing/place-order
+    body: { id: o-5, items: 1, total: 10, coupon: "WINTER" }
+    expect: { status: 501, code: STUB_EMPTY }
+
+  # R17-162.deleted-body-returns: a deleted body comes back fresh at the next generation.
+  - { name: delete-body, stub-file: { stub: charge-amount, delete: true }, expect: { exists: false } }
+  - { name: regenerate-after-delete, generate: { model: esdm-extensions/examples/1005-custom-code/model-v2, build: false }, expect: { exit: 0 } }
+  - { name: body-back, stub-file: { stub: charge-amount }, expect: { exists: true, fresh: true } }
+
+checkpoints:
+  - name: events
+    get: _dev/events

@@ -1,0 +1,148 @@
+# C4 scenario: outbound webhooks - proposal 0015 (blueprint 0.6, R17-49 to R17-66). The runner
+# signs test tokens as in actors.yaml. Two shops are two tenants; each registers a receiver of the
+# runner (`receivers:`, `$receiver:`, `receiver:`, `received:`), and `delete:` sends a DELETE. These
+# step keys are new in 0.6: ../README.md, "Runner contract additions of 0.6".
+# The runner passes WEBHOOK_PRIVATE_HOSTS=c4side, so its plain http receiver passes the URL checks.
+# Stored types are <domain>.<aggregate>.<event>: orders.order.placed and orders.order.shipped are
+# deliverable, orders.order.cancelled is not.
+app: orders
+model: esdm-extensions/examples/0015-outbound-webhooks/model
+wiring: esdm-extensions/examples/0015-outbound-webhooks/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+receivers: [shop-a, shop-b]
+tokens:
+  admin-a: { sub: u-ann, tenant: s-a, roles: [shop-admin] }
+  clerk-a: { sub: u-cy, tenant: s-a, roles: [clerk] }
+  admin-b: { sub: u-bob, tenant: s-b, roles: [shop-admin] }
+
+steps:
+  # R17-50.webhook-actors: only the webhook actors register.
+  - { name: no-token, post: webhooks, body: { url: $receiver:shop-a, types: [orders.order.placed] }, expect: { status: 401, code: TOKEN_MISSING } }
+  - { name: clerk-refused, post: webhooks, as: clerk-a, body: { url: $receiver:shop-a, types: [orders.order.placed] }, expect: { status: 403, code: FORBIDDEN } }
+
+  # R17-52.registration-checks, R17-53.blocked-literal: every bad field is a 400 issue with its rule.
+  - { name: plain-http, post: webhooks, as: admin-a, body: { url: "http://example.test/hooks", types: [orders.order.placed] }, expect: { status: 400, field: url, rule: url } }
+  - { name: loopback, post: webhooks, as: admin-a, body: { url: "https://127.0.0.1/hooks", types: [orders.order.placed] }, expect: { status: 400, field: url, rule: url } }
+  - { name: localhost, post: webhooks, as: admin-a, body: { url: "https://localhost/hooks", types: [orders.order.placed] }, expect: { status: 400, field: url, rule: url } }
+  - { name: not-deliverable, post: webhooks, as: admin-a, body: { url: $receiver:shop-a, types: [orders.order.cancelled] }, expect: { status: 400, field: types, rule: types } }
+  - { name: unknown-type, post: webhooks, as: admin-a, body: { url: $receiver:shop-a, types: [orders.order.lost] }, expect: { status: 400, field: types, rule: types } }
+  - { name: no-types, post: webhooks, as: admin-a, body: { url: $receiver:shop-a, types: [] }, expect: { status: 400, field: types, rule: types } }
+  - { name: short-secret, post: webhooks, as: admin-a, body: { url: $receiver:shop-a, types: [orders.order.placed], secret: "too short" }, expect: { status: 400, field: secret, rule: secret } }
+  - { name: both-secrets, post: webhooks, as: admin-a, body: { url: $receiver:shop-a, types: [orders.order.placed], secret: "a secret of thirty-two characters", secretEnv: WEBHOOK_SECRET_SHOP }, expect: { status: 400, field: secret, rule: secret } }
+  - { name: foreign-env, post: webhooks, as: admin-a, body: { url: $receiver:shop-a, types: [orders.order.placed], secretEnv: SECRETS_KEY }, expect: { status: 400, field: secret, rule: secret } }
+  - { name: too-many-attempts, post: webhooks, as: admin-a, body: { url: $receiver:shop-a, types: [orders.order.placed], attempts: 11 }, expect: { status: 400, field: attempts, rule: attempts } }
+
+  # R17-54.secret-once: without a secret the app mints one and answers it once.
+  - name: register-a
+    post: webhooks
+    as: admin-a
+    body: { url: $receiver:shop-a, types: [orders.order.placed, orders.order.shipped], attempts: 2 }
+    expect: { status: 200, body: { types: [orders.order.placed, orders.order.shipped], attempts: 2, signatureHeader: X-Signature } }
+    capture: { WA: id, SA: secret }
+  - name: register-b
+    post: webhooks
+    as: admin-b
+    body: { url: $receiver:shop-b, types: [orders.order.placed], secret: "shop b chose this secret, 40 chars long" }
+    expect: 200
+    capture: { WB: id }
+  - { name: b-secret-not-answered, get: webhooks, as: admin-b, absent: ["shop b chose this secret"] }
+
+  # R17-55.list-own-tenant: each admin sees the own tenant's subscription only, without its secret.
+  - name: list-a
+    get: webhooks
+    as: admin-a
+    expect: { status: 200, headers: { Cache-Control: "private, no-store" }, items: [{ id: $WA, state: running, position: null, lastError: null }] }
+    absent: [$SA, $WB]
+
+checkpoints:
+  # R17-57.tenant-scope, R17-59.envelope, R17-60.signature: each shop gets the event of its own
+  # order only, signed with its own secret; the personal contact never leaves.
+  - { name: place-a1, post: ordering/place-order, as: clerk-a, body: { id: o-1, shop: s-a, item: "Chair", contact: "ann@buyer.test" }, expect: 200 }
+  - { name: place-b2, post: ordering/place-order, as: admin-b, body: { id: o-2, shop: s-b, item: "Lamp", contact: "bob@buyer.test" }, expect: 200 }
+  - name: got-a1
+    received: shop-a
+    within: 30s
+    expect:
+      total: 1
+      signed: { header: x-signature, secret: $SA }
+      items:
+        - answered: 200
+          headers: { content-type: application/cloudevents+json, webhook-attempt: "1" }
+          body:
+            specversion: "1.0"
+            type: orders.order.placed
+            source: https://esdm-extensions.io/orders
+            subject: o-1
+            datacontenttype: application/json
+            data: { id: o-1, shop: s-a, item: "Chair" }
+    absent: ["ann@buyer.test", "contact", "o-2"]
+  - name: got-b2
+    received: shop-b
+    within: 30s
+    expect:
+      total: 1
+      signed: { header: x-signature, secret: "shop b chose this secret, 40 chars long" }
+      items: [{ body: { type: orders.order.placed, subject: o-2, data: { id: o-2, shop: s-b, item: "Lamp" } } }]
+    absent: ["bob@buyer.test"]
+
+  # R17-61.order-and-retry: a 500 holds the subscription; the next event waits behind it; the retry
+  # comes 10 s later on the test clock and both arrive in order.
+  - { name: fail-once, receiver: { name: shop-a, answers: [500] } }
+  - { name: ship-a1, post: ordering/ship-order, as: admin-a, body: { id: o-1, carrier: "Post" }, expect: 200 }
+  - { name: got-failed-ship, received: shop-a, within: 30s, expect: { total: 2, items: [{ answered: 200 }, { answered: 500, headers: { webhook-attempt: "1" }, body: { type: orders.order.shipped } }] } }
+  - name: retrying
+    get: webhooks
+    as: admin-a
+    expect: { items: [{ id: $WA, state: retrying, lastError: "webhook $WA: HTTP 500" }] }
+  - { name: place-a3, post: ordering/place-order, as: clerk-a, body: { id: o-3, shop: s-a, item: "Desk", contact: "cy@buyer.test" }, expect: 200 }
+  - { name: cancel-a3-not-sent, post: ordering/cancel-order, as: clerk-a, body: { id: o-3 }, expect: 200 }
+  - { name: wait-ten, dev: advance-clock, seconds: 11 }
+  - name: got-in-order
+    received: shop-a
+    within: 30s
+    expect:
+      total: 4
+      items:
+        - { body: { subject: o-1, type: orders.order.placed } }
+        - { answered: 500, body: { subject: o-1, type: orders.order.shipped } }
+        - { answered: 200, headers: { webhook-attempt: "2" }, body: { subject: o-1, type: orders.order.shipped } }
+        - { answered: 200, body: { subject: o-3, type: orders.order.placed } }
+    absent: [orders.order.cancelled]
+
+  # R17-61.halt, R17-64.health: with attempts 2, two failures halt the subscription; /health stays 200.
+  - { name: fail-twice, receiver: { name: shop-a, answers: [500, 500] } }
+  - { name: place-a4, post: ordering/place-order, as: admin-a, body: { id: o-4, shop: s-a, item: "Shelf", contact: "dan@buyer.test" }, expect: 200 }
+  - { name: got-first-fail, received: shop-a, within: 30s, expect: { total: 5 } }
+  - { name: wait-ten-again, dev: advance-clock, seconds: 11 }
+  - { name: got-second-fail, received: shop-a, within: 30s, expect: { total: 6 } }
+  - name: halted
+    get: webhooks
+    as: admin-a
+    within: 30s
+    expect: { items: [{ id: $WA, state: halted, lastError: "webhook $WA: HTTP 500" }] }
+  - { name: health-stays-ok, get: health, expect: 200 }
+  - { name: dev-lists-halted, get: _dev/webhooks, expect: 200, absent: [$SA, "shop b chose this secret"] }
+
+  # R17-56.delete-and-foreign: another tenant's id answers like an unknown one.
+  - { name: foreign-resume, post: webhooks/$WA/resume, as: admin-b, body: {}, expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: webhooks } } } }
+  - { name: unknown-resume, post: webhooks/wh-unknown/resume, as: admin-b, body: {}, expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: webhooks } } } }
+  - { name: foreign-delete, delete: webhooks/$WA, as: admin-b, expect: { status: 403, code: ACCESS_DENIED } }
+
+  # R17-63 by the customer door: resume sends the held event again, from attempt 1.
+  - { name: resume, post: webhooks/$WA/resume, as: admin-a, body: {}, expect: { status: 200, body: { id: $WA, state: running } } }
+  - name: got-after-resume
+    received: shop-a
+    within: 30s
+    expect: { total: 7, items: [{}, {}, {}, {}, {}, {}, { answered: 200, headers: { webhook-attempt: "1" }, body: { subject: o-4 } }] }
+
+  # R17-56: a deleted subscription gets nothing more. Shop a's later event proves the fan-out passed
+  # shop b's event first.
+  - { name: delete-b, delete: webhooks/$WB, as: admin-b, expect: { status: 200, body: { id: $WB } } }
+  - { name: place-b5, post: ordering/place-order, as: admin-b, body: { id: o-5, shop: s-b, item: "Rug", contact: "eve@buyer.test" }, expect: 200 }
+  - { name: place-a6, post: ordering/place-order, as: admin-a, body: { id: o-6, shop: s-a, item: "Stool", contact: "fay@buyer.test" }, expect: 200 }
+  - { name: got-a6, received: shop-a, within: 30s, expect: { total: 8 } }
+  - { name: b-nothing-more, received: shop-b, expect: { total: 1 } }
+
+  # R17-54.secret-once: the minted secret is nowhere else.
+  - { name: no-secret-in-events, get: _dev/events, absent: [$SA, "shop b chose this secret"] }
+  - { name: no-secret-in-logs, dev: logs, absent: [$SA, "shop b chose this secret", "receivers/shop-a"] }

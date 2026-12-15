@@ -1,0 +1,201 @@
+# C4 scenario: bulk import - the 1004 bulk import amendment (blueprint 0.6, R17-130 to R17-138). A
+# company admin imports a spreadsheet of companies: each row is one command with the checks of the
+# single door, the answer a report per row, a repeat with the same Idempotency-Key stores no row
+# twice, and mode `all` stores every row or none. The export of the 0008 amendment imports again.
+# The runner signs test tokens as in audit-log.yaml. New step keys are in
+# ../README.md, "Runner contract additions of 0.6".
+app: directory
+model: esdm-extensions/examples/0008-export-import/model
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  pa:      { sub: u-pa, roles: [platform-admin] }
+  admin-1: { sub: u-ann, tenant: t-1, roles: [company-admin] }
+  admin-2: { sub: u-bob, tenant: t-2, roles: [company-admin] }
+  nobody:  { sub: u-x, tenant: t-1, roles: [] }
+
+steps:
+  # R17-133.each-report, R17-131.cells: two rows stored, one refused with its column named; the
+  # formula guard of row 3 is taken off.
+  - name: each-1
+    post: companies/register-company/import?mode=each
+    as: admin-1
+    headers: { Idempotency-Key: k-1 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Ort,Bezirk,Telefon,Seit\nA-1,t-1,Acme Fräsen,Südstadt,SD,+495550,2026-11-02\nA-2,t-1,,Testdorf,KR,,2026-11-03\nA-3,t-1,'=1+1,Musterstadt,MS,,2026-11-04\n"
+    capture: { C1: results.0.id }
+    expect:
+      status: 200
+      body: { mode: each, rows: 3, stored: 2, refused: 1 }
+      list-has:
+        results:
+          - { row: 1, line: 2, key: A-1, status: stored }
+          - { row: 2, line: 3, key: A-2, status: refused, error: { error: INVALID_INPUT, details: { issues: [ { path: name, column: Firma, rule: required } ] } } }
+          - { row: 3, line: 4, key: A-3, status: stored }
+    absent: ["+495550"]
+  - name: after-each-1
+    get: _dev/events
+    expect: { registered: [ { externalId: A-1, tenantId: t-1 }, { externalId: A-3, name: "=1+1" } ] }
+
+checkpoints:
+  # R17-135.idempotent: the same file and key again repeats rows 1 and 3, writes nothing, and judges
+  # row 2 again.
+  - name: each-again
+    post: companies/register-company/import?mode=each
+    as: admin-1
+    headers: { Idempotency-Key: k-1 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Ort,Bezirk,Telefon,Seit\nA-1,t-1,Acme Fräsen,Südstadt,SD,+495550,2026-11-02\nA-2,t-1,,Testdorf,KR,,2026-11-03\nA-3,t-1,'=1+1,Musterstadt,MS,,2026-11-04\n"
+    expect:
+      status: 200
+      body: { stored: 2, refused: 1 }
+      list-has: { results: [ { row: 1, status: stored, id: $C1, repeated: true }, { row: 2, status: refused }, { row: 3, status: stored, repeated: true } ] }
+  - { name: still-two, get: _dev/events, expect: { registered: 2 } }
+  # With the import key, the fixed row is found by its key also in another order.
+  - name: each-fixed
+    post: companies/register-company/import?mode=each
+    as: admin-1
+    headers: { Idempotency-Key: k-1 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Ort,Bezirk,Telefon,Seit\nA-3,t-1,'=1+1,Musterstadt,MS,,2026-11-04\nA-2,t-1,Testdorf Draht,Testdorf,KR,,2026-11-03\nA-1,t-1,Acme Fräsen,Südstadt,SD,+495550,2026-11-02\n"
+    expect:
+      status: 200
+      body: { stored: 3, refused: 0 }
+      list-has: { results: [ { key: A-3, repeated: true }, { key: A-2, status: stored }, { key: A-1, repeated: true } ] }
+  - { name: now-three, get: _dev/events, expect: { registered: 3 } }
+
+  # R17-134.all-or-nothing: one bad row stores nothing; the report says which.
+  - name: all-bad
+    post: companies/register-company/import?mode=all
+    as: admin-1
+    headers: { Idempotency-Key: k-2 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Ort,Bezirk,Seit\nA-4,t-1,Vier,Musterstadt,MS,2026-11-05\nA-5,t-1,Fünf,Musterstadt,MS,gestern\n"
+    expect:
+      status: 400
+      code: IMPORT_REFUSED
+      body: { details: { report: { mode: all, rows: 2, stored: 0, refused: 1 } } }
+  - { name: none-of-all-bad, get: _dev/events, expect: { registered: 3 }, absent: ['"A-4"'] }
+  - name: all-good
+    post: companies/register-company/import?mode=all
+    as: admin-1
+    headers: { Idempotency-Key: k-3 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Ort,Bezirk,Seit\nA-4,t-1,Vier,Musterstadt,MS,2026-11-05\nA-5,t-1,Fünf,Musterstadt,MS,2026-11-06\n"
+    expect: { status: 200, body: { mode: all, stored: 2, refused: 0 } }
+  # R17-136.no-back-reference: two rows with the same import key in one file: the second is refused.
+  - name: duplicate-key
+    post: companies/register-company/import?mode=each
+    as: admin-1
+    headers: { Idempotency-Key: k-4 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Ort,Bezirk,Seit\nA-6,t-1,Sechs,Musterstadt,MS,2026-11-07\nA-6,t-1,Sechs Neu,Musterstadt,MS,2026-11-07\n"
+    expect:
+      status: 200
+      list-has: { results: [ { row: 1, status: stored }, { row: 2, status: refused, error: { details: { errorCode: DUPLICATE_IMPORT_KEY, issues: [ { path: externalId, column: Nr, rule: unique } ] } } } ] }
+
+  # R17-131.cells: `;`, a byte order mark, CRLF, and a JSON body in the export's `{ items }` shape.
+  - name: semicolon-bom
+    post: companies/register-company/import?delimiter=;
+    as: admin-1
+    headers: { Idempotency-Key: k-5 }
+    content-type: text/csv
+    bom: true
+    text: "Nr;Mandant;Firma;Ort;Bezirk;Seit\r\nA-7;t-1;\"Sieben; mit Semikolon\";Musterstadt;MS;2026-11-08\r\n"
+    expect: { status: 200, body: { stored: 1 } }
+  - name: json-items
+    post: companies/register-company/import
+    as: admin-1
+    headers: { Idempotency-Key: k-6 }
+    body: { items: [ { tenantId: t-1, externalId: A-8, name: "Acht", city: Musterstadt, district: MS, listedOn: "2026-11-09" } ], total: 1, complete: true }
+    expect: { status: 200, body: { mode: each, stored: 1 } }
+  - name: json-list
+    post: companies/register-company/import
+    as: admin-1
+    headers: { Idempotency-Key: k-7 }
+    body: [ { tenantId: t-1, externalId: A-9, name: "Neun", city: Musterstadt, district: MS, listedOn: "2026-11-10" } ]
+    expect: { status: 200, body: { stored: 1 } }
+  # Every registered event, oldest first (the key compares the whole list): A-7 keeps its quoted `;`.
+  - name: semicolon-event
+    get: _dev/events
+    expect:
+      registered:
+        - { externalId: A-1 }
+        - { externalId: A-3 }
+        - { externalId: A-2 }
+        - { externalId: A-4 }
+        - { externalId: A-5 }
+        - { externalId: A-6 }
+        - { externalId: A-7, name: "Sieben; mit Semikolon" }
+        - { externalId: A-8 }
+        - { externalId: A-9 }
+
+  # R17-132.once-per-request: each of these refuses the whole request, with no report.
+  - name: unknown-column
+    post: companies/register-company/import
+    as: admin-1
+    headers: { Idempotency-Key: k-8 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Farbe\nA-10,t-1,Zehn,rot\n"
+    expect: { status: 400, code: UNKNOWN_COLUMN, body: { details: { column: Farbe } } }
+  - name: no-key
+    post: companies/register-company/import
+    as: admin-1
+    content-type: text/csv
+    text: "Nr,Mandant,Firma,Ort,Bezirk,Seit\nA-10,t-1,Zehn,Musterstadt,MS,2026-11-11\n"
+    expect: { status: 400, code: IDEMPOTENCY_KEY_MISSING }
+  - name: too-many-rows-all
+    post: companies/register-company/import?mode=all
+    as: admin-1
+    headers: { Idempotency-Key: k-9 }
+    content-type: text/csv
+    text: ["Nr,Mandant,Firma,Ort,Bezirk,Seit\n", { repeat: "X,t-1,X,Musterstadt,MS,2026-11-11\n", times: 1001 }]
+    expect: { status: 413, code: TOO_MANY_ROWS, body: { details: { limit: 1000 } } }
+  - name: bad-file
+    post: companies/register-company/import
+    as: admin-1
+    headers: { Idempotency-Key: k-10 }
+    content-type: text/csv
+    text: "Nr,Mandant,Firma\n\"A-10,t-1,Zehn\n"
+    expect: { status: 400, code: INVALID_FILE, body: { details: { line: 2 } } }
+  - { name: wrong-type, post: companies/register-company/import, as: admin-1, headers: { Idempotency-Key: k-11 }, content-type: application/xml, text: "<rows/>", expect: { status: 415, code: UNSUPPORTED_MEDIA_TYPE } }
+  - { name: mode-not-declared, post: "companies/change-company-city/import?mode=all", as: admin-1, headers: { Idempotency-Key: k-12 }, content-type: text/csv, text: "id,Ort\nx,y\n", expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: mode } } } }
+  - { name: not-actor, post: companies/register-company/import, as: nobody, headers: { Idempotency-Key: k-13 }, content-type: text/csv, text: "Nr,Mandant,Firma,Ort,Bezirk,Seit\n", expect: 403 }
+  - { name: nothing-written, get: _dev/events, absent: ['"A-10"', '"X"'] }
+
+  # R17-137.access-per-row: a row on another tenant's record and a row on an unknown id answer the
+  # same 403 inside the report.
+  - name: foreign-row
+    post: companies/change-company-city/import
+    as: admin-2
+    headers: { Idempotency-Key: k-14 }
+    content-type: text/csv
+    text: "id,Ort\n$C1,Beispielberg\nc-unknown,Beispielberg\n"
+    expect:
+      status: 200
+      body: { stored: 0, refused: 2 }
+      list-has: { results: [ { row: 1, status: refused, error: { error: FORBIDDEN, details: { errorCode: ACCESS_DENIED } } }, { row: 2, status: refused, error: { error: FORBIDDEN, details: { errorCode: ACCESS_DENIED } } } ] }
+
+  # R17-138.round-trip: the export's CSV and JSON import again through a matching command.
+  - name: export-for-import
+    get: "companies/find-companies/export?format=csv&columns=id,Ort&sort=name"
+    as: admin-1
+    within: 60s
+    expect: { status: 200, csv: { header: [id, Ort], rows: 9 } }
+  - name: reimport-csv
+    post: companies/change-company-city/import
+    as: admin-1
+    headers: { Idempotency-Key: k-15 }
+    content-type: text/csv
+    body-from: export-for-import
+    expect: { status: 200, body: { rows: 9, stored: 9, refused: 0 } }
+  - name: export-json-for-import
+    get: "companies/find-companies/export?format=json&columns=id,Ort&districts=SD"
+    as: admin-1
+    expect: { status: 200, total: 1, items: [ { id: $C1, city: "Südstadt" } ] }
+  - name: reimport-json
+    post: companies/change-company-city/import
+    as: admin-1
+    headers: { Idempotency-Key: k-16 }
+    body-from: export-json-for-import
+    expect: { status: 200, body: { stored: 1 } }
+  - { name: city-changes, get: _dev/events, expect: { city-changed: 10 } }

@@ -1,6 +1,6 @@
 # ESDM generator family blueprint
 
-Version: **0.5.0**, released on 2026-12-15 (change rule 8; history in [CHANGELOG.md](CHANGELOG.md)). It is built by
+Version: **0.6.0**, released on 2026-12-15 (change rule 8; history in [CHANGELOG.md](CHANGELOG.md)). It is built by
 esdm-2-nimbus only; the other six generators stay at 0.3.1 (change rules 2 and 8).
 
 The seven generators (esdm-2-nimbus, esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs, esdm-2-golang, esdm-2-csharp) emit apps that behave the
@@ -24,12 +24,19 @@ still holds for it. A rule of 0.5 that says "an app with a runtime part of 0.5" 
 of 0.5 other than the SBOM and the production setup, which every app gets as files only (R16-63): an app without such a
 part keeps the runtime behaviour of 0.4.
 
+**Rules of 0.6.** The rules with the prefix R17, the rows marked "0.6" in sections 2 and 4 and section 13 belong to
+blueprint 0.6. A generator at 0.5 implements none of them. An app whose model uses none of the features of 0.6, generated
+without the options `telemetry: signals` and `mcp: true`, is the app of 0.5 (R17-3, R17-139). Every rule of 0.6 that measures
+or waits (retry times, token ends, sunsets, job expiry, link codes) reads the app clock of 0.5, which the dev console moves
+for every process of the app (see [dev console](#dev-console)). One background job and its download link (R17-108 to
+R17-113) serve the export of 0008 and the personal data export of 0019.
+
 | Section                                                                                                                                                                       | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 |-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [0](#0-kinds), [1](#1-types), [2](#2-errors)                                                                                                                                  | kinds, types, error codes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| [3](#3-modules)                                                                                                                                                               | [HTTP](#http), [write](#write), [store](#store), [failure](#failure), [registry](#registry), [cursor](#cursor), [subscription](#subscription), [reaction](#reaction), [process](#process), [rows](#rows), [query](#query), [boundary](#boundary), [external](#external), [app](#app), [telemetry](#telemetry), [compose](#compose), [FEEL](#feel), [generator](#generator); from 0.4 [auth](#auth), [caller](#caller), [access](#access), [sign-in](#sign-in), [data classes](#data-classes), [custom fields](#custom-fields-and-field-types), [files](#files), [flags](#flags), [dev console](#dev-console), [client contract](#client-contract); from 0.5 [rate limits](#rate-limits), [framing](#framing), [challenge](#challenge), [key ring](#key-ring), [audit](#audit), [second factor](#second-factor), [passkeys](#passkeys), [token end](#token-end), [file scan](#file-scan), [security set](#security-set), [production setup](#production-setup) |
+| [3](#3-modules)                                                                                                                                                               | [HTTP](#http), [write](#write), [store](#store), [failure](#failure), [registry](#registry), [cursor](#cursor), [subscription](#subscription), [reaction](#reaction), [process](#process), [rows](#rows), [query](#query), [boundary](#boundary), [external](#external), [app](#app), [telemetry](#telemetry), [compose](#compose), [FEEL](#feel), [generator](#generator); from 0.4 [auth](#auth), [caller](#caller), [access](#access), [sign-in](#sign-in), [data classes](#data-classes), [custom fields](#custom-fields-and-field-types), [files](#files), [flags](#flags), [dev console](#dev-console), [client contract](#client-contract); from 0.5 [rate limits](#rate-limits), [framing](#framing), [challenge](#challenge), [key ring](#key-ring), [audit](#audit), [second factor](#second-factor), [passkeys](#passkeys), [token end](#token-end), [file scan](#file-scan), [security set](#security-set), [production setup](#production-setup); from 0.6 [schedule](#schedule), [mail template](#mail-template), [notifications](#notifications), [mail channel](#mail-channel), [push](#push), [chat](#chat), [hand-offs](#hand-offs), [notification data](#notification-data), [webhooks](#webhooks), [webhook payloads](#webhook-payloads), [signed delivery](#signed-delivery), [webhook contract](#webhook-contract), [stream](#stream), [runtime telemetry](#runtime-telemetry), [model versioning](#model-versioning), [versioned store](#versioned-store), [API versions](#api-versions), [version lock](#version-lock), [background exports](#background-exports), [export](#export), [personal data export](#personal-data-export), [bulk import](#bulk-import), [host platforms](#host-platforms), [custom code stubs](#custom-code-stubs), [MCP server](#mcp-server) |
 | [4](#4-constants), [5](#5-tricks), [6](#6-known-limit)                                                                                                                        | constants, speed, one known limit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| [7](#7-process-manager-document), [8](#8-process-manager-writes), [9](#9-hash-chain), [10](#10-telemetry-names), [11](#11-stored-shapes-of-04), [12](#12-stored-shapes-of-05) | stored shapes, writes, hash formula, names, the tables of 0.4 and 0.5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| [7](#7-process-manager-document), [8](#8-process-manager-writes), [9](#9-hash-chain), [10](#10-telemetry-names), [11](#11-stored-shapes-of-04), [12](#12-stored-shapes-of-05), [13](#13-stored-shapes-of-06) | stored shapes, writes, hash formula, names, the tables of 0.4, 0.5 and 0.6                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## Change rules
 
@@ -42,10 +49,10 @@ These rules keep the seven generators from drifting apart. They apply to every c
 2. **All seven, then commit.** A rule goes into every generator, on both of its targets. No generator commits a family change
    while another one still lacks it; the commits land as one wave.
 
-   **Exemption for 0.4 and 0.5.** On 2026-12-07 the owner froze esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs,
-   esdm-2-golang and esdm-2-csharp at 0.3.1. For 0.4 and 0.5 "all seven" in rules 2, 3 and 8 reads "every generator that is
-   not frozen", which is esdm-2-nimbus. The frozen generators keep blueprint 0.3.1 in their `modules.json` and get no R15 or
-   R16 rule until they are unfrozen; then each one takes up 0.4 and 0.5 as a whole. They read this repository at the tag
+   **Exemption for 0.4 to 0.6.** On 2026-12-07 the owner froze esdm-2-symfony, esdm-2-python, esdm-2-rust, esdm-2-opencqrs,
+   esdm-2-golang and esdm-2-csharp at 0.3.1. For 0.4, 0.5 and 0.6 "all seven" in rules 2, 3 and 8 reads "every generator that
+   is not frozen", which is esdm-2-nimbus. The frozen generators keep blueprint 0.3.1 in their `modules.json` and get no R15,
+   R16 or R17 rule until they are unfrozen; then each one takes up 0.4 to 0.6 as a whole. They read this repository at the tag
    `v0.3.1`.
 3. **Same tests, same IDs.** [tests.md](tests.md) lists the family tests. Every generator has a test for each ID of level
    unit, live and vector, with the same cases, inputs and results, marked `blueprint-test: <ID>`. Pure logic is tested from the
@@ -70,7 +77,8 @@ These rules keep the seven generators from drifting apart. They apply to every c
    publishes it. For 0.4 (see the exemption under rule 2) the gate is: every unit, live and vector ID of 0.3.1 and 0.4 in
    esdm-2-nimbus, the black-box checks of esdm-bench on `nimbus-esdb` and `nimbus-postgres`, and the suite of esdm-2-nimbus
    green in `core` and `full`. For 0.5 the gate is the same with every ID of 0.5 added, plus the security test set of
-   [1008](../proposals/1008-security-test-set.md) in `generate` mode on both nimbus targets (R16-55).
+   [1008](../proposals/1008-security-test-set.md) in `generate` mode on both nimbus targets (R16-55). For 0.6 it is the gate of
+   0.5 with every ID of 0.6 added and the scenarios of 0.6 beside every earlier scenario, on both nimbus targets.
 
 ## 0. Kinds
 
@@ -219,6 +227,70 @@ factor (R16-10, R16-17, R16-35). 422 FILE_INFECTED cannot happen either, since a
 | the back-channel door before the issuer keys are loaded (R16-49)                                                                   | SERVICE_UNAVAILABLE   | STARTING                                                                     | 503  |
 | an infected upload (R16-51)                                                                                                        | UNPROCESSABLE         | FILE_INFECTED, details.field, details.signature                              | 422  |
 | a scan that fails while UPLOAD_SCAN_FAIL is `closed` (R16-51)                                                                      | SERVICE_UNAVAILABLE   | SCAN_UNAVAILABLE, header `Retry-After`                                       | 503  |
+
+**From 0.6.** The refusals of the R17 rules, in the same envelope. A command the scheduler sends answers in the run's
+counts, never on the wire (R17-11). The webhook doors and the stream door are doors of R16-1: token, rate limit, actor
+list and custom roles, acting-as, then the checks above. A reaction never reaches them.
+
+| Case                                                                                                                                                               | error                  | details.errorCode, other details                                                                     | HTTP |
+|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------|------------------------------------------------------------------------------------------------------|------|
+| `PUT /notifications/preferences` turns a locked channel off (R17-36)                                                                                               | CONFLICT               | PREFERENCE_LOCKED, details.notification, details.channel                                             | 409  |
+| `read`, `preferences` or a push door with an acting token (R17-37)                                                                                                 | FORBIDDEN              | ACTING_AS_REFUSED, details.door                                                                      | 403  |
+| a chat target door without a tenant in the token (R17-42)                                                                                                          | FORBIDDEN              | ACCESS_DENIED, details.door `notifications/chat-targets`                                             | 403  |
+| a bad body of a notification door: unknown notification or channel, bad locale, URL, platform or keys (R17-35, R17-36, R17-41, R17-42)                             | INVALID_INPUT          | INVALID_INPUT, details.issues (`path`, `rule`)                                                       | 400  |
+| a bad parameter of `GET /notifications` (R17-34)                                                                                                                   | INVALID_INPUT          | INVALID_PARAMETER, details.query `notifications`, details.parameter                                  | 400  |
+| an 11th push subscription of a subject, a 21st chat target of a tenant (R17-41, R17-42)                                                                            | CONFLICT               | LIMIT_REACHED, details.limit                                                                         | 409  |
+| `DELETE` of a push subscription or chat target that is unknown, another subject's or another tenant's                                                              | NOT_FOUND              | NOT_FOUND, message `There is nothing at this path`                                                   | 404  |
+| `POST /_dev/run-schedule` with an actor without a schedule or a time that is no due time (R17-13)                                                                  | INVALID_INPUT          | INVALID_INPUT, issue `actor` or `at`                                                                 | 400  |
+| a registration body that breaks a rule of R17-52 or R17-53                                                                                                         | INVALID_INPUT          | INVALID_INPUT, issues with `path` and rule `url`, `types`, `secret`, `attempts` or `signatureHeader` | 400  |
+| a registration above WEBHOOK_MAX_PER_TENANT (R17-52)                                                                                                               | CONFLICT               | LIMIT_REACHED, details.limit                                                                         | 409  |
+| `DELETE /webhooks/{id}` or `POST /webhooks/{id}/resume` for an unknown or foreign id                                                                               | FORBIDDEN              | ACCESS_DENIED, details.door `webhooks`                                                               | 403  |
+| a bad parameter of the stream door (R17-69)                                                                                                                        | INVALID_INPUT          | INVALID_PARAMETER, details.query `events-stream`, details.parameter                                  | 400  |
+| a caller with STREAM_MAX_PER_CALLER open streams opens one more (R17-76)                                                                                           | TOO_MANY_REQUESTS      | TOO_MANY_STREAMS, details.limit; header `Retry-After`                                                | 429  |
+| the API process holds STREAM_MAX_PER_PROCESS open streams (R17-76)                                                                                                 | SERVICE_UNAVAILABLE    | BUSY, header `Retry-After`                                                                           | 503  |
+| `Api-Version` names a retired version (R17-99)                                                                                                                     | GONE                   | API_VERSION_RETIRED, details.sunset (`YYYY-MM-DD`)                                                   | 410  |
+| `Api-Version` is not a whole number, unknown, or above the current one (R17-99)                                                                                    | INVALID_INPUT          | API_VERSION_UNKNOWN, details.supported (served numbers, ascending)                                   | 400  |
+| a request value that a `convert` step of the API cannot turn (R17-101)                                                                                             | INVALID_INPUT          | INVALID_INPUT, issue `{path: <current field>, rule: type}`                                           | 400  |
+| an export parameter that is refused or bad: `page`, `pageSize`, `format`, `columns`, ... (R17-114)                                                                 | INVALID_INPUT          | INVALID_PARAMETER, details.query, details.parameter                                                  | 400  |
+| more rows under the filter than `export-max` (R17-119)                                                                                                             | INVALID_INPUT          | EXPORT_TOO_LARGE, details.total, details.limit                                                       | 400  |
+| a job of another caller or an unknown job (R17-111)                                                                                                                | FORBIDDEN              | ACCESS_DENIED, details.door `exports`                                                                | 403  |
+| the file of a job that is not `ready` (R17-110)                                                                                                                    | CONFLICT               | EXPORT_NOT_READY, details.status                                                                     | 409  |
+| the file of an expired job (R17-110)                                                                                                                               | GONE                   | EXPORT_EXPIRED                                                                                       | 410  |
+| more open jobs of one caller than EXPORT_JOBS_PER_CALLER (R17-112)                                                                                                 | TOO_MANY_REQUESTS      | EXPORT_JOBS_BUSY; header `Retry-After`                                                               | 429  |
+| the personal export rule is false (R17-121)                                                                                                                        | FORBIDDEN              | ACCESS_DENIED, details.door `personal-data`                                                          | 403  |
+| the personal export door with an acting token (R17-122)                                                                                                            | FORBIDDEN              | ACTING_AS_REFUSED, details.door `personal-data`                                                      | 403  |
+| the personal export door with an `Accept` other than JSON or ZIP (R17-122)                                                                                         | NOT_ACCEPTABLE         | NOT_ACCEPTABLE                                                                                       | 406  |
+| the bucket of one subject and caller is empty (R17-129)                                                                                                            | TOO_MANY_REQUESTS      | RATE_LIMITED, details.door `personal-data`, details.retryAfter; `Retry-After`                        | 429  |
+| an import body that is not `text/csv` or `application/json` (R17-132)                                                                                              | UNSUPPORTED_MEDIA_TYPE | UNSUPPORTED_MEDIA_TYPE                                                                               | 415  |
+| an import without `Idempotency-Key` (R17-132)                                                                                                                      | INVALID_INPUT          | IDEMPOTENCY_KEY_MISSING                                                                              | 400  |
+| an import above IMPORT_MAX_BYTES (R17-132)                                                                                                                         | BODY_TOO_LARGE         | BODY_TOO_LARGE, details.limit                                                                        | 413  |
+| an import file that does not parse (R17-132)                                                                                                                       | INVALID_INPUT          | INVALID_FILE, details.line                                                                           | 400  |
+| more rows than IMPORT_MAX_ROWS, or IMPORT_ATOMIC_MAX_ROWS in mode `all` (R17-132)                                                                                  | BODY_TOO_LARGE         | TOO_MANY_ROWS, details.limit                                                                         | 413  |
+| an import column that is no field of the command (R17-132)                                                                                                         | INVALID_INPUT          | UNKNOWN_COLUMN, details.column                                                                       | 400  |
+| a refused row in mode `all` (R17-134)                                                                                                                              | INVALID_INPUT          | IMPORT_REFUSED, details.report                                                                       | 400  |
+| a store failure in the middle of mode `each` (R17-133)                                                                                                             | SERVICE_UNAVAILABLE    | STORE_UNAVAILABLE, details.report                                                                    | 503  |
+| mode `all` lost its precondition IMPORT_RETRIES times (R17-134)                                                                                                    | CONFLICT               | CONCURRENCY_CONFLICT                                                                                 | 409  |
+| a row whose import key repeats an earlier row of the same file (R17-136), inside the report                                                                        | INVALID_INPUT          | DUPLICATE_IMPORT_KEY, issue `{path, column, rule: unique}`                                           | 400  |
+| a host token that fails a host check: `iss` of no source, tenant mismatch, organisation not listed, `act` claim (R17-141, R17-143)                                 | UNAUTHORIZED           | TOKEN_INVALID (the one body of R15-3)                                                                | 401  |
+| a wrong, used or expired link code (R17-147)                                                                                                                       | UNAUTHORIZED           | TOKEN_INVALID (the one body of R15-3)                                                                | 401  |
+| a complete door whose host `admin` rule is false, a start door with a host token, an account link across tenants, an unlink of a foreign link (R17-148 to R17-151) | FORBIDDEN              | ACCESS_DENIED, details.door                                                                          | 403  |
+| a host organisation that is already linked (R17-148)                                                                                                               | CONFLICT               | HOST_TENANT_LINKED, details.host, details.organisation                                               | 409  |
+| a `host` that names no host of `auth.yaml` (R17-146)                                                                                                               | INVALID_INPUT          | INVALID_INPUT, issue field `host`, rule `enum`                                                       | 400  |
+| a command stub's refusal (R17-166)                                                                                                                                 | CUSTOM_REFUSAL         | the declared code, details.stub; the stub's message                                                  | 409  |
+| a command stub whose body is the fresh one (R17-167)                                                                                                               | NOT_IMPLEMENTED        | STUB_EMPTY, details.stub                                                                             | 501  |
+| `/mcp` with a foreign `Origin` (R17-174)                                                                                                                           | FORBIDDEN              | ORIGIN_REFUSED                                                                                       | 403  |
+| `/mcp` with an `MCP-Protocol-Version` the app does not speak (R17-175)                                                                                             | INVALID_INPUT          | PROTOCOL_VERSION                                                                                     | 400  |
+| `/mcp?contexts=` naming an unknown bounded context (R17-180)                                                                                                       | INVALID_INPUT          | INVALID_PARAMETER, details.parameter `contexts`                                                      | 400  |
+| `/mcp` without a token, or with a bad one (R17-176)                                                                                                                | UNAUTHORIZED           | TOKEN_MISSING or TOKEN_INVALID; header `WWW-Authenticate`                                            | 401  |
+| `GET` or `DELETE /mcp` (R17-173)                                                                                                                                   | METHOD_NOT_ALLOWED     | METHOD_NOT_ALLOWED; header `Allow: POST`                                                             | 405  |
+
+An upcast failure (R17-94) has no new answer: on a command it is the 500 INTERNAL_SERVER_ERROR of the first table, and
+in a subscription it is a counted failure. In a reaction the version, export and import rows of this table cannot happen:
+a reaction sends no `Api-Version` (it always uses the current shape), exports nothing and imports nothing.
+
+JSON-RPC errors of `/mcp` are not envelopes: `-32700` (HTTP 400), `-32600`, `-32601`, `-32602`, `-32603` (HTTP 200),
+R17-173 and R17-182. A stub refusal and STUB_EMPTY cannot happen in a reaction: a policy stub has no refusal and its
+empty body is a failure of the reaction (R17-167, R17-168).
 
 ## 3. Modules
 
@@ -1064,6 +1136,35 @@ invariants and policy mappings.
   the shape of 0.4; a module lists only the functions one of its files exports. `sbom` and
   `prodSetup` are used in every app (R16-53, R16-56) but are files only: they do not turn the
   runtime parts of 0.5 on, so an app without another part of 0.5 keeps the runtime of 0.4.
+- **R17-1:** The generator runs the lints of the 0.6 proposals and refuses a model with an error,
+  with the prefixed codes 0013-E1 to E4, 0014-E1 to E6, 0020-E1 to E8, 0015-E1, E3 to E5, 0016-E2,
+  E4, 0018-E1 to E8, 0019-E1 to E3, 0008-E9 to E12, 1004-E3 to E7, 0011-E3 to E7, 1005-E1, E2, E4,
+  E5 and, with the option `mcp: true`, 1007-E1, E2 (1005-E3 is the drift refusal of R17-163). It
+  warns 0013-W1, W2, 0020-W1 to W3, 0018-W1 to W3, 0019-W2, 0008-W4, W5, 1004-W1, W2, 0011-W1,
+  1005-W1, W2 and 1007-W1, W2. Each code fires only for a model that uses its feature, so an 0.5
+  model raises none (R17-3). It amends four lints of built proposals: 0004-E1 does not fire for a
+  scheduled actor on its `runs` command and its `runs-over` query; 0005-E6 allows
+  `esdm-extensions.io/mapping` on a scheduled actor; 0002-W3 knows the annotations of 0.6; 0002-W2
+  does not read `*.notice.yaml` as a model document, and 0010-W6 does not read `*.mail.yaml` as a
+  wiring file; 0010-W5 counts a notification's mail call and a host's feed call as made; the core
+  finding `esdm/modeling/orphan-external-system` is dropped for a system a notification's mail
+  channel or a host's `feed` names (core lint cannot see the extension kind or `auth.yaml`).
+- **R17-2:** `modules.json` names blueprint 0.6.0 and lists in every app the seventeen
+  modules of 0.6, M35 to M51 (1001): `schedule`, `mailTemplate`, `notifications`, `webPush`,
+  `chatTargets`, `webhooks`, `stream`, `telemetry`, `versions`, `jobs`, `cells`, `exports`,
+  `personalExport`, `imports`, `hostAuth`, `customStubs`, `mcp`. A module the app uses has its
+  files and those of its functions that one of the files exports; one it does not use has empty
+  `files` and `functions`, as in R16-63. So the `modules.json` of an app without a part of 0.6 is
+  that of 0.5 with the new version and these seventeen empty entries.
+- **R17-3:** A model without a scheduled actor, a call with `template` and a `notification` document
+  generates the 0.5 app byte for byte, apart from the versions and the new module entries in
+  `modules.json` (R17-2), the library lines of the import map and the `getEnv` import (see the
+  changelog): no scheduler, no tables, no doors, no worker loop. It raises no new lint finding.
+- **R17-139:** *(generator)* The annotations of the data rules (`export`, `export-pdf`,
+  `export-max`, `column`, `import`, `import-key`, `personal-export`, `personal-export-access`) are
+  known to the lint, so they raise no 0002-W3. A model that uses none of them and has no `versions`
+  document generates the same files as 0.5 and gets no new warning. The tables of section 13 are
+  created only by an app that uses their feature.
 - **R15-68:** Every name in a model is checked at load, on every target and also with
   `--skip-lint`: a kind name, a reference to one and a state machine state name match
   `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`; a field name (a property key of `data`, `state`, a read model
@@ -1422,7 +1523,10 @@ From 0.4: the flags amendment of [0002](../proposals/0002-feel-rule-expressions.
 - **R15-51:** The `url` flag source is read at most every FLAG_POLL_MS; a failed read keeps the
   last values and marks `flags: degraded` on `/health`. A door gate is read once per request, a
   reaction gate once per event, and both decisions are final. Until the first read of the source
-  succeeds, a gated door answers 503 STARTING.
+  succeeds, a gated door answers 503 STARTING. A process that serves HTTP from several isolates
+  (workers) reads FLAGS_URL in one of them, which hands the values, `ready` and `degraded` to every
+  HTTP worker after each read; no worker polls on its own, so after a read every door of the process
+  answers for the same values.
 
 ### dev console
 
@@ -1453,6 +1557,11 @@ the system clock. Such an app serves `POST /_dev/advance-clock` also without per
 `{seconds}`, a whole number from 1 to 86 400 (never beside `minutes` or `days`), and the step moves the app clock of every
 isolate of the process through its main isolate. The answer is `{ok, now}`, with `erased` where R15-84 sweeps. A restart
 sets the app clock back to the system clock.
+
+From 0.6, in an app with a part of 0.6, the step is shared by the processes of the app: `advance-clock` stores the lead in
+the read store collection `dev_clock` (it never moves back), and every process takes it at boot and, in the roles `worker`
+and `all`, every CLOCK_FOLLOW_MS, so the scheduler, the delivery retries and the job expiry of the worker read the time the
+api moved. The scheduler of 0013 has a dev door of its own (R17-13).
 
 ### client contract
 
@@ -1965,6 +2074,1114 @@ From 0.5: [1009](../proposals/1009-production-setup.md).
   `PROXY_CROWDSEC`, `PROXY_RATELIMIT` and `PROXY_WAF` pick the snippets the Caddyfile imports.
   `pitr` adds pgBackRest with WAL archiving on the PostgreSQL target.
 
+### schedule
+
+From 0.6: [0013](../proposals/0013-recurring-jobs.md). Module `schedule`; the run document is in [section 13](#13-stored-shapes-of-06).
+
+- **R17-4:** A `type: system` actor may carry `esdm-extensions.io/schedule`, `runs` (exactly one
+  command of the domain), `runs-over` (optional, one query of the domain) and `mapping` (optional, a
+  0005 context). The command's and the query's actor lists name the actor (0013-E3). Without `runs`
+  nothing is scheduled (0013-W2).
+- **R17-5:** The cron form is five fields and an IANA zone: minute 0-59, hour 0-23, day of month
+  1-31, month 1-12, day of week 0-7 (0 and 7 Sunday). A field is `*`, a number, `a-b`, `*/n`,
+  `a-b/n` or a comma list of these; no names. When both day fields are restricted a day matches
+  either. A zone the runtime's time zone database does not know is 0013-E1.
+- **R17-6:** Cron due times are wall times in the zone. A wall time that does not exist on a day
+  (clocks skip) is due at the first instant after the gap; a wall time that occurs twice (clocks
+  repeat) is due once, at its first occurrence.
+- **R17-7:** `every Nm` (N 1 to 60) and `every Nh` (N 1 to 24) are due at every multiple of N
+  minutes or hours since 1970-01-01T00:00Z.
+- **R17-8:** The scheduler runs in the worker role (`APP_ROLE` `worker` or `all`), never in `api`.
+  At start it computes for each scheduled actor the first due time strictly after the app clock's
+  now; missed due times are not caught up. It sleeps until the due time, at most MAX_WAKE_MS at a
+  time, then reads the clock again. A due time that comes while the actor's previous run still sends
+  is skipped, with one warning line. Runs of different actors may overlap. A worker told to stop
+  starts no run (R11-12).
+- **R17-9:** A run with `runs-over` first reads every row of the query, page by page in the query's
+  largest page size, as the caller `{system: <actor>, actors: [<actor>], subject: null, tenant:
+  null}`, with the query's row rule applied as for any caller (R15-15), up to SCHEDULE_ROWS_MAX rows
+  (more are left for the next run, with a warning line). Only then it sends the command, once per
+  row, one after the other, through the ordinary command path (actor list, guards, boundaries; an
+  access rule is skipped as for a reaction, R15-9). Without `runs-over` it sends once. The body is
+  the 0005 mapping over the row's fields, or 0005's default (same-named row fields); `today()` and
+  `now()` in it read the due time (UTC, as 0002). Each event carries the caller metadata `{system:
+  <actor>, subject: null, tenant: null}`.
+- **R17-10:** The causation of a scheduled command is `schedule:<actor>:<due time, ISO UTC with
+  milliseconds>:<row id or ->`. A minted id comes from it (`minted_id`), and a second send with the
+  same causation is a replay that writes nothing (1002 section 9). So two workers, a restart in a
+  run, and the dev door on a past due time write each event once.
+- **R17-11:** A run never halts. A refused command (400, 403, 409) counts as `refused` and logs one
+  info line with the actor, the command, the row id and the error code. A transient failure is tried
+  again with `delay(attempt)` of 1002 until the next due time, then counts as `failed`. Any other
+  failure counts as `failed` and logs one error line. A send that is a replay counts as `repeated`.
+- **R17-12:** Each run ends with one info line `scheduled <actor> <command> due=<time> rows=<n>
+  sent=<n> repeated=<n> refused=<n> failed=<n>` and writes the actor's document in the read store
+  collection `_schedules` (section 13). While the newest run of an actor has `failed` above 0,
+  `/health` lists `{id: "schedule:<actor>", since: <its due time>, error: "<n> commands failed"}`
+  under `degraded`; the status stays 200.
+- **R17-13:** With `DEV_CONSOLE=true` the api serves `POST /_dev/run-schedule` `{actor, at}`: it
+  runs the run of due time `at` at once, in the api process, by R17-9 to R17-12, and answers 200
+  `{actor, command, due, rows, sent, repeated, refused, failed}`. An `actor` without a schedule or
+  an `at` that is no due time of it is 400 (section 2).
+- **R17-14:** With `DEV_CONSOLE=true`, `GET /_dev/schedules` answers `{items}`, one per scheduled
+  actor in name order: `{actor, schedule, command, query, next, last}`, `query` null without
+  `runs-over`, `next` the next due time on the app clock, `last` the `_schedules` document or null.
+  The 1003 catalog lists the same without `next` and `last`. The client contract (1004) gains
+  nothing.
+- **R17-15:** In a run, a mapping that answers a field the command does not declare, or a body that
+  fails the command's checks, is a refusal (400) of that row, never a halt.
+
+### mail template
+
+From 0.6: [0014](../proposals/0014-mail-content.md). Module `mailTemplate`.
+
+- **R17-16:** A call of an outbound wiring file may carry `template: <file>`, a `*.mail.yaml` file
+  in the same folder. Such files are templates, not wiring; one that no call names is 0014-E1.
+- **R17-17:** The locale is picked from the value of `locale-from` (default `event.locale`):
+  compared without case, a locale of the file with the same code, else one with the same primary
+  language subtag (`de-AT` picks `de`), else `default-locale` (required, 0014-E4); a null or
+  non-text value picks `default-locale`.
+- **R17-18:** The body `from` expressions of a templated call read one more value, `mail`:
+  `{subject, text, html, sender: {name, email}, locale}` (`html` null when the locale has none). The
+  body must read `mail.subject` and `mail.text` (0014-E6); a call without `template` reading `mail`
+  is 0014-E6 too.
+- **R17-19:** A hole `{{ <expr> }}` is one 0002 expression over the call's context. Its text: null
+  is empty, a text itself, a number or boolean its FEEL text, a date its ISO text, a list or context
+  its JSON. In a subject, CR, LF and tab become a space. In `html` the hole's text is escaped (`&`
+  `&amp;`, `<` `&lt;`, `>` `&gt;`, `"` `&quot;`, `'` `&#39;`); in `text` it is not. Rendering never
+  fails at send time.
+- **R17-20:** The mail is rendered before each attempt from the same event, so every attempt sends
+  the same body with the same `Idempotency-Key` (R4-4). The rendered words, like every request body,
+  are never logged (R9-20).
+- **R17-21:** `sender.email` is a literal or `${NAME}`. With `${NAME}` unset or empty the call is
+  not sent and fails with the reason `<NAME> is not set` (R11-24), which counts.
+- **R17-22:** The personal values a hole reads are joined at render time (R15-61); an erased value
+  is null and renders empty.
+
+### notifications
+
+From 0.6: [0020](../proposals/0020-notifications.md). Module `notifications`; the tables are in [section 13](#13-stored-shapes-of-06).
+
+- **R17-23:** A `notification` document lives in a `*.notify.yaml` file beside the model, with the
+  keys `on`, `when`, `tenant`, `recipients`, `notify-caller`, `template` and `channels` of 0020
+  section 1, and lints by 0020-E1 to E8 and W1 to W3. Its template is a `*.notice.yaml` file beside
+  it (0020 section 3).
+- **R17-24:** The notification's tenant is the value of `tenant` (a 0002 expression over `event`,
+  `caller`), else the tenant of the event's record (R15-67); null when neither gives one.
+- **R17-25:** Recipients are the union of the rules, nulls and duplicates dropped: `subject` (the
+  ids the expression answers), `actors` (every directory row of the notification's tenant that holds
+  one of the actors; none when the tenant is null), `record-callers` (every distinct
+  `caller.subject` of the record's earlier events). Then `caller.subject` and `caller.realSubject`
+  are removed unless `notify-caller: true`.
+- **R17-26:** The directory `notification_directory` has one row per (subject, tenant): its actors
+  and `seen_at`. An authenticated request writes it at most once per NOTIFY_DIRECTORY_REFRESH_MS per
+  row, after the answer, never for an acting token; a row grant (`role-grants`) and an own sign-in
+  account (`sign_in_accounts`) write it when they are stored. A write that fails is logged and never
+  fails the request.
+- **R17-27:** The recipient's locale is the `notification_locales` row of the subject, else the
+  template's `default-locale`. A `chat` and a `webhook` delivery use `default-locale`.
+- **R17-28:** Each notification document has its own subscription on the event feed with a durable
+  cursor (1002 section 7), id `notification:<name>`, in the worker role. On a first start it begins
+  at the newest event, as a policy does. For each `on` event: `when` false is a skip (one counter,
+  no log line); else it resolves the recipients and their channels (R17-29) and writes, in one
+  PostgreSQL transaction, the inbox rows and one `notification_deliveries` row per outside delivery,
+  with the unique key `<notification>:<event id>:<recipient or target id or ->:<channel>`; a key
+  that exists is left as it is. Then the cursor moves. A failure before the commit follows 1002
+  (transient retries, other failures count and halt this subscription only).
+- **R17-29:** A recipient gets a personal channel (`inbox`, `mail`, `push`, `host-feed`) when it is
+  `locked`, or when the subject's `notification_preferences` row says `on`, or, without a row, the
+  channel's `default` is `on`. `chat` and `webhook` are per tenant and per subscription, never per
+  person.
+- **R17-30:** The delivery worker (worker role) sends pending rows whose `next_at` has come, at most
+  NOTIFY_BATCH per pass, each rendered at send time (R17-32). Every call sends the row's key as
+  `Idempotency-Key`. A transient answer (R11-7, or none) retries with `delay(attempt)` until
+  NOTIFY_MAX_AGE_MS after `created_at`, then the row is `failed`; any other answer without 2xx
+  counts, and the NOTIFY_ATTEMPTS-th makes it `failed`. A failed row logs one error line and halts
+  nothing. `/health` shows `notifications: {pending, failed}` and a status 200.
+- **R17-31:** `ops notifications retry <delivery key> | --failed` makes failed rows pending again
+  with zero attempts; `ops notifications rewind <notification>` moves that subscription's cursor to
+  the start, so the feed is read again and the unique keys write nothing twice. Both answer one JSON
+  document. With `DEV_CONSOLE=true`, `GET /_dev/notifications` answers `{subscriptions:
+  [{notification, behind}], pending, failed}`, `behind` the number of feed events the cursor has not
+  passed.
+- **R17-32:** The inbox stores references only: `notification_inbox` rows hold the notification, the
+  event id, the recipient, the tenant, `created_at` and `read_at`. Title, text and link are rendered
+  on each read (and each outside delivery at send time) from the event with its personal values
+  joined, in the recipient's locale, with the holes of R17-19 (title as a subject). A personal value
+  whose data subject is forgotten renders as the template's `erased` text of that locale (default
+  `-`). A link path is prefixed with `APP_BASE_URL` when it is set. The item id is the UUIDv5
+  (namespace as in `minted_id`) of `<notification>:<event id>:<recipient>`.
+- **R17-33:** The inbox is not a read model: `ops rebuild`, a projection replay and the read model
+  upgrade never touch the notification tables.
+- **R17-34:** `GET /notifications` (a token is required, 401 without) answers `{items, total,
+  unread}`, the caller's items newest first (`created_at`, then id): the rows of `caller.subject`
+  whose tenant is null or `caller.tenant`. An item is `{id, notification, title, text, link,
+  createdAt, readAt}`. Parameters `unread=true`, `page` (from 1), `pageSize` (1 to NOTIFY_PAGE_MAX,
+  default NOTIFY_PAGE_DEFAULT); others are UNKNOWN_PARAMETER. The answer carries `Cache-Control:
+  private, no-store`.
+- **R17-35:** `POST /notifications/read` `{ids}` (1 to 100 ids) or `{all: true}` sets `read_at` of
+  the caller's unread items among them, of the tenants R17-34 shows, and answers `{marked}`. Ids
+  that are not the caller's are ignored, so the answer never tells whether an id exists.
+- **R17-36:** `GET /notifications/preferences` answers `{locale, notifications: [{notification,
+  channels: [{channel, on, locked}]}]}`: each notification whose recipient rules can reach the
+  caller's actors (or that has a `subject` or `record-callers` rule), in name order, with its
+  personal channels in the order `inbox`, `mail`, `push`, `host-feed`. `PUT` takes `{locale?,
+  channels: [{notification, channel, on}]}`, stores the choices that differ from the default and
+  deletes the others, and answers like `GET`. A locked channel set off is 409 PREFERENCE_LOCKED and
+  stores nothing of the request; an unknown notification or channel, or a locale that is not a BCP
+  47 tag, is 400.
+- **R17-37:** An acting token (0004 section 7) may read `GET /notifications`; `read`, `preferences`
+  (both methods) and the push doors refuse it with 403 ACTING_AS_REFUSED.
+- **R17-38:** The 0016 stream takes the reserved type `notifications`: a stream opened with
+  `types=notifications` sends each new inbox item of `caller.subject` (of the tenants R17-34 shows)
+  as an SSE event named `notification` with the rendered item as JSON `data`, after its row is
+  committed. A model event or aggregate named `notifications` is 0020-E8. This amends 0016 section
+  1.
+
+### mail channel
+
+From 0.6: the mail channel of [0020](../proposals/0020-notifications.md), rendered with [0014](../proposals/0014-mail-content.md).
+
+- **R17-39:** The `mail` channel's `call` (`<system>.<call>`) is an 0010 outbound call without
+  `template`; its body reads the `mail` value of R17-18 with `subject` = title, `text` = the text,
+  then an empty line and the link when there is one (`<text>\n\n<link>`), `html` the template's html
+  or null, `locale`, `sender` null, and `to` = the recipient's address. The address is the `field`
+  of the first row of the `address` query called as the recipient (subject, tenant and actors of the
+  directory row) without parameters; else, with own sign-in, the sign-in name when it is an e-mail
+  (0017 `email`). A recipient without an address is `skipped` with one info line. The call's retry,
+  log and `Idempotency-Key` are 0010's, with the delivery key as the key.
+
+### push
+
+From 0.6: the push channel of [0020](../proposals/0020-notifications.md). Module `webPush`.
+
+- **R17-40:** A model with a `push` channel needs `PUSH_VAPID_PRIVATE_KEY` (the base64url of the raw
+  32-byte P-256 private key) and `PUSH_VAPID_SUBJECT` (a `mailto:` or `https:` URL); boot exits 78
+  without them or with a bad value. A push delivery sends one Web Push message (RFC 8030) per
+  subscription of the recipient: `POST` to the endpoint with the payload JSON `{id, title, body,
+  url}` (`id` the item id of R17-32, `body` the text cut to NOTIFY_PUSH_TEXT_MAX code points, `url`
+  the link or null), encrypted as one `aes128gcm` record (RFC 8291), the headers `TTL:
+  NOTIFY_PUSH_TTL_S`, `Urgency: normal`, `Content-Encoding: aes128gcm` and `Authorization: vapid
+  t=<JWT ES256 with aud = the endpoint's origin, exp now plus VAPID_TOKEN_S, sub>, k=<public key>`
+  (RFC 8292). An answer 404 or 410 deletes that subscription and ends the row as `gone`, which is
+  not a failure.
+- **R17-41:** `GET /notifications/push-key` answers `{key}`, the VAPID public key (base64url,
+  uncompressed point). `POST /notifications/push-subscriptions` takes `{endpoint, keys: {p256dh,
+  auth}}`: the endpoint passes the URL check of a webhook URL (R17-44), `p256dh` is a P-256 point
+  and `auth` 16 bytes, both base64url; at most PUSH_SUBSCRIPTIONS_MAX per subject (409
+  LIMIT_REACHED). It answers `{id}`; the same endpoint again replaces the old row. `GET` answers
+  `{items, total}` with `{id, origin, createdAt}`; `DELETE .../{id}` removes one of the caller's.
+  The endpoint and keys are stored as one `encrypt` secret (R15-34), never logged and never
+  answered.
+
+### chat
+
+From 0.6: the chat channel of [0020](../proposals/0020-notifications.md). Module `chatTargets`.
+
+- **R17-42:** The chat target doors (`POST`, `GET`, `DELETE /notifications/chat-targets[/{id}]`) are
+  open to the domain's `role-admins` actors and need a token with a tenant. `POST` takes `{platform,
+  url, notifications}`: `platform` `slack`, `teams` or `mattermost`; `url` passes the URL check of a
+  webhook URL (R17-44); `notifications` names notifications with a `chat` channel. At most
+  CHAT_TARGETS_MAX per tenant. It answers `{id}`. `GET` answers `{items, total}` of the caller's
+  tenant with `{id, platform, notifications, createdAt}`. The URL is an `encrypt` secret, never
+  answered and never logged; a log line names the target as `chat:<id>`.
+- **R17-43:** A chat delivery posts JSON to the target URL with the fixed bodies, in
+  `default-locale`: `slack` and `mattermost` `{"text": "*<title>*\n<text>\n<link>"}` (the last line
+  left out without a link); `teams` `{"type": "message", "attachments": [{"contentType":
+  "application/vnd.microsoft.card.adaptive", "content": {"$schema":
+  "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4",
+  "body": [{"type": "TextBlock", "text": "<title>", "weight": "Bolder", "wrap": true}, {"type":
+  "TextBlock", "text": "<text>", "wrap": true}], "actions": [{"type": "Action.OpenUrl", "title":
+  "Open", "url": "<link>"}]}}]}`, `actions` left out without a link. A post goes to each target of
+  the notification's tenant that lists the notification.
+
+### hand-offs
+
+From 0.6: the webhook channel of [0020](../proposals/0020-notifications.md), delivered by [0015](../proposals/0015-outbound-webhooks.md).
+
+- **R17-44:** The `webhook` channel writes one delivery row per notified event (target `-`). The
+  worker renders it in `default-locale` and writes one row into the signed delivery queue of 0015
+  (R17-60 to R17-64) for each subscription that lists `notification.<name>` and whose tenant scope
+  (R17-57) holds the notification's tenant (R17-24): delivery id `<delivery key>:<subscription id>`,
+  content type `application/cloudevents+json`, body a CloudEvent of type `notification.<name>` whose
+  `data` is `{notification, title, text, link, locale, recipients}` (`recipients` the subject ids).
+  Writing the queue rows makes the 0020 row `sent`; from then on signature, retry, order and halt
+  per subscription are 0015's. A chat target URL and a push endpoint pass the URL check of a webhook
+  URL (R17-52, R17-53: `https`, `http` only for a host in WEBHOOK_PRIVATE_HOSTS, no blocked range),
+  and each send resolves and checks the address as R17-60 does. The `host-feed` channel is R17-156.
+
+### notification data
+
+From 0.6: personal data, stores and the client contract of [0020](../proposals/0020-notifications.md).
+
+- **R17-45:** When a forget erases data subject X (R15-33), the app deletes, after that write,
+  retried until done and repeated at boot for every forgotten id: the inbox rows, preferences,
+  locale, push subscriptions (with their secrets), directory rows and pending or failed deliveries
+  of recipient X. Items of other recipients that read X's values render X's values as `erased`
+  (R17-32); an outside delivery rendered after the forget sends `erased` too.
+- **R17-46:** The tables of section 13 live in PostgreSQL on both targets. On the EventSourcingDB
+  target a model with a `notification` document needs `PG_URL` (boot exits 78 without), and a model
+  with a `push` or `chat` channel needs `SECRETS_KEY` (R15-34).
+- **R17-47:** The 1003 catalog lists each notification (`on`, `when`, `tenant`, the recipient rules,
+  the channels). The client contract (1004) lists the doors of R17-34 to R17-37, R17-41 and R17-42
+  with their answers of section 2 and the schemas `NotificationItem`, `NotificationPage`,
+  `NotificationPreferences`, `PushSubscription`, `ChatTarget`. The rate limits of R16-5 apply to
+  them under the door names `notifications`, `notifications/read`, `notifications/preferences`,
+  `notifications/push-key`, `notifications/push-subscriptions`, `notifications/chat-targets`.
+- **R17-48:** A template hole that reads a personal field on a channel that leaves the app to
+  someone other than that field's data subject (`chat`, `webhook`, and `mail`, `push` or `host-feed`
+  to `actors` or `record-callers` recipients) is 0020-W2. The webhook and chat channels send the
+  finished text: what was sent cannot be called back by forget.
+
+### webhooks
+
+From 0.6: sections 1 and 2 of [0015](../proposals/0015-outbound-webhooks.md). Module `webhooks`; the tables are in [section 13](#13-stored-shapes-of-06).
+
+- **R17-49:** An `event` with `esdm-extensions.io/delivers: "true"` is **deliverable**. The domain
+  may list more as `esdm-extensions.io/delivers: <aggregate>.<event>, ...`. A name of the list that
+  is no event of the model, and `delivers` on a document that is neither an event nor the domain, is
+  an error (0015-E1, 0015-E3). A model without any `delivers` gets no webhook door, no stream door,
+  no `webhook_*` table and no `webhooks` subscription. Module: generator.
+- **R17-50:** The webhook doors exist only when the domain names `esdm-extensions.io/webhook-actors`
+  (an actor list of 0004, never `anonymous`), and they are gated by it. A model with deliverable
+  events and neither `webhook-actors` nor `stream-actors` (R17-67) has no door to deliver through
+  and is refused at generation (0015-E4), as is `anonymous` in the list (0015-E5) and an app with
+  `webhook-actors` but without `auth.yaml`. The door name is `webhooks` for rate limits (R16-5) and
+  custom roles. Acting-as works as on any command (the acted-for user's tenant). Module: `webhooks`.
+- **R17-51:** The webhook doors are `POST /webhooks`, `GET /webhooks`, `DELETE /webhooks/{id}` and
+  `POST /webhooks/{id}/resume`. An EventSourcingDB app with them and no `PG_URL` exits 78 (as
+  R16-3). Module: `webhooks`.
+- **R17-52:** `POST /webhooks` takes `{url, types, secret?, secretEnv?, signatureHeader?,
+  attempts?}`; any other key is an issue of its path. `url`: an absolute `https` URL of at most
+  WEBHOOK_URL_MAX characters, without user info and fragment (`http` only for a host in
+  WEBHOOK_PRIVATE_HOSTS). `types`: a list of 1 to WEBHOOK_TYPES_MAX distinct stored types
+  (`<domain>.<aggregate>.<event>`) of deliverable events, or types a later proposal declares
+  deliverable (0020 `notification.<name>`). `secret`: a text of 32 to 256 characters; `secretEnv`:
+  the name of a variable that starts with WEBHOOK_SECRET_ENV_PREFIX and is set; both at once is an
+  issue of `secret`. `signatureHeader`: a header name of at most 64 token characters, default
+  WEBHOOK_SIGNATURE_HEADER, never one the app sets itself (R17-60). `attempts`: a whole number from
+  1 to WEBHOOK_ATTEMPTS_MAX, default WEBHOOK_ATTEMPTS. A tenant (the caller's, or none) holds at
+  most WEBHOOK_MAX_PER_TENANT subscriptions. Module: `webhooks`.
+- **R17-53:** The URL check at the door: a host that is an IP literal in WEBHOOK_BLOCKED_RANGES, or
+  the name `localhost`, is an issue of `url` with rule `url` unless the host is in
+  WEBHOOK_PRIVATE_HOSTS (a comma list of host names from the environment, empty by default). The
+  door does not resolve names; R17-60 checks the resolved addresses at each send. Module:
+  `webhooks`.
+- **R17-54:** A registration answers 200 `{id, url, types, signatureHeader, attempts, createdAt}`,
+  and `secret` too when the body named neither `secret` nor `secretEnv`: then the app mints
+  WEBHOOK_SECRET_BYTES random bytes, base64url without padding, and this answer is the only place
+  they ever appear. A given or minted secret is stored as an `encrypt` secret (0003, the key ring of
+  R16-21) under `webhooks/<id>`; a `secretEnv` registration stores the variable name only, and the
+  value is read at each send. No secret appears in a log line, an event, a later answer or `/_dev`.
+  The registration writes no event. Module: `webhooks`.
+- **R17-55:** `GET /webhooks` answers `{items}`, the subscriptions of the caller's tenant (a caller
+  without a tenant: those without a tenant), oldest first, each `{id, url, types, signatureHeader,
+  attempts, state, position, lastError, since, createdAt}`; `state` is `running`, `retrying` or
+  `halted`, `position` the store position of the last delivered event (null before the first),
+  `lastError` the reason of R17-61 or null. No secret and no `secretEnv` name. `Cache-Control:
+  private, no-store`. Module: `webhooks`.
+- **R17-56:** `DELETE /webhooks/{id}` answers 200 `{id}` and removes the subscription, its secret
+  and its pending deliveries in one transaction; an attempt in flight ends, its result is dropped.
+  `POST /webhooks/{id}/resume` is the `ops retry` of R17-63 for the caller and answers 200 `{id,
+  state}`; on a subscription that is not halted it changes nothing. An unknown id and an id of
+  another tenant answer the same 403 ACCESS_DENIED. Module: `webhooks`.
+
+### webhook payloads
+
+From 0.6: what section 3 of [0015](../proposals/0015-outbound-webhooks.md) delivers.
+
+- **R17-57:** A subscription receives an event only when its type is in the subscription's `types`
+  and the event's record has the subscription's tenant: the record's tenant is the caller tenant of
+  its first event (R15-67); a subscription without a tenant receives only events of records without
+  a tenant. Module: `webhooks`.
+- **R17-58:** The subscription `webhooks` (1002 §7: registry, durable cursor, halt at 3, `ops`)
+  takes the deliverable event types, starts at the end on a first start, and for each event writes
+  one delivery row per matching subscription that exists when it handles the event, keyed by
+  (subscription, delivery id = the store event id) and inserted with `ON CONFLICT DO NOTHING`, so a
+  replay writes nothing twice. A subscription registered after an event was handled never receives
+  it. Module: `webhooks` (on M8 subscription).
+- **R17-59:** The body of a delivery is the **event envelope**: CloudEvents 1.0 in JSON, the keys in
+  this order, no white space: `specversion` `"1.0"`, `id` (the store event id as text), `source`
+  (the event's stored source, R7-2), `type` (the stored type), `subject` (the record id), `time`
+  (the stored time, RFC 3339 in UTC with milliseconds), `datacontenttype` `"application/json"`,
+  `dataversion` (the event type's current version as a JSON number, only when it is 2 or more,
+  R17-106), `data` (the stored payload without its `personal` and `secret` fields and without custom
+  fields, 0003). It is built once, when the row is written, and every attempt sends the same bytes.
+  0016 sends the same envelope. Module: `webhooks`.
+
+### signed delivery
+
+From 0.6: the delivery of section 3 of [0015](../proposals/0015-outbound-webhooks.md), also used by 0020.
+
+R17-60 to R17-64 are the **signed delivery**: a queue of rows per subscription, each `{delivery id,
+body, content type}`, sent in order with signature, retry and halt. The `webhooks` subscription of
+R17-58 is one sender; any other sender (the webhook channel of 0020) writes its own rows with its
+own delivery id, body and content type into the same queue and gets the same rules.
+
+- **R17-60:** One attempt is one `POST` to the subscription's URL with the headers `Content-Type`
+  (the row's; `application/cloudevents+json` for an event envelope), the signature header with the
+  lowercase hex HMAC-SHA256 of the raw body under the secret (the scheme that `signature_ok` of
+  0010's inbound check verifies), `Idempotency-Key` (the delivery id) and `Webhook-Attempt` (1 for
+  the first). Before it connects, the app resolves the host and refuses every address in
+  WEBHOOK_BLOCKED_RANGES unless the host is in WEBHOOK_PRIVATE_HOSTS, and connects only to an
+  address it checked. It follows no redirect (R10-5), gives the whole call WEBHOOK_TIMEOUT_MS and
+  reads at most WEBHOOK_ANSWER_BYTES of the answer. A 2xx status delivers; every other outcome fails
+  the attempt, with the reason words of R10-6 (`HTTP <status>`, `refused`, `timeout`, `dns`, `tls`,
+  `reset`) or `blocked`. A webhook has no transient class: a 429, a 503 and no answer fail like a
+  500. Module: `webhooks`.
+- **R17-61:** The rows of one subscription go out one at a time, in the order they were written
+  (`seq`, one order for event rows and the rows of every other sender); a row is sent only after the
+  one before it was delivered or skipped. Subscriptions do not wait for each other. After failed
+  attempt n the next one starts no earlier than the n-th value of WEBHOOK_DELAYS after it, on the
+  app's clock, and the subscription shows `retrying` with `lastError` `webhook <id>: <reason>` and
+  `since`. After its `attempts` failed attempts it is `halted`: nothing is sent until a repair, and
+  a critical log line names the subscription, the delivery id and the reason, with the URL's host
+  only (a path or a query may hold a token). Module: `webhooks`.
+- **R17-62:** A delivered row is removed and the subscription's `position` (for an event row) moves
+  to its event. A row may be sent again after a crash between the answer and the removal: delivery
+  is at least once, with the same delivery id, body and signature, and never two rows for one
+  subscription and delivery id. Module: `webhooks`.
+- **R17-63:** `ops retry webhook:<id>` clears a halt: the head row starts again at attempt 1 within
+  RELEASE_POLL_MS. `ops skip webhook:<id> <delivery id>` removes that row only when it is the head
+  of a halted subscription (else WRONG_EVENT, exit 1) and clears the halt. `ops status` lists every
+  subscription with its state; an unknown id exits as for an unknown subscription. Module: M16 `app`
+  (`ops`).
+- **R17-64:** `/health` of an app with webhook doors adds `webhooks: {halted: [{id, delivery, error,
+  since}]}` (at most HALTED_LIST_CAP), and a halted webhook never changes the status code or the
+  `status` field: a customer's receiver is not the app's health. Module: M16 `app` (`health`).
+- **R17-186:** A subscription that stays `halted` for WEBHOOK_HALT_RETAIN_MS on the app's clock is
+  `disabled`: its rows are removed, a critical log line names the subscription and the count of
+  removed rows, and nothing is written for it any more. `POST /webhooks/{id}/resume` (R17-56) of a
+  disabled subscription starts it again at the store's newest position, with no old row. `ops
+  status` and `/health` show it under `webhooks.disabled`. So a receiver that stays down cannot grow
+  `webhook_deliveries` without end. Module: `webhooks`.
+
+### webhook contract
+
+From 0.6: section 4 of [0015](../proposals/0015-outbound-webhooks.md).
+
+- **R17-65:** The 1003 catalog gains `deliverable`: the stored types of the deliverable events,
+  sorted, with their `data` schema (the fields the envelope carries). `GET /_dev/webhooks` answers
+  every subscription of every tenant as in R17-55 plus `tenant` and `pending` (the number of rows
+  waiting). Module: M16 `app` (dev).
+- **R17-66:** The client contract (R15-53) lists the four webhook doors with their bodies, answers
+  and the errors of section 2, and the top-level OpenAPI 3.1 `webhooks` object one entry per
+  deliverable type, named by the type, a `POST` whose body is the envelope schema of R17-59 and
+  whose header parameters are the signature header, `Idempotency-Key` and `Webhook-Attempt`. Module:
+  M23 `openapi`.
+
+### stream
+
+From 0.6: [0016](../proposals/0016-live-app-events.md). Module `stream`.
+
+- **R17-67:** The stream door `GET /events/stream` serves only an app with deliverable events or a
+  `notification` document (0020) whose domain names `esdm-extensions.io/stream-actors` (an actor
+  list of 0004; `anonymous` makes it public). Without it the path is 404 as any unknown path
+  (R10-16). Its door name is `events-stream`: a connection takes one rate limit token (R16-5) and
+  the door answers 429 with the headers of R16-11 before it streams. A context named `events` with a
+  query named `stream` is refused at generation (0016-E4). Module: `stream`.
+- **R17-68:** The checks of R16-1 run before the first byte of the stream; then the parameters. A
+  refused connection answers the error envelope as JSON, never a stream. Module: `stream`.
+- **R17-69:** Parameters: `types` (a comma list of deliverable stored types and reserved types of
+  later proposals, 0020 `notifications`; default every deliverable type), `subject` (a record id:
+  only events whose envelope `subject` equals it) and `after` (a store event id, R17-72). Another
+  parameter, an empty or unknown type, or an `after` beside a `Last-Event-ID` header with another
+  value is 400 INVALID_PARAMETER with `details.parameter`. Module: `stream`.
+- **R17-70:** A stream answers 200 with `Content-Type: text/event-stream; charset=utf-8`,
+  `Cache-Control: no-store` and `X-Accel-Buffering: no`, and starts with `retry: STREAM_RETRY_MS`.
+  Each event is one SSE message: `id: <store event id>` and one `data:` line holding the envelope of
+  R17-59, byte for byte; no `event:` field, so a browser sees `message`. Every STREAM_KEEPALIVE_MS
+  without a message the app writes the comment line `: keep-alive`. Module: `stream`.
+- **R17-71:** A stream sends events after they are stored, in store order, each at most once per
+  connection, and never an event its caller may not see (R17-73). Without `after` and without
+  `Last-Event-ID` it begins with the first event stored after the connection opened. Module:
+  `stream`.
+- **R17-72:** With `Last-Event-ID` (or `after`) the stream first sends the matching events stored
+  after that id, then goes on live. When the id is not a whole number, is above the store's head, or
+  more than STREAM_REPLAY_MAX events of the store lie after it, the stream sends `event:
+  resume-lost` with `data: {"after":"<id>"}` first and goes on from the head: the client reads the
+  missed state through the queries. Module: `stream`.
+- **R17-73:** A caller with a tenant sees the events of records of that tenant; a caller without one
+  (anonymous too) sees the events of records without a tenant (R15-67). When the domain has
+  `esdm-extensions.io/stream-access` (a boolean FEEL rule over `event`, the envelope without `data`
+  plus `data`, and `caller`), an event is sent only when it answers `true`; `false`, a non boolean
+  and a FEEL error skip that event, and an error logs one warning line per connection. Module:
+  `stream`.
+- **R17-74:** The connection ends when the caller's token reaches `exp`, or when its not-before row
+  (R16-47) or a lock of its account (R16-45) ends it; the app checks at each keep-alive and before
+  each message, writes `event: end` with `data: {"reason":"token"}` and closes. An anonymous stream
+  never ends for a token. Module: `stream`.
+- **R17-75:** A connection the client closes ends the stream; nothing is stored, counted or halted
+  for it (1002: a drop is not a failure). On SIGTERM the api writes `event: end` with `data:
+  {"reason":"shutdown"}` to every stream and closes them before the deadline of R11-22. Module:
+  `stream`.
+- **R17-76:** An API process serves at most STREAM_MAX_PER_PROCESS open streams (one more is 503
+  BUSY with `Retry-After`) and at most STREAM_MAX_PER_CALLER per caller subject, or per client
+  address for an anonymous caller (one more is 429 TOO_MANY_STREAMS). It reads the store with one
+  live feed for all its streams, whatever their number. A connection with STREAM_BUFFER_EVENTS
+  messages not yet written gets `event: end` with `data: {"reason":"slow"}` and is closed. Module:
+  `stream`.
+- **R17-77:** The 1003 catalog lists the stream door with its parameters and `stream-actors`; the
+  client contract lists `GET /events/stream` with the response `text/event-stream`, the three
+  parameters, the `Last-Event-ID` header and the answers 400, 401, 403, 429 and 503. Module: M23
+  `openapi`, M16 `app` (dev).
+
+### runtime telemetry
+
+From 0.6: [1006](../proposals/1006-runtime-telemetry.md). Module `telemetry`, a generator option.
+
+The rules of this section apply to an app generated with the generator option `telemetry: signals`
+(off by default). Without it, R3-5 holds as in 0.5: exactly the spans and metrics of section 10.
+
+- **R17-78:** The spans and metrics of section 10 stay as they are, names, kinds and labels
+  included. The spans and metrics of R17-79 to R17-86 come beside them, and the sentence "There is
+  no other span" of section 10 reads "no other span than these and those of 1006". Module:
+  `telemetry`.
+- **R17-79:** Span `subscription.handle`, kind CONSUMER, one per event that a subscription hands to
+  its handler (read model, policy, process manager, event handler, the audit index, the `webhooks`
+  subscription): attributes `messaging.system` = `esdm`, `esdm.subscription` (its id),
+  `esdm.event.type` (stored type), `esdm.event.id`, `esdm.outcome` (`handled`, `skipped`, `failed`,
+  `halted`). Its parent is the trace context stored with the event (`traceparent`), so the door, the
+  append and every handler of one command are one trace; an event without one starts a new trace.
+  Module: `telemetry`, M8 subscription.
+- **R17-80:** A command a reaction sends opens its `router.route` span inside the
+  `subscription.handle` span, so the events it appends carry that trace on, and the whole chain from
+  door to the last read model is one trace. Module: `telemetry`, M9 reaction.
+- **R17-81:** Span `outbound <system>.<capability>`, kind CLIENT, one per attempt of a 0010 call,
+  and span `webhook.deliver`, kind CLIENT, one per attempt of R17-60: attributes
+  `http.request.method`, `server.address` (the host only), `http.response.status_code` (absent
+  without an answer), `esdm.attempt`, `esdm.outcome` (`sent` or `failed`), and for a webhook
+  `esdm.delivery.id`. Never a path, a query, a body, a header value or a credential. Module:
+  `telemetry`, M16 external, `webhooks`.
+- **R17-82:** The HTTP span of a stream (R17-70) ends when the connection ends and carries
+  `esdm.stream.sent` (the messages written) and `esdm.stream.end` (`client`, `token`, `shutdown`,
+  `slow`). Module: `telemetry`, `stream`.
+- **R17-83:** Runtime metrics: `esdm_subscription_lag` (gauge, label `subscription`: the store head
+  position minus the subscription's saved position, read at export), `esdm_halted` (gauge, label
+  `kind` = `subscription`, `process`, `webhook`: how many are halted now), `esdm_outbound_total`
+  (counter, labels `system`, `capability`, `outcome` = `sent`, `failed`),
+  `esdm_webhook_deliveries_total` (counter, label `outcome` = `delivered`, `failed`, `halted`),
+  `esdm_webhook_pending` (gauge, the rows waiting, all subscriptions), `esdm_streams_open` (gauge)
+  and `esdm_stream_events_total` (counter). Module: `telemetry`.
+- **R17-84:** Security metrics, each counted once where the answer is decided, in the answer of the
+  0.4 and 0.5 rules named: `esdm_sign_in_total` (label `outcome` = `ok`, `failed`, `slowed`,
+  `factor_required`; each answer of `auth/sign-in`, 0004 section 10), `esdm_sign_in_wait_total`
+  (label `key` = `name`, `address`; each wait that starts, R15-23), `esdm_refresh_reuse_total` (each
+  reused refresh token that ends a family, R15-25), `esdm_token_refused_total` (label `reason` =
+  `missing`, `invalid`, `locked`, `ended`; each 401 of the token check; `ended` is R16-47),
+  `esdm_access_refused_total` (labels `door`, `code`; each 403), `esdm_rate_limited_total` (labels
+  `door`, `code` = `RATE_LIMITED`, `TOO_MANY_ATTEMPTS`, `PERSONAL_WRITE_LIMIT`, `TOO_MANY_STREAMS`;
+  each 429), `esdm_mail_suppressed_total` (label `purpose` = `confirm`, `reset`; R15-72),
+  `esdm_hash_busy_total` (each 503 BUSY of R15-73), `esdm_challenge_total` (labels `door`, `outcome`
+  = `passed`, `required`, `failed`; R16-17), `esdm_upload_infected_total` (label `field`; R16-51). A
+  metric whose part the app does not have is not created. Module: `telemetry`, M17 auth, M24
+  rateLimit, M26 challenge, M32 fileScan.
+- **R17-85:** No label value of any metric holds a subject, a tenant, a sign-in name, an address, a
+  token, a URL, a record id or a subscription id: label values come from closed sets and model names
+  only. Module: `telemetry`.
+- **R17-86:** Every log line is one JSON object on one line: `time` (RFC 3339 UTC), `level`,
+  `message` (the words the rules fix, unchanged), the operator names the line already has
+  (`subscription`, `event`, `door`, ...) and, inside a span, `trace_id` and `span_id`. Module:
+  `telemetry`.
+- **R17-87:** Export reads the standard variables: `OTEL_EXPORTER_OTLP_ENDPOINT` (unset: no export,
+  as R3-5), `OTEL_SERVICE_NAME`, `OTEL_METRIC_EXPORT_INTERVAL` (default the export interval of
+  section 4) and `OTEL_BSP_SCHEDULE_DELAY`. Logs stay on stdout; no log export. Module: `telemetry`.
+- **R17-88:** The generator writes `alerts/security.yaml` beside the app, in the Prometheus rule
+  format, with the alerts of 1006 section 6 (`SignInFailuresHigh`, `SignInLockouts`,
+  `RefreshTokenReuse`, `RateLimitedHigh`, `ChallengeFailuresHigh`, `HashingBusy`, `UploadInfected`),
+  one rule per alert whose metric the app has, each with its threshold from section 4 written as a
+  number and the label `severity`. Module: generator.
+- **R17-89:** The README of the app names the metrics it has, the alert file and how to point
+  `OTEL_EXPORTER_OTLP_ENDPOINT` at a collector. Module: generator.
+
+### model versioning
+
+From 0.6: sections 1 and 2 of [0018](../proposals/0018-model-versioning.md). Module `versions`.
+
+- **R17-90:** *(module `versions`)* A model may hold documents of the extension kind `versions`
+  (`apiVersion: schema.esdm.io/versions/v1`, files `*.versions.yaml` in the model folder). An event
+  document has `event`, `current` (a whole number of at least 2) and `steps` (a map from every
+  version 2 to `current` to a list of steps); an API document has `api.current`, `api.versions` (an
+  older version to `{deprecated, sunset}`, dates `YYYY-MM-DD`, UTC) and `api.doors` (a command or
+  query name to a map of version to steps). An event or door without a document is version 1, and a
+  model without any `versions` document generates exactly the app of 0.5 (byte identity) and reads
+  no `Api-Version` header.
+- **R17-91:** *(module `versions`)* The steps under version `n` turn a shape of version `n - 1` into
+  version `n`, in list order, each on the result of the step before. `rename {from, to}` moves the
+  value (an absent `from` stays absent); `add {field, value}` sets the field to a 0002 expression
+  over `data`; `remove {field}` drops it; `convert {field, type, value}` sets it to a 0002
+  expression over `data` whose answer must be of the JSON Schema `type`; `was {type}` (events only)
+  names an earlier stored type name. A dotted path names a nested field. An `add` or `convert` that
+  answers null is a pass only when the field's input was null or absent; any other null, a wrong
+  type or a FEEL error is a step failure.
+
+### versioned store
+
+From 0.6: sections 3 to 6 of [0018](../proposals/0018-model-versioning.md).
+
+- **R17-92:** *(module `store`)* A stored event of version 2 or more carries its version: on
+  EventSourcingDB as `version` (a JSON number) in the `nimbusMeta` envelope beside `correlationid`,
+  `causationid` and `caller`; on PostgreSQL in the new nullable column `eventstore.event_version`,
+  and the hashed `data` is the envelope of `eventstore_data_v3(payload, correlation_id,
+  causation_id, caller, version)`. Version 1 is left out on both targets (null column, no envelope
+  part), so every row written before stays byte-equal and keeps its hash; `ops verify` passes
+  unchanged after an upgrade. R15-64 is opened for `version` only.
+- **R17-93:** *(module `versions`)* Every reader of the event store goes through one generated
+  upcast per event type: aggregate load, projections, policies, process managers, event handlers,
+  the feed, 0007 boundaries, the audit doors (R16-29, R16-31) and both export doors. It maps a `was`
+  name to the current type, then runs the steps of every version after the stored one. There is no
+  second path that sees the stored shape, except `/_dev/events` (R17-98).
+- **R17-94:** *(module `failure`)* A stored version above `current`, or a step failure (R17-91), is
+  a decode failure of 1002 section 15: in a subscription it counts and halts at
+  DETERMINISTIC_ATTEMPTS, shown by `ops status`; in a command it answers 500 and writes nothing. The
+  log line names the event id, the stored type and version and the step, never a value.
+- **R17-95:** *(module `personal`)* On a model with 0003 the reader joins the personal values under
+  the field names they were stored with (R15-32), then upcasts, in memory only; a `rename` of a
+  personal field moves its joined value. An erased value joins as null before the upcast. A field
+  keeps or raises its data class across versions (lint, R17-105); a `secret` field only renames.
+- **R17-96:** *(module `store`)* A read by event type asks for the current type and every `was`
+  name: subscription filters, 0007 boundary selectors, the `types` parameter of the audit doors and
+  the `ops` verbs that filter by type. On EventSourcingDB each name is one query entry; on
+  PostgreSQL the filter is an `IN` list. The audit entry (R16-30) shows the stored type and its
+  stored `version` (no longer always 1).
+- **R17-97:** *(module `write`)* A command writes its events at the current version. A policy, a
+  process manager and a timer see the current shape and send the current command, without
+  `Api-Version`. Nimbus keeps no aggregate snapshot; a target that does keeps the versions it was
+  built from and drops a snapshot built under other versions.
+- **R17-98:** *(module `app`)* `/_dev/events` shows each event as stored (type, payload) plus
+  `version` (the stored one) and `current: {type, version, data}` (the upcast shape). The 1003
+  catalog lists per event type its current version and `was` names, and the served API versions with
+  their dates. `ops versions` scans the store and prints `{"versions": {"<stored type>":
+  {"<version>": <count>}}}`, exit 0.
+
+### API versions
+
+From 0.6: section 7 of [0018](../proposals/0018-model-versioning.md).
+
+- **R17-99:** *(module `versions`)* With an `api` document every door reads `Api-Version`: the
+  command and query doors and the generated doors (`/auth/*`, `/files/*`, the audit, export, job,
+  personal data and import doors). Not `/health*`, `/_dev/*`, `/.well-known/*` or `/openapi.json`
+  (R17-103). No header or `api.current`: the current version. A listed version before its sunset:
+  mapped (R17-101, R17-102). A listed version on or after its sunset (UTC date, app clock): 410
+  API_VERSION_RETIRED. Anything else: 400 API_VERSION_UNKNOWN with `details.supported`, the served
+  versions (not retired) and the current one, ascending. Every answer of such a door, refusals
+  included, carries `Api-Version: <answered or requested number>`. The check runs right after body
+  size and JSON and before the flag gate (R16-1 grows one step); a refusal here writes nothing and
+  takes no rate token.
+- **R17-100:** *(module `versions`)* Every answer to an older served version carries `Deprecation:
+  @<Unix seconds of deprecated, 00:00 UTC>` (RFC 9745, also before that date), `Sunset: <IMF-fixdate
+  of sunset, 00:00:00 GMT>` (RFC 8594) and `Link: </openapi.json?version=<current>>;
+  rel="successor-version"`. An answer to the current version carries none of them.
+- **R17-101:** *(module `versions`)* A command request of an older version runs the steps of every
+  later version on its body (multipart part names too, 0012), then the current door with all its
+  checks and events. A field issue names the current `path`; its `message` names the old field when
+  a `rename` moved it. A `convert` that fails on a request value is 400 INVALID_INPUT with the issue
+  `{path, rule: type}`, before any other field check. An import (R17-138) maps each row the same
+  way.
+- **R17-102:** *(module `versions`)* A query request of an older version maps its parameters
+  forward. Each answered row (every item of a list, or the one row) goes back newest version first:
+  `rename` back, `add` dropped, `remove` and `convert` by their `back` expression over `row`. A step
+  names a parameter, a row field, or both when both have that name. `total` and paging stay.
+- **R17-103:** *(module `openapi`)* With an `api` document the generator writes `openapi.json` (the
+  current version) and `openapi.v<n>.json` for each served older version; `info` gets
+  `x-api-version: <n>`. The app serves them at `/openapi.json` and `/openapi.json?version=<n>`; in
+  an older document every operation is `deprecated: true`. A retired `n` answers 410
+  API_VERSION_RETIRED, an unknown one 400 API_VERSION_UNKNOWN. Every operation lists 410 and the
+  `Api-Version` header parameter. Without an `api` document the document is that of 0.5.
+
+### version lock
+
+From 0.6: sections 8 to 10 of [0018](../proposals/0018-model-versioning.md).
+
+- **R17-104:** *(generator)* The lock file is `<model>/versions.lock.json`: `{"format": 1, "events":
+  {"<type>": {"<version>": <data schema>}}, "api": {"<version>": {"<door>": {"body": <schema>} |
+  {"parameters": <schema>, "row": <schema>}}}}`, keys sorted, two space indent. Without a lock the
+  generator writes one with the shapes of the current versions and checks nothing. With a lock it
+  compares: a breaking change against the newest locked shape without a newer version is 0018-E3;
+  the steps from the newest locked version up to `current`, applied to the locked shape, must give
+  the field names, types, `required` and data classes of the model (0018-E4, a skipped version is
+  checked as part of the chain); a locked version without steps any more, or a changed locked shape,
+  is 0018-E5. After a clean run it adds the new versions' shapes and never changes a locked one. A
+  run with `--check` writes nothing.
+- **R17-105:** *(lint)* 0018-E1 to E8 and W1 to W3 as the proposal's validation table. W2 (steps of
+  a retired API version) depends on the date of the run, so `--strict` breaks the day a sunset
+  passes: on purpose, the steps are dead. A model without `versions` documents gets no 0018 code.
+- **R17-106:** *(module `app`)* What leaves the app is the current shape: an outbound delivery of
+  0015 and a live event of 0016 carry the upcast event, and their CloudEvents envelope the extension
+  attribute `dataversion` with the current version. The 1002 rate limits count a request against its
+  door whatever its `Api-Version`.
+- **R17-107:** *(module `versions`)* After `forget` an upcast over an erased personal value sees
+  null; a `convert` that answers a non-null value for it, or fails, is a step failure (R17-91). A
+  field that turns `personal` in a later version keeps its older values in the event store
+  (0018-W3); the upcast never moves a value between stores.
+
+### background exports
+
+From 0.6: section 6 of the [0008 export amendment](../proposals/0008-query-parameters.md#amendment-2026-12-15-export), used by 0019 too. Module `jobs`; the job table is in [section 13](#13-stored-shapes-of-06).
+
+- **R17-108:** *(module `jobs`)* An export door answers in the background when the request carries
+  `Prefer: respond-async` (RFC 7240) or the size known before the first byte is above the door's
+  synchronous limit (R17-119, R17-129). An anonymous caller never gets a job: above the limit it
+  gets 400 EXPORT_TOO_LARGE with the synchronous limit. A job answers `202` with `Location:
+  /exports/<job id>`, `Preference-Applied: respond-async` when asked, `Cache-Control: private,
+  no-store` and the body `{job, door, format, status: "queued", total, createdAt}`. The job id is
+  `job_` and a ULID. All checks of the door (R17-115, R17-122) run before the job is made; a refusal
+  makes none.
+- **R17-109:** *(module `jobs`)* `GET /exports/<job id>` answers `{job, door, format, status, total,
+  createdAt, startedAt, finishedAt, expiresAt, size, sha256, file}` (null where not yet known;
+  `file` is `/exports/<job id>/file`), with `Retry-After: 5` while `queued` or `running`. Statuses:
+  `queued`, `running`, `ready`, `failed`, `expired`. `Cache-Control: private, no-store`.
+- **R17-110:** *(module `jobs`)* `GET /exports/<job id>/file` answers the file with the headers of
+  the synchronous answer of its door (`Content-Type`, `Content-Disposition`, `X-Export-Total`,
+  `Cache-Control: private, no-store`) and the same bytes the door would stream for the same rows. A
+  job that is not `ready` is 409 EXPORT_NOT_READY with `details.status`; an `expired` one 410
+  EXPORT_EXPIRED.
+- **R17-111:** *(module `jobs`)* A job belongs to the caller who made it: `caller.subject`,
+  `caller.realSubject` and `caller.tenant` all equal. Both job routes check the token, the rate
+  limit of the door `exports`, and that the caller still passes the actor list of the job's door.
+  Another caller and an unknown id get the same bytes: 403 ACCESS_DENIED, `details.door` `exports`.
+- **R17-112:** *(module `jobs`)* Jobs run in the `worker` role (or `all`): a worker claims the
+  oldest `queued` row with `FOR UPDATE SKIP LOCKED`, at most EXPORT_JOBS_PER_WORKER at once, sets
+  `running` with a lease of EXPORT_JOB_LEASE_MS and renews it after every chunk. A lost lease puts
+  the job back to `queued`; after EXPORT_JOB_ATTEMPTS starts, or after EXPORT_JOB_MAX_MS of running,
+  it is `failed` and its file is deleted. A caller with EXPORT_JOBS_PER_CALLER jobs `queued` or
+  `running` gets 429 EXPORT_JOBS_BUSY. A `ready` job expires EXPORT_KEEP_MS after `finishedAt` (app
+  clock): a sweep in the worker (every EXPORT_SWEEP_MS and at boot) deletes the file and sets
+  `expired`, and deletes the row EXPORT_KEEP_MS later. Every state change logs one line with job,
+  door, caller subject and status, never a value.
+- **R17-113:** *(module `jobs`)* The rows live in the PostgreSQL table `export_jobs` (section 13),
+  so an EventSourcingDB app with an exportable query or a personal export door needs `PG_URL` (boot
+  exits 78 without it, as R16-3). The file lives in the 0012 file store of the app (`upload-store`
+  of the domain, default `local`, the `UPLOAD_*` settings) under `exports/<job id>`. In an app with
+  the key ring (R16-20) it is sealed: chunks of EXPORT_SEAL_CHUNK_BYTES, each `nonce(12) |
+  ciphertext | tag(16)` under the `esdm/aead/v1` subkey of the current ring key, additional data
+  `exports/<job id>|<chunk index>|<1 for the last chunk, else 0>`; the row keeps `key_id`. A file
+  whose key id is not in the ring is treated as expired. The boot check (R16-24) and `ops rekey`
+  skip `export_jobs`. `forget` deletes every job whose `subject` is the forgotten id, row and file,
+  with the other deletions after the forget write (0003 section 7, "What else goes").
+
+### export
+
+From 0.6: sections 1 to 5 of the [0008 export amendment](../proposals/0008-query-parameters.md#amendment-2026-12-15-export). Modules `exports` and `cells`.
+
+- **R17-114:** *(module `exports`)* A list query with `esdm-extensions.io/export` (a comma list of
+  `csv`, `json`, `pdf`) gets `GET /<context>/<query>/export`; `export-pdf` names its template;
+  `export-max` caps its rows. Parameters: `format` (required, a declared one), every query parameter
+  with the checks of 0008, `sort`, `columns` (a comma list of column names, R17-116; csv and json),
+  `delimiter` (`,` or `;`, csv), `bom` (`true` or `false`, csv), `locale` (pdf). `page`, `pageSize`,
+  a missing or undeclared `format`, an unknown column and a parameter of another format are 400
+  INVALID_PARAMETER with `details.parameter`. A query without `export` has no such path (404).
+- **R17-115:** *(module `exports`)* Checks in the order of R16-1 with R17-99: API version, flag
+  gate, token, rate limit of the door `<query>/export`, actor list, acting-as (allowed: a read), the
+  parameters. The row rule (0004) is the same fixed conjunct of the store filter. Before the first
+  byte the app counts the rows under the filter: above the cap (R17-119) 400 EXPORT_TOO_LARGE, above
+  the synchronous limit a job (R17-108), else `200` streamed with `Content-Disposition: attachment;
+  filename="<query>-<UTC date>.<csv|json|pdf>"`, `X-Export-Total: <count>` and `Cache-Control:
+  private, no-store`.
+- **R17-116:** *(module `cells`)* CSV: `Content-Type: text/csv; charset=utf-8`, an optional byte
+  order mark, a header line, then one line per row, CRLF, quoted by RFC 4180 when a cell holds the
+  delimiter, a quote or a line break. Columns: the read model properties in schema order, named by
+  `esdm-extensions.io/column` or the field path, then `cf.<name>` for the custom fields of the
+  caller's tenant in definition order; `columns` picks and orders them. Cells by the shared table of
+  R17-131. JSON: `{"total": <n>, "items": [...], "snapshot": <bool>, "complete": true}` in this key
+  order, items in the 0008 row shape (with `columns`: only those fields, under their field names).
+- **R17-117:** *(module `exports`)* Rows are read in the query's order (0008 section 4, the key
+  last) in chunks of EXPORT_CHUNK_ROWS by keyset, never by offset. On a read store with snapshot
+  reads the export reads one snapshot taken at the start and says `"snapshot": true`; else `false`
+  (MongoDB without a replica set, as nimbus runs it). After EXPORT_MAX_MS of a synchronous stream
+  the answer ends without `"complete": true`. Personal values join per row as for the query
+  (R15-32); an erased one is null, an empty CSV cell.
+- **R17-118:** *(module `exports`)* `export-pdf` names a template path relative to the folder above
+  the model (`templates/<name>.pdf.yaml` by convention), so `esdm lint` never reads it. Keys: `page`
+  (`size` A4, A3 or letter, `orientation`), `locales` (`title`, `header`, `footer`, `empty`),
+  `table` or `fields`, `default-locale`. Holes are one 0002 expression each over `params`, `caller`,
+  `now`, `total`, and `page`, `pages` in the footer; a cell reads `row`. The locale is `locale`,
+  else the first `Accept-Language` entry the template has, else `default-locale`. Values print in
+  the locale's short date, decimal mark and yes or no; null and erased as empty. One embedded open
+  font fixed by the generator; text is drawn as text (extractable); a row never splits; the table
+  header repeats on each page; `empty` is the text of an export without rows.
+- **R17-119:** *(module `exports`)* The cap is `export-max` (default EXPORT_MAX_ROWS, at most
+  EXPORT_MAX_ROWS_LIMIT), and with `pdf` at most EXPORT_PDF_MAX_ROWS. The synchronous limit is
+  EXPORT_SYNC_MAX_ROWS (csv, json) or EXPORT_PDF_SYNC_MAX_ROWS (pdf). A model without `export`
+  changes nothing.
+- **R17-120:** *(module `openapi`, `app`)* Each export, synchronous or a job, logs one line at info
+  level: door, caller subject, row count, format, never a value. The 1003 catalog lists per query
+  its formats, its cap and the snapshot mode. The client contract gets the operation
+  `<query>-export` with `text/csv`, `application/json` and `application/pdf` answers, `200`, `202`
+  (component `ExportJob`), `400`, `401`, `403`, `410`, `429`, and the two job paths.
+
+### personal data export
+
+From 0.6: [0019](../proposals/0019-personal-data-export.md). Module `personalExport`.
+
+- **R17-121:** *(module `personalExport`)* `esdm-extensions.io/personal-export` on the domain (an
+  actor list) opens the door; `personal-export-access` (a boolean 0002 rule over `subject` and
+  `caller`, default `subject = caller.subject`) refines it. Without it there is no door, no
+  `privacy` context and no new table. A false rule is 403 ACCESS_DENIED with `details.door`
+  `personal-data`; a FEEL error or a non-boolean answer is 500 (R15-14). A model with the door
+  always gets the audit index of R16-32.
+- **R17-122:** *(module `personalExport`)* `GET /personal-data/{subject}` and `GET
+  /personal-data/me` (`subject = caller.subject`). Checks: API version, token (anonymous 401), rate
+  limit of the door `personal-data`, actor list, acting token refused (403 ACTING_AS_REFUSED),
+  confirmed account, the rule, then `Accept` (`application/json` or absent: the document;
+  `application/zip`: the ZIP; any other 406 NOT_ACCEPTABLE), then the subject bucket (R17-129).
+  Answers carry `Cache-Control: private, no-store` and `Content-Disposition: attachment;
+  filename="personal-data-<subject>-<UTC date>.<json|zip>"`.
+- **R17-123:** *(module `personalExport`)* The document is one JSON object with the keys `subject`,
+  `exportedAt`, `forgotten` (and `forgottenAt` when true), `values`, `secrets`, `customFields`,
+  `files`, `account`, `notifications`, `events`, `exports`, `complete`, in this order, every list
+  present and empty when there is nothing. `secrets`: per row of the subject `{key, kind, exists:
+  true, changedAt}`, never a value or a hash. `account`: the own sign-in account (`name`, `tenant`,
+  `actors`, `createdAt`, `confirmedAt`) or null without own sign-in; `notifications`: null without
+  0020. A forgotten subject has only `events` and `exports`. An unknown subject and one without data
+  answer the same shape with its id.
+- **R17-124:** *(module `personalExport`)* `values` lists every row of the subject's chain in
+  `personal_events`, oldest first, one entry per model field: `{field: "<event type>.<field>",
+  value, time, event, source}`, with current type and field names (R17-95). `source` is `self` when
+  the event's `caller.subject` is the subject, `system` for `caller.system`, else `other`.
+  `customFields` lists per record and custom field `{record, field, values: [{value, time, event}]}`
+  from the same chains; custom field values are not repeated in `values`.
+- **R17-125:** *(module `personalExport`)* `files`: every personal file of the subject (0012 section
+  6) as `{id, field, record, kind, size, sha256, createdAt}`. The ZIP (`Content-Type:
+  application/zip`) holds `personal-data.json` (the document) and one entry `files/<file id>` per
+  file with its bytes; the SHA-256 hex of each entry equals its `sha256`.
+- **R17-126:** *(module `personalExport`)* `events` lists, in store order, every event that names
+  the subject: a personal field of the subject (`data_subjects`), the subject's own record
+  (`store_subject`), or the subject as `caller.subject` or `caller.realSubject`, found through
+  `audit_index` and read from the store (PostgreSQL by id, EventSourcingDB by subject and position),
+  upcast (R17-93). An entry is `{id, type, version, time, record: {context, aggregate, id}, caller,
+  data}`: `none` values as stored, the subject's own personal values joined, every other person's
+  personal value and every custom field value of another subject `{"masked": true}`, a secret
+  `{"secret": true}`, an erased value `{"erased": true}`. The masking is the same for every reader,
+  the subject included. Before it counts rows or builds the document, the door or the job itself
+  writes the rows that `audit_index` lacks, from the cursor of the subscription `audit-index` to the
+  head of the event store; this needs no running worker and leaves the cursor as it is.
+- **R17-127:** *(module `personalExport`)* Each export appends `personal-data-exported` (`subject`,
+  `format` `json` or `zip`, `counts` per list section, `sha256` of the document as built) to the
+  record `<subject>` of the generated aggregate `personal-export` in the context `privacy`, with the
+  caller metadata. A synchronous export writes it before the first byte of the answer; a job writes
+  it before it turns `ready`. The event holds ids only, `forget` keeps it, and `exports` of a later
+  document lists it as `{time, format, caller}`. A model context or aggregate named `privacy` with
+  the door is 0019-E3.
+- **R17-128:** *(module `personalExport`)* When `subject` is the caller's own subject the document
+  holds every tenant. Otherwise each value, custom field, file, secret and event is listed only when
+  the tenant of its record (the caller of the record's first event, R15-67) is `caller.tenant`, and
+  `account` only when its tenant is; a caller without a tenant gets every such list empty.
+- **R17-129:** *(module `personalExport`, `rateLimit`)* After the `Accept` check the door takes one
+  token from the bucket `personal-data|subject|<subject>|<caller subject>`, PERSONAL_EXPORT_RATE
+  with the bucket rules of R16-6 to R16-8; empty: 429 RATE_LIMITED, `details.door` `personal-data`.
+  The synchronous limit is PERSONAL_EXPORT_SYNC_MAX_ROWS (the subject's chain rows plus index rows)
+  and PERSONAL_EXPORT_SYNC_MAX_BYTES of files in a ZIP; above either, or with `Prefer:
+  respond-async`, a job of kind `personal` with `subject` set (R17-108). A synchronous document
+  streams section by section and ends without `"complete": true` after PERSONAL_EXPORT_MAX_MS, the
+  indexing of R17-126 included; a job has no such limit. Any document also ends without it when an
+  event up to the head could not be indexed, or the index lacks the event of a value. The
+  client contract gets the two paths with `application/json` and `application/zip`, `202`, `406`,
+  `429` and the component `PersonalDataExport`.
+
+### bulk import
+
+From 0.6: the [1004 bulk import amendment](../proposals/1004-client-contract.md#amendment-2026-12-15-bulk-import). Modules `imports` and `cells`.
+
+- **R17-130:** *(module `imports`)* A command with `esdm-extensions.io/import` (`each` and/or `all`,
+  the first is the default) gets `POST /<context>/<command>/import`; `import-key` names a required
+  `string` or `integer` field of class `none`. `esdm-extensions.io/column` on a command or read
+  model property names its column. A command without `import` has no such path. Lint: 1004-E3 to E7,
+  W1, W2 of the amendment, and E6 also refuses a column name holding `,`.
+- **R17-131:** *(module `cells`)* One cell table serves the import and the export: an empty cell is
+  null (absent); a `string` is the text; a number in its JSON form (`12.5`); a boolean `true` or
+  `false`; `date` and `date-time` in ISO 8601; an array or object as its JSON text. The export
+  writes a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with a leading
+  `'`; the import removes one leading `'` when one of those follows. A number cell is never
+  prefixed. The import takes UTF-8 with or without a byte order mark, CRLF or LF, RFC 4180 quoting,
+  `,` or `;`. A JSON body is a list of rows in the command's request shape, or an object with
+  `items` (other keys ignored).
+- **R17-132:** *(module `imports`)* Once per request, in the order of R16-1 with R17-99: body size
+  (IMPORT_MAX_BYTES, 413), API version, flag gate (a `when` that reads `data` runs per row), token,
+  rate limit of the door `<command>/import` (one token per request), the factor or challenge mark of
+  the command, actor list, acting-as, confirmed account; then `Content-Type` (415
+  UNSUPPORTED_MEDIA_TYPE), `Idempotency-Key` (400), `mode` and `delimiter` (400 INVALID_PARAMETER),
+  parsing (400 INVALID_FILE with the 1-based `line`), row count (413 TOO_MANY_ROWS), columns (400
+  UNKNOWN_COLUMN). Any of these refusals stores nothing and answers no report.
+- **R17-133:** *(module `imports`)* Mode `each` runs every row, in file order, through exactly the
+  checks of the single door (0017, 0004 access rule, 0001, 0002, 0007) and stores each that passes
+  before the next. The answer is `200` `{mode, rows, stored, refused, results}`; a result is `{row,
+  line, key, status}` plus `id` and `repeated` (stored) or `error` (the full error body the single
+  door gives; an issue carries `column` beside `path`). A store failure after the retries of 1002
+  stops the run: 503 STORE_UNAVAILABLE with the report so far in `details.report`, the failing row
+  `failed`, later rows `not-run`.
+- **R17-134:** *(module `imports`)* Mode `all` decides every row first, each on the state the rows
+  before it lead to; one refused row answers 400 IMPORT_REFUSED with the report (other rows
+  `passed`) and stores nothing. Else it writes every row at once: on PostgreSQL in one transaction
+  (events, personal rows, secrets, `import_rows`); on EventSourcingDB in the 0003 write order for
+  the whole file (one PostgreSQL transaction with one outbox row, then one write with every
+  precondition), deciding the whole file again on a lost precondition at most IMPORT_RETRIES times,
+  then 409 CONCURRENCY_CONFLICT. Rows already stored by an earlier request answer `stored` with
+  `repeated: true` and are not written again.
+- **R17-135:** *(module `imports`)* Each row's causation id is `import:<SHA-256 hex of
+  Idempotency-Key>:<row identity>` (the `import-key` value, else the row number). A create mints its
+  id from that causation, as a reaction does (`minted_id`), so a repeat finds the stored record and
+  answers `stored`, `repeated: true` and its id. A mutate is remembered in `import_rows` with its
+  event; a row whose causation is there answers `repeated` without running. A refused row is not
+  remembered. All events of one request share one correlation id.
+- **R17-136:** *(module `imports`)* A row names records only by the values of its own cells: there
+  is no back reference to a record an earlier row creates, and a text like `@row:1` is just text. A
+  row whose import key repeats an earlier row of the same file is refused with DUPLICATE_IMPORT_KEY
+  (issue `{path: <key field>, column, rule: unique}`). Boundaries (0007) of a row see the events of
+  the rows before it (stored in `each`, decided in `all`), so a uniqueness boundary refuses the
+  second of two equal rows.
+- **R17-137:** *(module `imports`)* The report never echoes a cell value, only row, line, key,
+  column and rule. The access rule runs per row with the request's caller; a row on a foreign or an
+  unknown record answers the same 403 body inside the report. `cf.<name>` columns follow the
+  definitions of the caller's tenant (an unknown one is UNKNOWN_COLUMN). Acting-as is allowed unless
+  the command refuses it, and every event names both people.
+- **R17-138:** *(module `openapi`, `app`)* The client contract gets the operation `<command>-import`
+  with a `text/csv` body (a string) and an `application/json` body (an array of the command's schema
+  or the `{items}` object), the `mode` and `delimiter` parameters, the required `Idempotency-Key`
+  header, the component `ImportReport`, and `200`, `400`, `401`, `403`, `409`, `413`, `415`, `429`,
+  `503`. The 1003 catalog lists per command whether it imports, its modes and its columns. Under an
+  older `Api-Version` each row is mapped as R17-101.
+
+### host platforms
+
+From 0.6: the [0011 host platforms amendment](../proposals/0011-oidc-verification.md#amendment-2026-12-15-host-platforms). Module `hostAuth`.
+
+- **R17-140:** `auth.yaml` may hold `hosts`, a list beside the one own source (`key`, `issuer` or
+  `issue`), each `{name, issuer, discovery?, audience, tenant-claim?, claims: {subject, actors?,
+  factor?}, admin, actors?, organisations?, feed?}` as the amendment's section 1 says. At boot a
+  host whose `issuer` or `discovery` variable is empty, not an absolute HTTPS URL (plain HTTP only
+  with `AUTH_ISSUER_INSECURE` under R15-63), or whose issuer holds `{tenant}` more than once, exits
+  78 naming the host. `organisations` may be a `${NAME}` whose empty or unset value means no list.
+- **R17-141:** Before the token check the gate reads the token's `iss` unverified. It names the own
+  source when it equals the own issuer (or `APP_BASE_URL` with `issue`), a host when it matches the
+  host's issuer with `{tenant}` standing for one path segment of 1 to 128 of `[A-Za-z0-9._-]`, else
+  no source: 401 TOKEN_INVALID. In `key` mode, which has no issuer, every token whose `iss` matches
+  no host is an own token. Own tokens are checked exactly as in 0.5.
+- **R17-142:** Each host has its own key cache under R15-6, R15-7 and R15-10 (signature, algorithm,
+  `exp`, `nbf` on the app clock, `aud` equal to the host's `audience`). With `{tenant}` the
+  discovery document's `issuer` is not compared and only its `jwks_uri` is read. Until every host's
+  first key set is loaded, `/health/ready` answers 503 STARTING (R15-11). `/health` gains
+  `status.hosts.<name>`: `ok`, or `degraded` while a refresh fails.
+- **R17-143:** A host token is also refused with the one 401 body when its `iss` is not the pattern
+  filled with its `tenant-claim` value, when that claim is missing, when `organisations` is set and
+  does not list it, or when it has an `act` claim. The reason is logged as R15-3 says.
+- **R17-144:** A host token's caller: `subject` is the app subject of a `host-accounts` row for
+  (host, user), else `<host>:<subject claim>`; `tenant` is the app tenant of a `host-tenants` row
+  for (host, organisation), else null; `actors` are the mapped actors claim (R15-8) plus the host's
+  `actors`; `host` is `{name, organisation, user}`. `caller.host` is stored in the event metadata
+  beside `subject` and `tenant` (R15-12, covered by the hash) only for events written through a host
+  token, and is a FEEL value source (null for every other caller). Custom roles, row rules, access
+  rules, rate keys (R16-7) and the not-before check (R16-47) read the resolved `subject` and
+  `tenant`.
+- **R17-145:** A host's `claims.factor` has the form of 0004 section 2 of the second factor
+  amendment; without it a host token never shows a second factor, so a `needs-factor` door answers
+  401 FACTOR_REQUIRED (R16-35) to every host caller.
+- **R17-146:** A model with `hosts` has the generated `access` context also without custom roles,
+  with six commands at `access/<command>`: `start-host-link` `{host}` and `start-account-link`
+  `{host}` answer `{id, code, expiresAt}` (`id` a minted link id, `expiresAt` RFC 3339) with
+  `Cache-Control: private, no-store`; `complete-host-link` `{code}` answers `{id, tenant}`;
+  `complete-account-link` `{code}` answers `{id, subject}`; `unlink-host-tenant` `{host,
+  organisation}` and `unlink-host-account` `{host, user}` answer `{id}`. A tenant link's id is
+  `<host>:<organisation>`, an account link's `<host>:<user>`. Events: `host-link-started` (link id,
+  kind `tenant` or `account`, host, tenant, subject or null, expires), `host-tenant-linked` (host,
+  organisation, tenant), `host-tenant-unlinked` (host, organisation), `host-account-linked` (host,
+  user, subject), `host-account-unlinked` (host, user). No event holds a code or a hash of one.
+- **R17-147:** A link code is 8 characters drawn uniformly from HOST_LINK_ALPHABET, answered as
+  `XXXX-XXXX`, and read without case, hyphens and spaces. Only the SHA-256 of its 8 upper-case
+  characters is stored, in `host_link_codes` (section 13), with its expiry of HOST_LINK_CODE_MS on
+  the app clock. A completion that passes takes the row in the same statement that deletes it, so of
+  two completions at once exactly one passes. A code that is unknown, expired, of the other kind or
+  already used is 401 TOKEN_INVALID; expired rows are deleted at boot and on each start. The code
+  never appears in a log line or an event.
+- **R17-148:** `start-host-link` needs an own-source token with a tenant and an actor of
+  `role-admins`. `complete-host-link` needs a host token of that host for which the host's `admin`
+  expression (FEEL over the verified claims) is true; false or a FEEL error is 403 ACCESS_DENIED,
+  checked before the code is read, so the code stays good. A host organisation already linked is 409
+  HOST_TENANT_LINKED and keeps the code good. An app tenant may link several organisations. Both
+  complete doors take the default rate limit HOST_LINK_RATE under their door names (R16-5), which
+  `rate-limits.yaml` may change.
+- **R17-149:** `start-account-link` needs any own-source token and records the caller's subject and
+  tenant. `complete-account-link` needs a host token of that host; it is 403 ACCESS_DENIED unless
+  the host organisation's linked tenant equals the recorded tenant (both null passes). A host user
+  already linked is linked anew to the new subject (the event says so).
+- **R17-150:** `unlink-host-tenant` needs an own-source role-admin of the linked tenant;
+  `unlink-host-account` the linked person with an own-source token, or an own-source role-admin of
+  that person's tenant. A link that does not exist or belongs to another tenant is 403
+  ACCESS_DENIED. An unlinked organisation or user may link again.
+- **R17-151:** The read models `host-tenants` (host, organisation, tenant, linkedAt) and
+  `host-accounts` (host, user, subject, linkedAt) answer the gate; every link and unlink command
+  answers only after its read model applied the event (R15-18, ROLE_APPLY_WAIT_MS, then 503). Every
+  command of R17-146 refuses an acting token (R15-20). A start door with a host token is 403
+  ACCESS_DENIED.
+- **R17-152:** An app with `hosts` and without `FRAME_ANCESTORS` starts, and `/health` carries
+  `status.framing: denied`; with `FRAME_ANCESTORS` it is `allowed`. An app without `hosts` has no
+  such line.
+- **R17-153:** A forget of a subject (0003) deletes its `host-accounts` rows after the forget write,
+  retried, and repeated at boot for forgotten subjects that still have rows. Tenant links stay.
+- **R17-154:** On the EventSourcingDB target an app with `hosts` needs PostgreSQL for
+  `host_link_codes`; boot exits 78 without `PG_URL` (as R16-3).
+- **R17-155:** The client contract (R15-53) lists one security scheme per host, `hostAuth_<name>` of
+  type `openIdConnect` with the host's discovery URL, beside the own scheme; every gated operation
+  accepts either; the link doors with their bodies and answers of R17-146. The 1003 catalog lists
+  each host's name, audience and health; `/_dev` shows the two read models.
+- **R17-156:** A host with `feed` (`{system, call}`, an 0010 outbound call) serves the 0020 channel
+  `host-feed: {host}`. The channel goes to each recipient that is an unlinked `<host>:<user>`
+  subject or has a `host-accounts` row for that host, under R17-29: one delivery row per such
+  recipient (R17-28), sent by the delivery worker under R17-30, with the delivery key as
+  `Idempotency-Key`. The call's `params` and `body` `from` expressions read one value, `feed`:
+  `{user, organisation, title, text, link, locale}` (the host user id, the host organisation id, the
+  rendered title, text and link of R17-32 in the recipient's locale, R17-27), as the mail call reads
+  `mail` (R17-39); the path holes are `{user}` and `{organisation}`. A recipient with a
+  `host-accounts` row takes `user` from that row and `organisation` from the `host-tenants` row of
+  the notification's tenant (none: `skipped` with one info line). Modules `hostAuth` and
+  `notifications`.
+- **R17-157:** The generator refuses `auth.yaml` with 0011-E3 to E7 of the amendment (E6 also for a
+  model with `hosts` and no `role-admins`) and warns 0011-W1 (a `{tenant}` issuer without
+  `organisations`). 0004-E5 no longer names `hosts` as unknown.
+
+### custom code stubs
+
+From 0.6: [1005](../proposals/1005-custom-code-stubs.md). Module `customStubs`.
+
+- **R17-158:** `esdm-extensions.io/custom` is allowed on a `command` and a `policy`;
+  `esdm-extensions.io/custom-errors` on a command with `custom`. The generator refuses 1005-E1, E2,
+  E4 and E5. A policy with `custom` and no `mapping` is not 0005-E2 (nothing to fill: the stub fills
+  the data), and neither annotation is 0002-W3 any more.
+- **R17-159:** Each stub is a pair. The interface file is part of the generated tree (nimbus:
+  `src/custom/<camelName>.interface.ts`, exporting the type `<PascalName>`), listed in
+  `.generated-files` and rewritten on every generation. The body file is `custom/<camelName>.ts`,
+  exporting the const `<camelName>` of that type; it is never listed in `.generated-files`, so the
+  stale-file sweep never removes it. The ledger `.custom-stubs.json` at the output root holds
+  `{version: 1, stubs: {<name>: {seat, body, sha256, signature}}}`, sorted keys, written last. The
+  app image copies `custom/` beside `src/`.
+- **R17-160:** The signature id is the first 16 lower-case hex digits of the SHA-256 of the
+  canonical JSON (keys sorted, no white space) of `{seat, name, inputs, output, errors}`: for a
+  command seat `inputs` `{data: <command data schema>, state: <aggregate state schema>}`, `output`
+  null, `errors` the sorted `custom-errors`; for a policy seat `inputs` `{event: <handled event data
+  schema>}`, `output` the emitted command's data schema, `errors` empty. A schema is taken as the
+  model writes it, annotations included.
+- **R17-161:** A fresh body holds, in a comment on its first line, the marker `esdm-stub: <name>
+  <signature id>`, and calls the runtime's `notImplemented(<name>)`. The marker is found anywhere in
+  the file as the first line that holds `esdm-stub: <name> ` followed by 16 hex digits.
+- **R17-162:** At each generation, per stub: a missing body is written fresh and its hash recorded;
+  a body whose SHA-256 equals the ledger's is rewritten (fresh); a body that differs, or that the
+  ledger does not name, is owned and never written. A missing or unreadable ledger owns every
+  existing body file.
+- **R17-163:** Before it writes any file, the generator checks the marker of every owned body
+  against the current signature id. A missing marker or another id refuses the generation: exit 1,
+  nothing written (no file, no ledger, no `.generated-files`), and stderr holds `1005-E3`, the stub
+  name, the id the marker names (or `none`), the current id, the two fixes (`custom adopt <name>`,
+  or edit the body and set its marker line to the printed one).
+- **R17-164:** A stub no longer in the model: its interface goes with the stale sweep; a fresh body
+  is deleted with its ledger entry; an owned body stays, keeps its ledger entry marked `removed`, is
+  no longer imported, and warns 1005-W2. A model with no stub and no owned body writes no ledger and
+  deletes an old one. A fresh body warns 1005-W1 at every generation.
+- **R17-165:** The generator CLI gains `custom status <app-dir> [<name>]` and `custom adopt
+  <app-dir> <name>` (nimbus: `deno task custom ...`), reading the app's options file like `gen`,
+  `--model` and `--out` included. `status` prints one JSON line: `{stubs: [{name, seat, state,
+  signature, written, body}]}`, or with a name that entry alone; `state` is `fresh`, `owned`,
+  `drifted` (owned, marker id not the current id) or `missing`; `written` is the marker's id or
+  null. `adopt` writes the fresh body for the current model, records its hash, prints `{adopted:
+  <name>}`. An unknown name exits 1.
+- **R17-166:** A command stub runs in the decide step after the access rule (R15-14) and before
+  guards, invariants and boundaries, with `{data, state, caller, now}` (`now` the app clock). `'ok'`
+  goes on; `{code, message}` with a declared code is 409 CUSTOM_REFUSAL, `details.errorCode` the
+  code, `details.stub` the name, and the message (at most 500 characters, longer is cut); a thrown
+  error, an undeclared code, any other answer or no answer within CUSTOM_STUB_MS is 500 with the
+  stub name in the log only. Nothing is written in any of these cases. In R16-1's order the stub is
+  part of "guards, invariants and boundaries", as their first step. A command a reaction sends runs
+  its stub too.
+- **R17-167:** A fresh command body answers 501 NOT_IMPLEMENTED, STUB_EMPTY, `details.stub`, and
+  writes nothing; in a reaction the same is a deterministic failure that counts (R7-11's form). A
+  fresh policy body is a deterministic failure of the reaction that counts.
+- **R17-168:** A policy stub runs in place of the 0005 mapping after the policy's `when`, with
+  `{event, caller, now}`; `event` is the payload as the feed holds it (references for personal and
+  secret fields, R15-61). `'skip'` sends no command and counts as handled. Data is checked against
+  the emitted command's schema; a failure, a thrown error or no answer within CUSTOM_STUB_MS is a
+  deterministic failure that counts. The command carries the reaction's caller (R15-9).
+- **R17-169:** A stub gets frozen plain values (no store, client, request or response object), so it
+  cannot write an event; the generated caller stays the only writer.
+- **R17-170:** A model without `custom` emits no `src/custom/`, no `custom/`, no ledger and no stub
+  runtime module: byte identity with 0.5.
+- **R17-171:** The client contract lists 409 CUSTOM_REFUSAL (with the declared codes in the
+  description) and 501 STUB_EMPTY on every operation of a command with a stub. The 1003 catalog
+  names `custom: {name, seat}` on the command or policy entry.
+
+### MCP server
+
+From 0.6: [1007](../proposals/1007-agent-mcp-server.md). Module `mcp`, a generator option.
+
+- **R17-172:** The generator option `mcp: true` (in the options of `esdmgen.yaml`, beside `flags`)
+  emits the module. Without it the app answers 404 at `/mcp` and both metadata paths, and the
+  emission is the one of 0.5.
+- **R17-173:** `POST /mcp` takes one JSON-RPC 2.0 message and answers `application/json`. A message
+  without `id` (a notification) or without `method` (a response) answers 202 with no body. A JSON
+  array is `-32600`; a body that is not JSON is `-32700` with HTTP 400; every other JSON-RPC answer
+  has HTTP 200. `GET` and `DELETE /mcp` answer 405 with `Allow: POST`. The app issues no
+  `Mcp-Session-Id` and ignores one it gets.
+- **R17-174:** The order on `/mcp`: body size (MAX_BODY_BYTES, 413), `Origin`, token (R17-176), JSON
+  parse, method. An `Origin` header whose origin is not the origin of `APP_BASE_URL` (default
+  `http://localhost:<HTTP_PORT>`, as the token check reads it) and not in the space list
+  `MCP_ALLOWED_ORIGINS` is 403 ORIGIN_REFUSED; a request without `Origin` passes. `/mcp` answers
+  carry the headers of R15-78 and R16-13.
+- **R17-175:** `initialize` answers `protocolVersion` (the requested one when it is in
+  MCP_PROTOCOL_VERSIONS, else the newest), `capabilities: {tools: {listChanged: false}, resources:
+  {listChanged: false}}`, `serverInfo: {name: <domain name>, version: <app version>}`. A request
+  whose `MCP-Protocol-Version` header is not in the list is 400 PROTOCOL_VERSION; without the header
+  the newest is read. Methods: `initialize`, `ping` (answers `{}`), `tools/list`, `tools/call`,
+  `resources/list`, `resources/read`; any other is `-32601`.
+- **R17-176:** In an app with `auth.yaml` every `POST /mcp` needs a token, read by R15-2 and checked
+  by the gate of 0.5 (R16-47 included) with the audience of R17-177. Without one: 401 TOKEN_MISSING;
+  a failing one: 401 TOKEN_INVALID with the body of R15-3. Both carry `WWW-Authenticate: Bearer
+  resource_metadata="<APP_BASE_URL>/.well-known/oauth-protected-resource/mcp"`, the failing one with
+  `, error="invalid_token"` after it. An app without `auth.yaml` takes every caller as anonymous.
+- **R17-177:** On `/mcp` a token passes the audience check when its `aud` (a string or a list) holds
+  the `audience` of `auth.yaml` or the canonical resource URI `<APP_BASE_URL>/mcp` (no trailing
+  slash). Every other door keeps R15 and R16 unchanged.
+- **R17-178:** With `auth.yaml`, `GET /.well-known/oauth-protected-resource/mcp` and `GET
+  /.well-known/oauth-protected-resource` answer the same bytes: `{resource, authorization_servers:
+  [<the issuer of auth.yaml, or APP_BASE_URL with issue>], bearer_methods_supported: ["header"],
+  resource_name: <domain name>}`, keys in that order, with `Cache-Control: public, max-age=300`,
+  never rate limited (R16-10). With `key` mode the issuer is APP_BASE_URL too.
+- **R17-179:** The tools are the command and query routes of the model's bounded contexts and of the
+  generated `access` and `custom-fields` contexts, except upload commands (R15-47) and doors in
+  `challenge` (R16-15). A tool's `name` is the route's 1004 `operationId`; `description` the model's
+  `description`, else the route `<context>/<name>`; `inputSchema` the command's data schema with the
+  optional string property `_idempotencyKey` added, or for a query an object of its parameters as
+  1004 lists them (`page`, `pageSize`, `sort` included), without `required` beyond the query's own.
+  `tools/list` answers all tools of the slice sorted by name, without `nextCursor`. A query call
+  turns the arguments into the query string as 0008 reads it (a list repeats the key).
+- **R17-180:** `?contexts=<a>,<b>` on `/mcp` restricts `tools/list` and `tools/call` to the tools of
+  those contexts; a tool outside the slice is `-32602` as an unknown tool. A name that is no bounded
+  context of the app is 400 INVALID_PARAMETER.
+- **R17-181:** A tool call runs its door in process with the `/mcp` request's token, client address
+  and headers: the order of R16-1 from the flag gate on (rate buckets under the door's own name,
+  second factor, actor list and custom roles, acting-as, confirmed account, field checks, access
+  rule, guards), the same events with the same metadata (R15-12), and the same answer the HTTP route
+  gives. The body size of R11-20 applies to the `/mcp` body, not again to the arguments.
+- **R17-182:** A 2xx answer is the result `{content: [{type: "text", text: <answer JSON>}],
+  structuredContent: <answer when it is an object>, isError: false}`. Any other answer except 500 is
+  `{content: [{type: "text", text: <envelope JSON>}], structuredContent: {status, ...envelope},
+  isError: true}`. A 500, and a crash of the adapter, are `-32603` with the message `Internal
+  error`; an unknown tool `-32602` with `Unknown tool: <name>`; arguments that are not an object
+  `-32602`.
+- **R17-183:** A command tool call that carries the string argument `_idempotencyKey` (removed from
+  the arguments before the door) is remembered: within MCP_IDEMPOTENCY_MS of a 2xx answer, a call
+  with the same key and the same subject answers that answer again and runs nothing. The command's
+  causation id is `mcp:<SHA-256 hex of the subject (or "") and the key on two lines>`, from which a
+  minted id is derived (R10-8), so two calls at once with one key write one event. A call without
+  the key runs as the HTTP door runs, with no memory and no fingerprint: two identical calls are two
+  calls. A refused call is not remembered. Remembered answers live in `mcp_calls` (section 13);
+  expired rows are deleted on write. Query tools have no key.
+- **R17-184:** `resources/list` answers `esdm://openapi` (`application/json`, the bytes of
+  `/openapi.json`) and, only with `DEV_CONSOLE=true`, `esdm://catalog` (the bytes of
+  `/_dev/catalog`). `resources/read` of another URI, or of the catalog outside dev mode, is
+  `-32602`.
+- **R17-185:** With `mcp: true` the generator refuses 1007-E1 and E2 and warns 1007-W1 (each door
+  left out, by route) and W2 (more than MCP_TOOLS_WARN tools). The generated README names the `/mcp`
+  endpoint, the metadata URL, `MCP_ALLOWED_ORIGINS`, and, in `issue` mode, that agents need a
+  configured token.
+
 ## 4. Constants
 
 One value each, in every generator. Times are in milliseconds unless a unit is named.
@@ -2097,6 +3314,78 @@ One value each, in every generator. Times are in milliseconds unless a unit is n
 | BACKUP_KEEP                                            | `--keep-daily 7 --keep-weekly 4 --keep-monthly 6`                                                  | 1009 §3                   |
 | RESTORE_READY_S                                        | 300                                                                                                | 1009 §4                   |
 | CLOCK_STEP_MAX_S                                       | 86 400, the largest `seconds` of one `advance-clock` call                                          | 1003                      |
+
+**From 0.6.**
+
+| Name                                                           | Value                                                                                                                                                                                                    | Proposal               |
+|----------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------|
+| SCHEDULE_ROWS_MAX                                              | 10 000 rows per run (R17-9)                                                                                                                                                                              | 0013 §2                |
+| SCHEDULE_CAUSATION                                             | `schedule:<actor>:<due ISO UTC ms>:<row id or ->` (R17-10)                                                                                                                                               | 0013 §2                |
+| EVERY_RANGE                                                    | `m` 1 to 60, `h` 1 to 24, from the Unix epoch (R17-7)                                                                                                                                                    | 0013 §1                |
+| DEV_RETRY_MS                                                   | 30 000: the longest `POST /_dev/run-schedule` tries a transient failure again (R17-13)                                                                                                                   | 0013                   |
+| HTML_ESCAPES                                                   | `&amp;` `&lt;` `&gt;` `&quot;` `&#39;` (R17-19)                                                                                                                                                          | 0014 §1                |
+| NOTIFY_DIRECTORY_REFRESH_MS                                    | 3 600 000 (one hour)                                                                                                                                                                                     | 0020 §2                |
+| NOTIFY_ATTEMPTS                                                | 5                                                                                                                                                                                                        | 0020 §5                |
+| NOTIFY_MAX_AGE_MS                                              | 86 400 000 (one day)                                                                                                                                                                                     | 0020 §5                |
+| NOTIFY_BATCH                                                   | 100 rows per worker pass (R17-30)                                                                                                                                                                        | 0020 §5                |
+| NOTIFY_PAGE_DEFAULT / NOTIFY_PAGE_MAX                          | 20 / 100 (R17-34)                                                                                                                                                                                        | 0020 §6                |
+| NOTIFY_ERASED_DEFAULT                                          | `-` (R17-32)                                                                                                                                                                                             | 0020 §3                |
+| NOTIFY_PUSH_TTL_S                                              | 86 400                                                                                                                                                                                                   | 0020 §4                |
+| NOTIFY_PUSH_TEXT_MAX                                           | 200 code points                                                                                                                                                                                          | 0020 §3                |
+| VAPID_TOKEN_S                                                  | 43 200 (12 h; RFC 8292 allows at most 24 h)                                                                                                                                                              | 0020 §4                |
+| PUSH_SUBSCRIPTIONS_MAX / CHAT_TARGETS_MAX                      | 10 per subject / 20 per tenant                                                                                                                                                                           | 0020 §4, §6            |
+| TEAMS_CARD                                                     | Adaptive Card version `1.4`, action title `Open` (R17-43)                                                                                                                                                | 0020 §4                |
+| Delivery states                                                | `pending`, `sent`, `failed`, `gone`, `skipped`                                                                                                                                                           | 0020 §5                |
+| WEBHOOK_ATTEMPTS / WEBHOOK_ATTEMPTS_MAX                        | 6 / 10                                                                                                                                                                                                   | 0015 §3                |
+| WEBHOOK_DELAYS                                                 | 10 s, 60 s, 300 s, 1 800 s, 7 200 s; every later attempt 7 200 s                                                                                                                                         | 0015 §3                |
+| WEBHOOK_TIMEOUT_MS                                             | 10 000 (the whole call, as OUTBOUND_TIMEOUT_MS)                                                                                                                                                          | 0015 §3                |
+| WEBHOOK_ANSWER_BYTES                                           | 65 536                                                                                                                                                                                                   | 0015 §3                |
+| WEBHOOK_TYPES_MAX / WEBHOOK_URL_MAX                            | 50 / 2 048 characters                                                                                                                                                                                    | 0015 §2                |
+| WEBHOOK_MAX_PER_TENANT                                         | 20                                                                                                                                                                                                       | 0015 §2                |
+| WEBHOOK_SECRET_BYTES                                           | 32 (a minted secret, base64url without padding, 43 characters)                                                                                                                                           | 0015 §2                |
+| WEBHOOK_HALT_RETAIN_MS                                         | 2 592 000 000 (30 days, R17-186)                                                                                                                                                                         | 0015 §3                |
+| WEBHOOK_SECRET_ENV_PREFIX                                      | `WEBHOOK_SECRET_`                                                                                                                                                                                        | 0015 §2                |
+| WEBHOOK_SIGNATURE_HEADER                                       | `X-Signature`                                                                                                                                                                                            | 0015 §2                |
+| WEBHOOK_BLOCKED_RANGES                                         | 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4, ::/128, ::1/128, fc00::/7, fe80::/10, ff00::/8, and IPv4-mapped IPv6 of each | 0015 §2                |
+| STREAM_KEEPALIVE_MS / STREAM_RETRY_MS                          | 15 000 / 3 000                                                                                                                                                                                           | 0016 §1                |
+| STREAM_REPLAY_MAX                                              | 1 000 store events after the resume id                                                                                                                                                                   | 0016 §3                |
+| STREAM_MAX_PER_PROCESS / STREAM_MAX_PER_CALLER                 | 1 000 / 5                                                                                                                                                                                                | 0016 §6                |
+| STREAM_BUFFER_EVENTS                                           | 1 000 messages not yet written                                                                                                                                                                           | 0016 §6                |
+| ALERT_SIGN_IN_FAILED_PER_5M                                    | 50                                                                                                                                                                                                       | 1006 §6                |
+| ALERT_429_PER_5M                                               | 200 per door                                                                                                                                                                                             | 1006 §6                |
+| ALERT_CHALLENGE_FAILED_PER_5M                                  | 100                                                                                                                                                                                                      | 1006 §6                |
+| VERSIONS_LOCK                                                  | `<model>/versions.lock.json`, `format` 1                                                                                                                                                                 | 0018 §8                |
+| EXPORT_MAX_ROWS / EXPORT_MAX_ROWS_LIMIT                        | 100 000 / 1 000 000                                                                                                                                                                                      | 0008 export §1         |
+| EXPORT_PDF_MAX_ROWS                                            | 5 000                                                                                                                                                                                                    | 0008 export §5         |
+| EXPORT_SYNC_MAX_ROWS / EXPORT_PDF_SYNC_MAX_ROWS                | 10 000 / 500                                                                                                                                                                                             | 0008 export §6         |
+| EXPORT_CHUNK_ROWS                                              | 1 000                                                                                                                                                                                                    | 0008 export §3         |
+| EXPORT_MAX_MS                                                  | 300 000 (5 min), synchronous stream                                                                                                                                                                      | 0008 export §3         |
+| EXPORT_JOB_MAX_MS / EXPORT_JOB_LEASE_MS                        | 3 600 000 (1 h) / 60 000                                                                                                                                                                                 | 0008 export §6         |
+| EXPORT_JOB_ATTEMPTS                                            | 3                                                                                                                                                                                                        | 0008 export §6         |
+| EXPORT_JOBS_PER_WORKER / EXPORT_JOBS_PER_CALLER                | 1 / 3                                                                                                                                                                                                    | 0008 export §6         |
+| EXPORT_RETRY_S                                                 | 5, the `Retry-After` of EXPORT_JOBS_BUSY and of an open job (R17-112)                                                                                                                                    | 0008 export §6         |
+| EXPORT_KEEP_MS / EXPORT_SWEEP_MS                               | 86 400 000 (24 h) / 600 000 (10 min)                                                                                                                                                                     | 0008 export §6         |
+| EXPORT_SEAL_CHUNK_BYTES                                        | 65 536                                                                                                                                                                                                   | 0008 export §6         |
+| PERSONAL_EXPORT_RATE                                           | `3/1h`, burst 3, per subject and caller                                                                                                                                                                  | 0019 §6                |
+| PERSONAL_EXPORT_SYNC_MAX_ROWS / PERSONAL_EXPORT_SYNC_MAX_BYTES | 5 000 / 50 000 000                                                                                                                                                                                       | 0019 §6                |
+| PERSONAL_EXPORT_MAX_MS                                         | 300 000 (5 min), synchronous stream                                                                                                                                                                      | 0019 §6                |
+| IMPORT_MAX_BYTES / IMPORT_MAX_ROWS / IMPORT_ATOMIC_MAX_ROWS    | 10 000 000 / 10 000 / 1 000                                                                                                                                                                              | 1004 bulk import       |
+| IMPORT_RETRIES                                                 | 3                                                                                                                                                                                                        | 1004 bulk import §4    |
+| FORMULA_PREFIXES                                               | `=`, `+`, `-`, `@`, tab, carriage return                                                                                                                                                                 | 1004 bulk import §2    |
+| HOST_LINK_CODE_MS                                              | 600 000 (ten minutes)                                                                                                                                                                                    | 0011 host platforms §4 |
+| HOST_LINK_ALPHABET                                             | `BCDFGHJKLMNPQRSTVWXZ`, 8 characters, shown `XXXX-XXXX`                                                                                                                                                  | 0011 host platforms §4 |
+| HOST_LINK_RATE                                                 | `10/1h`, burst 10, key `caller`, both complete doors                                                                                                                                                     | 0011 host platforms §4 |
+| HOST_TENANT_SEGMENT                                            | 1 to 128 of `[A-Za-z0-9._-]`                                                                                                                                                                             | 0011 host platforms §2 |
+| CUSTOM_DIR                                                     | `custom/`                                                                                                                                                                                                | 1005 §3                |
+| CUSTOM_LEDGER                                                  | `.custom-stubs.json`                                                                                                                                                                                     | 1005 §3                |
+| CUSTOM_MARKER                                                  | `esdm-stub: <name> <16 hex digits>`                                                                                                                                                                      | 1005 §3                |
+| CUSTOM_STUB_MS                                                 | 5 000                                                                                                                                                                                                    | 1005 §2                |
+| CUSTOM_MESSAGE_MAX                                             | 500 characters                                                                                                                                                                                           | 1005 §2                |
+| MCP_PROTOCOL_VERSIONS                                          | `2025-06-18`, `2025-11-25`, `2026-07-28` (newest last)                                                                                                                                                   | 1007 §1                |
+| MCP_IDEMPOTENCY_MS                                             | 600 000 (ten minutes)                                                                                                                                                                                    | 1007 §2b               |
+| MCP_METADATA_MAX_AGE_S                                         | 300                                                                                                                                                                                                      | 1007 §1b               |
+| MCP_TOOLS_WARN                                                 | 64                                                                                                                                                                                                       | 1007 W2                |
+| CLOCK_FOLLOW_MS                                                | 1 000: how often a worker takes the shared dev clock (1003)                                                                                                                                              | 1003                   |
 
 | Exit code | App                                                                                                                                        | `ops`                                                                                                                                                                                                                                                                              |
 |-----------|--------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -2317,3 +3606,47 @@ gets DELETE on `token_not_before`.
 
 The forget list of `forgotten-export` (R16-27) and the restic snapshot of R16-59 are not tables but fixed shapes of their own
 rule. Rate buckets (R16-8) and used challenges (R16-18) live in the memory of the API process and are never stored.
+
+## 13. Stored shapes of 0.6
+
+PostgreSQL tables of the R17 rules, on both targets (an EventSourcingDB app needs `PG_URL` for them: R17-46, R17-51,
+R17-113, R17-154).
+
+| Table                      | Columns                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Written by         |
+|----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|
+| `notification_directory`   | `subject`, `tenant` (text, `''` for none), `actors` (jsonb), `seen_at`; key (`subject`, `tenant`); index (`tenant`)                                                                                                                                                                                                                                                                                                                                                       | R17-26             |
+| `notification_inbox`       | `id` (uuid, key), `notification`, `event_id`, `subject` (the event's store subject), `recipient`, `tenant` (null for none), `created_at`, `read_at`; index (`recipient`, `created_at` desc)                                                                                                                                                                                                                                                                               | R17-28, R17-35     |
+| `notification_deliveries`  | `key` (text, key), `notification`, `event_id`, `subject` (the event's store subject), `tenant`, `channel`, `recipient`, `target`, `state`, `attempts`, `next_at`, `last_error`, `created_at`, `sent_at`; index (`state`, `next_at`)                                                                                                                                                                                                                                       | R17-28, R17-30     |
+| `notification_preferences` | `subject`, `notification`, `channel`, `on` (bool); key (`subject`, `notification`, `channel`)                                                                                                                                                                                                                                                                                                                                                                             | R17-36             |
+| `notification_locales`     | `subject` (key), `locale`                                                                                                                                                                                                                                                                                                                                                                                                                                                 | R17-36             |
+| `push_subscriptions`       | `id` (uuid, key), `subject`, `origin`, `secret_key` (the `secrets` row of endpoint and keys), `created_at`; index (`subject`)                                                                                                                                                                                                                                                                                                                                             | R17-41             |
+| `chat_targets`             | `id` (uuid, key), `tenant`, `platform`, `secret_key` (the `secrets` row of the URL), `notifications` (jsonb), `created_at`; index (`tenant`)                                                                                                                                                                                                                                                                                                                              | R17-42             |
+| `webhook_subscriptions`    | `id` (key, minted), `tenant` (text, null), `url`, `types` (jsonb), `signature_header`, `secret_env` (text, null when the secret is in `secrets`), `attempts` (int), `state`, `failures` (int, the failed attempts of the head row), `last_error`, `since`, `next_at` (timestamptz, null), `position` (bigint, null), `floor_position` (bigint, never answered: replay, `ops skip` and a resume of a disabled subscription raise it), `created_at`, `created_by` (subject) | R17-54, R17-61     |
+| `webhook_deliveries`       | `subscription_id`, `delivery_id` (text; the store event id for an event), `seq` (bigint, the order of writing), `position` (bigint, null for a row of another sender), `body` (bytea), `content_type`; key (`subscription_id`, `delivery_id`); index (`subscription_id`, `seq`)                                                                                                                                                                                           | R17-58, R17-62     |
+| `eventstore`               | as 0.5 plus `event_version` (integer, null for version 1); the append and hash functions get the next versioned names (`eventstore_data_v3`, R8-3)                                                                                                                                                                                                                                                                                                                        | R17-92             |
+| `export_jobs`              | `id` (key, `job_` + ULID), `kind` (`query` or `personal`), `door`, `format`, `locale`, `request` (the parameters, sealed like the file when the app has a ring), `owner_subject`, `owner_real`, `owner_tenant`, `subject` (null for `query`), `status`, `attempts`, `total`, `size`, `sha256`, `key_id`, `created_at`, `started_at`, `finished_at`, `expires_at`, `lease_until`; indexes (`status`, `created_at`), (`owner_subject`, `status`), (`subject`)               | R17-108 to R17-113 |
+| `import_rows`              | `causation` (key), `event_id`, `record_id`, `created_at`                                                                                                                                                                                                                                                                                                                                                                                                                  | R17-135            |
+| `host_link_codes`          | `code_hash` (key, SHA-256 hex), `link_id`, `kind` (`tenant` or `account`), `host`, `tenant`, `subject`, `expires_at`                                                                                                                                                                                                                                                                                                                                                      | R17-147            |
+
+Other stored shapes:
+
+| Store or file                                 | Shape                                                                                                                                  | Written by       |
+|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|------------------|
+| `_schedules` (read store collection)          | one document per scheduled actor: `_id` the actor, `due`, `startedAt`, `endedAt`, `rows`, `sent`, `repeated`, `refused`, `failed`      | R17-12           |
+| read model `host-tenants`                     | `id` (`<host>:<organisation>`), `host`, `organisation`, `tenant`, `linkedAt`                                                           | R17-151          |
+| read model `host-accounts`                    | `id` (`<host>:<user>`), `host`, `user`, `subject`, `linkedAt`                                                                          | R17-151, R17-153 |
+| event metadata `caller.host`                  | `{name, organisation, user}`, ids only, only on events written through a host token                                                    | R17-144          |
+| `dev_clock` (read store collection)           | the lead of the shared dev clock, never moved back (dev mode only)                                                                     | 1003, 0.6        |
+| `mcp_calls` (read store collection)           | `key_hash` (key), `subject`, `status`, `body` (the answer JSON), `expires_at`                                                          | R17-183          |
+| `.custom-stubs.json` (generator file)         | `{version: 1, stubs: {<name>: {seat, body, sha256, signature, removed?}}}`, sorted keys                                                | R17-159, R17-164 |
+| event metadata `version`                      | the stored version of an event of version 2 or more: `nimbusMeta.version` on EventSourcingDB, `eventstore.event_version` on PostgreSQL | R17-92           |
+| `<model>/versions.lock.json` (generator file) | VERSIONS_LOCK, kept in the product's git                                                                                               | R17-104          |
+| `exports/<job id>` (0012 file store)          | the export file, sealed in chunks with an app key ring                                                                                 | R17-113          |
+
+Secrets keys new in 0.6 (`encrypt`): `notifications/push/<id>`, `notifications/chat/<id>` and
+`webhooks/<id>`. The app role of R15-35 gets DELETE on every 0020 table, on `webhook_subscriptions`,
+`webhook_deliveries`, `export_jobs` (the sweep, forget) and `host_link_codes`, and none on
+`import_rows`. `notification_deliveries.last_error` holds the R10-6 text, never a URL. The
+subscription cursors of R17-28 and the `webhooks` subscription keep their cursor and status where
+1002 section 7 keeps them. The ZIP layout of R17-125 is a fixed shape of its rule. Events of the
+`access` context added by R17-146 hold ids only (0003 `none`).

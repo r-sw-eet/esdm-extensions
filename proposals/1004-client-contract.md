@@ -1,6 +1,7 @@
 # Runtime Proposal 1004: The Client Contract
 
-- **Status:** Accepted in esdm-extensions on 2026-12-14 (not part of upstream ESDM), see *Implementation status*
+- **Status:** Accepted in esdm-extensions on 2026-12-14 (not part of upstream ESDM); the bulk
+  import amendment added 2026-12-15, see *Implementation status*
 - **Target:** a *generator output*, not a model change: each generated app also serves its own
   API contract. **No schema change**
 - **Author:** Ralf Süss ([r-sw-eet](https://github.com/r-sw-eet))
@@ -151,6 +152,329 @@ Every operation lists the answers it can give, each with the 1003 error shape as
 1003's catalog stays as it is; the console may link each entry to the OpenAPI operation id. No
 console change is required by this proposal.
 
+## Amendment (2026-12-15): bulk import
+
+One generated door per declared command that takes many rows (CSV or JSON) and runs each through
+the same checks as the command's own door; the answer says, per row, stored or refused. Also the CSV
+and JSON file shape that the [0008 export amendment](0008-query-parameters.md#amendment-2026-12-15-export)
+writes. No schema change. The example is
+[`examples/0008-export-import/`](../examples/0008-export-import/), shared with the export amendment.
+A row cannot point to a record an earlier row of the same file creates.
+
+Every business app gets the same request in its first month: "we have 3 000 companies in a
+spreadsheet". Today that is a script that calls the command door 3 000 times, stops at row 1 214
+with a timeout, and leaves nobody sure which rows made it.
+
+This amendment adds one generated door per command that the model marks importable:
+
+1. **`POST /{context}/{command}/import`** takes a CSV file or a JSON list of rows.
+2. **Each row is one command**, with the same field checks, access rule, guards, invariants and
+   boundaries as the command's own door. The token, the actors and the flags are checked once for
+   the whole request.
+3. **The answer is a report per row**: stored (with the record id) or refused (with the same error
+   the single door would give).
+4. **Two modes**: `each` stores every row that passes; `all` stores all rows or none.
+5. **Idempotent per row**: a repeated import with the same `Idempotency-Key` stores no row twice.
+6. **Columns are mapped in the model**: `esdm-extensions.io/column: Firma` on a command field names
+   its CSV column. The export of the 0008 amendment uses the same names and the same cell format, so
+   an exported file can be imported again.
+
+### Example of bulk import
+
+```yaml
+kind: command
+name: register-company
+scope: { domain: directory, boundedContext: companies, aggregate: company }
+metadata:
+  annotations:
+    esdm-extensions.io/actors: platform-admin
+    esdm-extensions.io/import: each, all
+    esdm-extensions.io/import-key: externalId
+data:
+  type: object
+  properties:
+    id: { type: string, x-data-class: none }
+    externalId: { type: string, x-data-class: none, metadata: { annotations: { esdm-extensions.io/column: Nr } } }
+    name: { type: string, x-data-class: none, metadata: { annotations: { esdm-extensions.io/column: Firma } } }
+    city: { type: string, x-data-class: none, metadata: { annotations: { esdm-extensions.io/column: Ort } } }
+  required: [externalId, name]
+```
+
+```
+POST /companies/register-company/import?mode=each
+Content-Type: text/csv
+Idempotency-Key: 2027-01-import-1
+
+Nr,Firma,Ort
+A-1,Acme Fräsen,Südstadt
+A-2,,Testdorf
+```
+
+```json
+{
+  "mode": "each", "rows": 2, "stored": 1, "refused": 1,
+  "results": [
+    { "row": 1, "line": 2, "key": "A-1", "status": "stored", "id": "c-01J9..." },
+    { "row": 2, "line": 3, "key": "A-2", "status": "refused",
+      "error": { "error": "INVALID_INPUT", "message": "...", "details": { "errorCode": "INVALID_INPUT", "issues": [ { "path": "name", "column": "Firma", "rule": "required" } ] } } }
+  ]
+}
+```
+
+Sent again with the same `Idempotency-Key` after fixing line 3, row 1 answers `stored` with
+`"repeated": true` and no second event, and row 2 is stored.
+
+### Specification of bulk import
+
+#### 1. Declaring an import
+
+On a `command`:
+
+| Annotation                      | Value                                                                                                     |
+|---------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `esdm-extensions.io/import`     | a comma list of the modes the door allows, `each` and/or `all`; the first is the default                  |
+| `esdm-extensions.io/import-key` | optional: a command field whose value identifies a row across imports (an external number); see section 5 |
+
+On a command data property (and on a read model property, for the export):
+
+| Annotation                  | Value                                                         |
+|-----------------------------|---------------------------------------------------------------|
+| `esdm-extensions.io/column` | the CSV column name; default the field's name                 |
+
+A command with an upload field (0012) cannot be importable (E4): an import carries no files. A
+command with a `secret` field cannot be importable (E4): a CSV of passwords is the wrong place for
+them. Both cases are 1005 stubs when a product truly needs them.
+
+#### 2. The file shape (shared with the 0008 export amendment)
+
+**CSV** (RFC 4180), UTF-8, with or without a byte order mark, lines ended by CRLF or LF. The first
+line names the columns. The delimiter is `,`; `?delimiter=;` takes `;` (spreadsheets in many
+locales write it). Columns:
+
+- one per command field that is not the identity field minted by the app, named by
+  `esdm-extensions.io/column`, or by the field name; a nested object field is one column that holds
+  its JSON text (columns are not flattened with dots);
+- custom fields (0003 section 8) as `cf.<name>`, for the definitions of the caller's tenant;
+- an unknown column is refused for the whole request (`400 INVALID_INPUT`, `details.errorCode`
+  `UNKNOWN_COLUMN`, `details.column`); a missing column is a missing value in every row.
+- A record with another cell count than the header, and a header that names a column twice, are
+  `INVALID_FILE` with the line (line 1 for the header). A blank line holds no row.
+
+**Cells.**
+
+| JSON type of the field                      | Cell                                        |
+|---------------------------------------------|---------------------------------------------|
+| absent or null                              | empty cell                                  |
+| `string`                                    | the text; an empty cell is null, not `""`   |
+| `number`, `integer`                         | the JSON number form (`12.5`, never `12,5`) |
+| `boolean`                                   | `true` or `false`                           |
+| `string` with `format: date` or `date-time` | ISO 8601 as the command takes it            |
+| `array`, `object`                           | the JSON text of the value (`["a","b"]`)    |
+
+**Formula guard.** A spreadsheet runs a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage
+return as a formula. The export writes such a text cell with a leading `'`; the import removes one
+leading `'` when the next character is one of those. A number cell is never prefixed.
+
+**JSON**: `application/json` with a list of row objects in the command's own request shape, or the
+object `{ "items": [...] }` that the 0008 export amendment writes (other keys ignored). Field names
+are the command's, not the column names; a key that is no field of the command (nor one of its
+custom fields) is `UNKNOWN_COLUMN`. A JSON row has `line: null` in the report.
+
+The cell rules are one table in the generator, used by the import and the export, so the two cannot
+drift.
+
+#### 3. The door
+
+`POST /{context}/{command}/import`, with `Content-Type` `text/csv` or `application/json` (else `415
+UNSUPPORTED_MEDIA_TYPE`, `details.errorCode` `UNSUPPORTED_MEDIA_TYPE`).
+
+| Parameter   | Meaning                                                       |
+|-------------|---------------------------------------------------------------|
+| `mode`      | `each` or `all`, one of the declared modes; default the first |
+| `delimiter` | `,` (default) or `;`, CSV only                                |
+
+The header `Idempotency-Key` is required (`400 INVALID_INPUT`, `details.errorCode`
+`IDEMPOTENCY_KEY_MISSING`): an import is the request most likely to be sent twice.
+
+**Once per request**, in the refusal order of the 0.5 blueprint (R16-1): body size
+(`IMPORT_MAX_BYTES`; above it `413 BODY_TOO_LARGE`, `details.errorCode` `BODY_TOO_LARGE`), API
+version (0018), the flag gate of the command (a `when` that reads `data` is evaluated per row
+instead), token, rate limit (one token per request from the door `<command>/import`, which the
+[1002 amendment](1002-runtime-contract.md#amendment-2026-12-15-rate-limits-and-framing) limits like any generated door), the
+second factor or challenge mark of the command, actor list, acting-as, confirmed account. A token per
+row would not work: the rate check runs before the file is read, and a file of more rows than the
+bucket's burst could never pass. Then `Content-Type`, `Idempotency-Key`, `mode` and `delimiter` are
+checked, and the file is parsed: a file that is not valid CSV or JSON is `400
+INVALID_INPUT`, `details.errorCode` `INVALID_FILE`, `details.line`; more than `IMPORT_MAX_ROWS` rows
+(`IMPORT_ATOMIC_MAX_ROWS` in mode `all`) is `413 BODY_TOO_LARGE`, `details.errorCode`
+`TOO_MANY_ROWS`, `details.limit`. A refusal here stores nothing and answers no report.
+
+**Per row**, in file order: build the command body (section 2), then exactly the checks of the
+command's own door: field checks (0017), access rule (0004), guards (0001), invariants (0002),
+boundaries (0007). Rows on the same record apply in file order, each on the state after the rows
+before.
+
+**No back reference.** A row names records only by the values of its own cells. There is no syntax
+for "the record row 1 created" (a text like `@row:1` is just text), and a minted id of an earlier row
+is unknown to later rows. A row whose `import-key` value repeats an earlier row of the same file is
+refused: `400 INVALID_INPUT`, `details.errorCode` `DUPLICATE_IMPORT_KEY`, an issue `{path, column,
+rule: unique}`, since both rows would share one causation (section 5). The boundaries (0007) of a
+row see the events of the rows before it, so a uniqueness rule refuses the second of two equal rows.
+
+#### 4. Modes and the answer
+
+**`each`.** Every row that passes is stored, one command after the other, as if sent alone. The
+answer is `200` with the report:
+
+| Key                                 | Content                                                                                                                     |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `mode`, `rows`, `stored`, `refused` | the mode and the counts                                                                                                     |
+| `results`                           | one entry per row: `row` (from 1), `line` (CSV line, the header is line 1), `key` (the import key, when declared), `status` |
+| `status: "stored"`                  | with `id` (the record id), and `repeated: true` when an earlier import stored it (section 5)                                |
+| `status: "refused"`                 | with `error`, the 1003 error body the single door would answer; an issue is `{path, column, rule}` (plus `limit` when the rule names one), its `path` without `data.`, and without the field check's message, which could echo the cell. A cell the cell table cannot read is a refused row with rule `type` |
+
+A store failure in the middle (1002: the store is down after its retries) stops the run: the answer
+is `503 SERVICE_UNAVAILABLE`, `details.errorCode` `STORE_UNAVAILABLE`, with the report so far in
+`details.report`, the failing row `status: "failed"` and every later row `status: "not-run"`. The
+same file sent again with the same key stores the rest and repeats nothing.
+
+**`all`.** Every row is decided first, on the state that the rows before it lead to. If any row is
+refused, nothing is stored and the answer is `400 INVALID_INPUT`, `details.errorCode`
+`IMPORT_REFUSED`, with the report in `details.report` (refused rows with their errors, the others
+`status: "passed"`). If all rows pass, all events are written in one step:
+
+- **PostgreSQL target**: one transaction for every row's `eventstore`, `personal_events` and
+  `secrets` rows.
+- **EventSourcingDB target**: the order of 0003 section 6 for the whole file: one PostgreSQL
+  transaction with every row's personal rows and one outbox row, then one EventSourcingDB write with
+  all events and every precondition the rows were decided on. A lost precondition deletes the
+  PostgreSQL rows, and the app decides the whole file again, at most `IMPORT_RETRIES` more times (a
+  lost precondition or `SUBJECT_NOT_PRISTINE` starts the next decision); then `409 CONFLICT`,
+  `details.errorCode` `CONCURRENCY_CONFLICT`, nothing stored.
+
+The answer is `200` with the report, every row `stored`. A row an earlier request with the same key
+already stored answers `stored` with `repeated: true` and is not written again.
+
+#### 5. Idempotency
+
+Each row gets a causation id `import:<SHA-256 of Idempotency-Key>:<row identity>`, where the row
+identity is the value of `import-key` when declared, else the row number. As for an inbound route of
+0010:
+
+- Every stored row is remembered in the table `import_rows` (`causation`, `event_id`, `record_id`;
+  for a create the minted id), written right after the store took the row's events. A row whose
+  causation is in the table answers `stored` with `repeated: true` without running, so every repeat
+  is told by one lookup.
+- A crash between the store write and the `import_rows` row is caught by the causation itself: a
+  create mints its id from it, so the store refuses a second create of the same row (1002 section 4
+  tells it from a real conflict), and a mutate's replay check finds its event. No row is stored
+  twice; such a row answers `stored` without `repeated`.
+- A refused row is not remembered and is judged again next time.
+- With `import-key`, a row keeps its identity when the file is sorted differently; without it,
+  only the same file in the same order repeats safely. W1 says so.
+
+The whole import shares one correlation id, so every event of one import is found together
+(`/_dev/events`, the audit of the [0003 audit amendment](0003-data-classes.md#amendment-2026-12-15-audit-log)).
+
+#### 6. Personal data, access and tenants
+
+- **0003.** Each row's personal fields go to the chain of their data subject, as in the single door.
+  The report never echoes a value, only the row, the column and the rule. A `personal` value in a
+  refused row is gone with the request.
+- **0004.** The caller is checked once; the access rule runs per row with that caller. A row for a
+  record of another tenant is refused by the access rule like a single request, and the report
+  answers the same `403` body for an unknown and a foreign record.
+- **Custom fields.** `cf.<name>` columns are checked by the caller's tenant's definitions (0003
+  section 8); an unknown one is `UNKNOWN_COLUMN` for the whole request.
+- **Acting as.** Allowed unless the command refuses it; every event names both people.
+
+#### 7. In the client contract
+
+- The OpenAPI document (1004 section 1) gets one operation per importable command,
+  `<command>-import`, with both request bodies (`text/csv` as a string; `application/json` as an
+  array of the command's schema, or the `{ items }` object), the `mode` and `delimiter` parameters,
+  the required `Idempotency-Key` header, and the report as the component `ImportReport`.
+- Its answers: `200`, `400`, `401`, `403`, `409`, `413`, `415`, `429`, `503` (the table of 1004
+  section 3, plus `415` for the format).
+- The 1003 catalog lists, per command, whether it is importable, its modes and its columns.
+
+#### 8. Conformance
+
+A C4 scenario on both targets:
+
+- a CSV of three companies in mode `each`, one with a missing required column value: two stored,
+  one refused with the column named; the events exist, the third does not;
+- the same file again with the same key: two `repeated`, no new event; the fixed row is stored;
+- mode `all` with one bad row stores nothing and answers `400 IMPORT_REFUSED`; without the bad row,
+  all three are stored;
+- `;` as delimiter, a BOM, and `'=1+1` read back as `=1+1`;
+- a JSON body in the export's `{ items }` shape imports the rows that the export of the 0008
+  amendment wrote;
+- an unknown column, a missing `Idempotency-Key`, a file above the row limit and a caller without
+  the actor each refuse the whole request with no report;
+- a repeated import key in one file is refused `DUPLICATE_IMPORT_KEY`;
+- a row for another tenant's record is refused with `403` inside the report.
+
+### What the generator compiles bulk import to
+
+```
+POST /{context}/{command}/import:
+    checksOnce(size, apiVersion, flags, token, rate("<command>/import"), factorOrChallenge, actors, actingAs, confirmed)
+    rows = parse(body, contentType, delimiter)              // the shared cell table
+    if mode == each:
+        for r in rows: report.add(r, runCommand(body(r), causation: rowCausation(key, r)))
+        return 200 report
+    decided = decideAll(rows)                               // state carried row to row
+    if any refused: return 400 IMPORT_REFUSED report
+    writeAll(decided)                                       // one transaction, or 0003 order
+    return 200 report
+```
+
+### How bulk import composes
+
+- **0001, 0002, 0007, 0017.** The per-row checks are the command's, unchanged.
+- **0003.** Personal routing per row; the `all` mode uses 0003 section 6 for a whole file.
+- **0004.** Once per request: token, actors, acting-as. Per row: the access rule.
+- **0008 export amendment.** The same file shape; an export can be imported.
+- **0010.** The causation and minted-id pattern of idempotent inbound routes.
+- **0018.** An old `Api-Version` maps each row's body, as for the single door.
+- **1002.** Store failures and lost races; `all` mode re-decides like a mutate (section 5).
+- **1002 amendment.** One rate token per request, from the door `<command>/import`.
+
+### Backwards compatibility of bulk import
+
+A command without `import` gets no door. The `column` annotation changes nothing else.
+
+### Out of scope for bulk import
+
+- **Asynchronous imports** (a job, a status door, a report later). The limits keep an import within
+  one request.
+- **Spreadsheet files** (`.xlsx`, `.ods`). The client saves as CSV.
+- **Upserts** ("create or change"). A row is one command; a product that needs both declares two
+  commands, or a 1005 stub.
+- **Column mapping at runtime** (a user drags columns onto fields). The mapping is the model's.
+
+### Open points of bulk import
+
+- **The size of mode `all`** on EventSourcingDB: one write with up to `IMPORT_ATOMIC_MAX_ROWS` events
+  and their preconditions. The limit needs a measurement against the store before it is fixed.
+
+### Constants of bulk import
+
+| Name                   | Value      |
+|------------------------|------------|
+| IMPORT_MAX_BYTES       | 10 000 000 |
+| IMPORT_MAX_ROWS        | 10 000     |
+| IMPORT_ATOMIC_MAX_ROWS | 1 000      |
+| IMPORT_RETRIES         | 3          |
+
+### Prior art for bulk import
+
+- **RFC 4180** (CSV) and the **OWASP CSV injection** guidance (the formula guard).
+- **Bulk APIs with per-row results**: batch endpoints that answer one status per item instead of one
+  for the request, as many SaaS APIs offer for imports.
+- **Idempotency keys** (the IETF draft "The Idempotency-Key HTTP Header Field").
+
 ## Validation
 
 Errors (in the generator's emission, not the model):
@@ -160,7 +484,22 @@ Errors (in the generator's emission, not the model):
 | E1   | A model document that maps to no path (an event handler, for instance, is not a route; its side effects appear only where 0010 puts them). |
 | E2   | The document does not parse as OpenAPI 3.1 (a generator bug; the gate is a JSON Schema check on the emitted file).                         |
 
-No warnings: nothing here is optional.
+The [bulk import amendment](#amendment-2026-12-15-bulk-import) adds errors and warnings of the model's lint:
+
+| Code | Rule                                                                                                                                       |
+|------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| E3   | `import` names a mode other than `each` and `all`, is empty, or names one twice.                                                           |
+| E4   | `import` on a command with an upload field (0012) or a `secret` field (0003).                                                              |
+| E5   | `import-key` on a command without `import`; `import-key` names no field of the command, or a field that is not a required `string` or `integer` of class `none`. |
+| E6   | Two fields of an importable command, or of a read model that names a column, have the same column name, or a column name starts with `cf.` or holds `,`. |
+| E7   | `import` on a document that is not a command.                                                                                              |
+
+| Code | Rule                                                                                              |
+|------|---------------------------------------------------------------------------------------------------|
+| W1   | An importable command without `import-key`: a repeated import is safe only in the same row order. |
+| W2   | An importable command that is public (no actors): anyone can store thousands of rows at once.     |
+
+The contract itself has no warnings: nothing there is optional.
 
 ## What the generator compiles it to
 
@@ -218,6 +557,13 @@ now (see the repository [README](../README.md)). The rules are R15-52, R15-53, R
 reads the document of the 0008 example model and compares it, parsed, with the golden answers
 recorded from esdm-2-nimbus.
 
+The [bulk import amendment](#amendment-2026-12-15-bulk-import) is implemented in esdm-2-nimbus 0.6.0
+(blueprint 0.6), on both event stores, with all codes. Its example is
+[`examples/0008-export-import/`](../examples/0008-export-import/), shared with the
+[export amendment of 0008](0008-query-parameters.md#amendment-2026-12-15-export), and the C4 scenario
+[`bulk-import.yaml`](../conformance/scenarios/bulk-import.yaml) runs it on both targets. The rules
+are R17-130 to R17-138 of the blueprint; the shared cell table is R17-131.
+
 ## Prior art
 
 - **OpenAPI 3.1:** the JSON Schema 2020-12 alignment; a command's `data` is already JSON Schema,
@@ -231,3 +577,8 @@ recorded from esdm-2-nimbus.
 - [1003](1003-domain-console-contract.md), [0008](0008-query-parameters.md),
   [0009](0009-search-index.md), [0010](0010-external-systems.md),
   [0004](0004-actors-and-access.md), [0012](0012-uploads.md)
+- RFC 4180: https://www.rfc-editor.org/rfc/rfc4180
+- OWASP CSV Injection: https://owasp.org/www-community/attacks/CSV_Injection
+- IETF draft Idempotency-Key header: https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/
+- [0003](0003-data-classes.md), [0017](0017-field-types.md), [0018](0018-model-versioning.md),
+  [1002](1002-runtime-contract.md)

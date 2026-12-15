@@ -1,0 +1,275 @@
+# C4 scenario: notifications - proposal 0020 (blueprint 0.6, R17-23 to R17-48, and the host
+# feed R17-156). Company t-7 has the admins a1 and a2, company t-8 the admin b1; m1 is a member who
+# sends inquiries. Company t-7 works in the team chat `team` (organisation org-7), whose admin h-1
+# gets the activity feed. The outbound mock stands in for the mail provider (`postbox`) and the
+# feed (`teamfeed`), the receivers of the side service for the push service and the chat platforms.
+# The step keys of 0.6 used here (`receivers:`, `received:`, `put:`, `push-subscribe:`,
+# `push-received:`, `stream:`, `hosts: runner`, `some-items`, `distinct`, the GET capture) are in
+# ../README.md, "Runner contract additions of 0.6". Each step that checks a rule names its
+# test ID in the comment above it.
+app: directory
+model: esdm-extensions/examples/0020-notifications/model
+wiring: esdm-extensions/examples/0020-notifications/external-systems
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  a1:       { sub: a1, tenant: t-7, roles: [company-admin] }
+  a1-at-t8: { sub: a1, tenant: t-8, roles: [company-admin] }
+  a2:       { sub: a2, tenant: t-7, roles: [company-admin] }
+  a2-new:   { sub: a2, tenant: t-7, roles: [company-admin], iat: now }
+  b1:       { sub: b1, tenant: t-8, roles: [company-admin] }
+  m1:       { sub: m1, roles: [member] }
+  team-admin: { via: team, tid: org-7, oid: h-1, roles: [Admin, company-admin] }
+receivers: [push-a1, slack-t7, teams-t7, slack-t8]
+hosts: runner
+host-organisations: { team: "org-7" }
+
+steps:
+  - { name: base-url, boot: { env: { APP_BASE_URL: "https://app.example" } } }
+
+  # Each person makes one authenticated request, which puts them
+  # into the directory, and stores the own mail address.
+  - { name: contact-a1, post: inquiries/set-contact, body: { id: a1, email: "a1@t7.test" }, as: a1, expect: 200 }
+  - { name: contact-a2, post: inquiries/set-contact, body: { id: a2, email: "a2@t7.test" }, as: a2, expect: 200 }
+  - { name: contact-b1, post: inquiries/set-contact, body: { id: b1, email: "b1@t8.test" }, as: b1, expect: 200 }
+  - { name: contact-m1, post: inquiries/set-contact, body: { id: m1, email: "m1@member.test" }, as: m1, expect: 200 }
+  - { name: contacts-ready, get: inquiries/my-contact, as: a1, within: 30s, expect: { ids: [a1] } }
+
+  # R17-36.preferences: every channel a person may choose, with the defaults of the document.
+  - name: a2-defaults
+    get: notifications/preferences
+    as: a2
+    expect:
+      status: 200
+      body:
+        locale: de
+        notifications:
+          - notification: inquiry-received
+            channels:
+              - { channel: inbox, on: true, locked: true }
+              - { channel: mail, on: true, locked: false }
+              - { channel: push, on: false, locked: false }
+              - { channel: host-feed, on: true, locked: false }
+  - name: a2-english-no-mail
+    put: notifications/preferences
+    as: a2
+    body: { locale: en, channels: [ { notification: inquiry-received, channel: mail, on: false } ] }
+    expect: { status: 200, body: { locale: en } }
+  # R17-36.preferences: turning off a locked channel is 409 PREFERENCE_LOCKED; an unknown notification 400.
+  - name: a1-inbox-off
+    put: notifications/preferences
+    as: a1
+    body: { channels: [ { notification: inquiry-received, channel: inbox, on: false } ] }
+    expect: { status: 409, code: PREFERENCE_LOCKED }
+  - name: a1-unknown
+    put: notifications/preferences
+    as: a1
+    body: { channels: [ { notification: nope, channel: mail, on: true } ] }
+    expect: { status: 400, code: INVALID_INPUT, field: channels.0.notification }
+  - name: a1-push-on
+    put: notifications/preferences
+    as: a1
+    body: { channels: [ { notification: inquiry-received, channel: push, on: true } ] }
+    expect: 200
+
+  # R17-41.push-doors: the runner subscribes like a browser; the list shows the origin only.
+  - { name: push-key, get: notifications/push-key, as: a1, expect: 200 }
+  - { name: a1-subscribes, push-subscribe: { receiver: push-a1 }, as: a1, capture: PA1, expect: 200 }
+  - { name: a1-subscriptions, get: notifications/push-subscriptions, as: a1, expect: { status: 200, total: 1 }, absent: ["receivers/push-a1"] }
+
+  # R17-42.chat-targets: admins of t-7 and t-8 register their team chats; a member may not; the URL
+  # is never answered.
+  - name: slack-t7
+    post: notifications/chat-targets
+    as: a1
+    body: { platform: slack, url: "$receiver:slack-t7", notifications: [inquiry-received] }
+    expect: 200
+  - name: teams-t7
+    post: notifications/chat-targets
+    as: a1
+    body: { platform: teams, url: "$receiver:teams-t7", notifications: [inquiry-received] }
+    expect: 200
+  - name: slack-t8
+    post: notifications/chat-targets
+    as: b1
+    body: { platform: slack, url: "$receiver:slack-t8", notifications: [inquiry-received] }
+    expect: 200
+  - name: member-may-not
+    post: notifications/chat-targets
+    as: m1
+    body: { platform: slack, url: "$receiver:slack-t8", notifications: [inquiry-received] }
+    expect: { status: 403, code: FORBIDDEN }
+  - name: unknown-platform
+    post: notifications/chat-targets
+    as: a1
+    body: { platform: irc, url: "$receiver:slack-t8", notifications: [inquiry-received] }
+    expect: { status: 400, code: INVALID_INPUT, field: platform }
+  - name: t7-targets
+    get: notifications/chat-targets
+    as: a1
+    expect: { status: 200, total: 2 }
+    absent: ["receivers/slack-t7", "receivers/teams-t7"]
+
+  # R17-156.host-feed: a1 links the team chat organisation org-7 to t-7; its admin h-1 calls once,
+  # which puts the host subject `team:h-1` into the directory of t-7.
+  - { name: start-team-link, post: access/start-host-link, body: { host: team }, as: a1, capture: { TEAMCODE: code }, expect: 200 }
+  - { name: complete-team-link, post: access/complete-host-link, body: { code: $TEAMCODE }, as: team-admin, expect: { status: 200, body: { tenant: t-7 } } }
+  - { name: team-admin-calls, get: notifications, as: team-admin, expect: { status: 200, total: 0 } }
+
+  # R17-28.when: a spam inquiry notifies nobody. Then m1 asks company t-7 something.
+  - { name: spam, post: inquiries/send-inquiry, body: { id: q0, companyId: t-7, senderId: m1, senderName: "Mara Muster", subject: "Gewinnspiel", spam: true }, as: m1, expect: 200 }
+  - { name: inquiry-q1, post: inquiries/send-inquiry, body: { id: q1, companyId: t-7, senderId: m1, senderName: "Mara Muster", subject: "Preisanfrage" }, as: m1, expect: 200 }
+
+  # R17-25.actors-in-tenant, R17-32.render-at-read: both admins of t-7 get one item, rendered in
+  # their own locale, with the link resolved against APP_BASE_URL.
+  - name: a1-inbox
+    get: notifications
+    as: a1
+    within: 30s
+    capture: { N_A1: items.0.id }
+    expect:
+      status: 200
+      total: 1
+      unread: 1
+      items:
+        - { notification: inquiry-received, title: "Neue Anfrage von Mara Muster", text: "Preisanfrage", link: "https://app.example/inquiries/q1", readAt: null }
+  # R17-27.locale: a2 chose `en` and reads the English title.
+  - name: a2-inbox
+    get: notifications
+    as: a2
+    within: 30s
+    capture: { N_A2: items.0.id }
+    expect: { total: 1, items: [ { title: "New inquiry from Mara Muster" } ] }
+  # R17-25.actors-in-tenant: nothing for t-8 or for the sender; R17-34.inbox-tenant: a1 calling
+  # from t-8 does not see the t-7 item.
+  - { name: b1-inbox, get: notifications, as: b1, expect: { total: 0 } }
+  - { name: m1-inbox, get: notifications, as: m1, expect: { total: 0 } }
+  - { name: a1-from-t8, get: notifications, as: a1-at-t8, expect: { total: 0 } }
+
+  # R17-29.preferences-applied, R17-39.mail-channel, R17-30.same-key: one mail to a1 (a2 turned mail off), first answered 500
+  # by the mock, then 200, with one Idempotency-Key; the link is the last line of the text.
+  - name: mail-a1
+    received: { outbound: postbox }
+    within: 60s
+    expect:
+      total: 2
+      some-items:
+        - body:
+            to: a1@t7.test
+            subject: "Neue Anfrage von Mara Muster"
+            text: "Preisanfrage\n\nhttps://app.example/inquiries/q1"
+            sender: { name: Directory, email: noreply@directory.example }
+      distinct: { at: headers.idempotency-key, count: 1 }
+
+  # R17-156.host-feed: the host user of the linked organisation gets the feed call (the mock answers
+  # the first try 500), with its user and organisation in the path and the rendered words; nobody
+  # else gets one.
+  - name: feed-h1
+    received: { outbound: teamfeed }
+    within: 60s
+    expect:
+      total: 2
+      some-items:
+        - path: /organisations/org-7/users/h-1/activity
+          body: { title: "Neue Anfrage von Mara Muster", text: "Preisanfrage", link: "https://app.example/inquiries/q1" }
+      distinct: { at: path, count: 1 }
+
+  # R17-40.push-message: the push service received one message the runner decrypts with a1's keys,
+  # with a valid VAPID token, TTL and urgency.
+  - name: push-a1
+    push-received: { receiver: push-a1, key: PA1 }
+    within: 30s
+    expect:
+      total: 1
+      items:
+        - payload: { id: "$N_A1", title: "Neue Anfrage von Mara Muster", body: "Preisanfrage", url: "https://app.example/inquiries/q1" }
+          ttl: "86400"
+          urgency: normal
+          vapid: true
+
+  # R17-43.chat-bodies: one post per target of t-7, in the default locale; none for t-8.
+  - name: slack-post
+    received: slack-t7
+    within: 30s
+    expect:
+      total: 1
+      items:
+        - body: { text: "*Neue Anfrage von Mara Muster*\nPreisanfrage\nhttps://app.example/inquiries/q1" }
+  - name: teams-post
+    received: teams-t7
+    within: 30s
+    expect:
+      total: 1
+      items:
+        - body:
+            type: message
+            attachments:
+              - contentType: application/vnd.microsoft.card.adaptive
+                content:
+                  $schema: "http://adaptivecards.io/schemas/adaptive-card.json"
+                  type: AdaptiveCard
+                  version: "1.4"
+                  body:
+                    - { type: TextBlock, text: "Neue Anfrage von Mara Muster", weight: Bolder, wrap: true }
+                    - { type: TextBlock, text: "Preisanfrage", wrap: true }
+                  actions:
+                    - { type: Action.OpenUrl, title: Open, url: "https://app.example/inquiries/q1" }
+  - { name: no-t8-post, received: slack-t8, expect: { total: 0 } }
+  # R17-42.url-secret: the target URLs are in no log line.
+  - { name: logs-without-urls, dev: logs, absent: ["receivers/slack-t7", "receivers/teams-t7", "receivers/slack-t8"] }
+
+  # R17-35.read: a1 marks the own item and a2's; only the own one counts.
+  - { name: a1-reads, post: notifications/read, as: a1, body: { ids: ["$N_A1", "$N_A2"] }, expect: { status: 200, body: { marked: 1 } } }
+  - { name: a1-unread, get: notifications, as: a1, expect: { unread: 0 } }
+  - { name: a2-unread, get: notifications, as: a2, expect: { unread: 1 } }
+  - { name: a2-reads-all, post: notifications/read, as: a2, body: { all: true }, expect: { status: 200, body: { marked: 1 } } }
+
+  # R17-38.live-stream, R17-25.caller-removed: a2 listens; a1 sends an inquiry to the own company.
+  # a2 gets it live; a1, the caller, gets nothing.
+  - { name: a2-listens, stream: { open: S2, get: "events/stream?types=notifications" }, as: a2, expect: 200 }
+  - { name: inquiry-q2, post: inquiries/send-inquiry, body: { id: q2, companyId: t-7, senderId: a1, senderName: "Anna Admin", subject: "Rückfrage" }, as: a1, expect: 200 }
+  - name: a2-live
+    stream: { read: S2 }
+    within: 30s
+    expect:
+      total: 1
+      items:
+        - { event: notification, data: { title: "New inquiry from Anna Admin", text: "Rückfrage" } }
+  - { name: a1-not-told, get: notifications, as: a1, expect: { total: 1 } }
+  - { name: a2-two-items, get: notifications, as: a2, within: 30s, expect: { total: 2 } }
+
+  # R17-31.rewind: the cursor goes back to the start; the unique keys write and send nothing twice.
+  - { name: rewind, ops: [notifications, rewind, inquiry-received], expect: { exit: 0 } }
+  - name: caught-up
+    get: _dev/notifications
+    within: 30s
+    expect: { body: { subscriptions: [ { notification: inquiry-received, behind: 0 } ], pending: 0, failed: 0 } }
+  - { name: a2-still-two, get: notifications, as: a2, expect: { total: 2 } }
+  - { name: still-two-mails, received: { outbound: postbox }, expect: { total: 2 } }
+  - { name: still-two-slack, received: slack-t7, expect: { total: 2 } }
+
+  # R17-40.gone: the push service answers 410; the subscription is deleted and nothing fails.
+  - { name: push-gone, receiver: { name: push-a1, answers: [410], then: 410 } }
+  - { name: inquiry-q3, post: inquiries/send-inquiry, body: { id: q3, companyId: t-7, senderId: m1, senderName: "Mara Muster", subject: "Dritte Frage" }, as: m1, expect: 200 }
+  - { name: subscription-gone, get: notifications/push-subscriptions, as: a1, within: 30s, expect: { total: 0 } }
+  - { name: nothing-failed, get: _dev/notifications, within: 30s, expect: { body: { pending: 0, failed: 0 } } }
+
+  # R17-45.erased-sender: after m1 is forgotten, a1's items render the erased text.
+  - { name: forget-m1, post: inquiries/forget-person, body: { id: m1 }, as: m1, expect: 200 }
+  - name: a1-erased
+    get: notifications
+    as: a1
+    within: 30s
+    expect:
+      items:
+        - { title: "Neue Anfrage von (gelöscht)", text: "Dritte Frage" }
+        - { title: "Neue Anfrage von (gelöscht)", text: "Preisanfrage" }
+
+  # R17-45.forget-recipient: after a2 is forgotten, a2's items and choices are gone. Forget ends
+  # a2's old token (R16-47), so a token issued two seconds later reads.
+  - { name: forget-a2, post: inquiries/forget-person, body: { id: a2 }, as: a2, expect: 200 }
+  - { name: two-seconds, dev: advance-clock, seconds: 2 }
+  - { name: a2-empty, get: notifications, as: a2-new, within: 30s, expect: { total: 0 } }
+  - { name: a2-defaults-again, get: notifications/preferences, as: a2-new, expect: { body: { locale: de } } }
+
+checkpoints:
+  - { name: a1-final, get: notifications, as: a1, expect: { total: 2 } }

@@ -1,0 +1,64 @@
+# C4 scenario: recurring jobs - proposal 0013 (blueprint 0.6, the schedule rules R17-4 to
+# R17-15). C4 cannot wait for 03:00, so it runs due times through the dev door `/_dev/run-schedule`,
+# which runs one run at once in the api role. The cron and zone arithmetic is the vector file
+# `cron.json`, not a scenario. Each step that checks a rule names its test ID in the comment above it.
+app: trials
+model: esdm-extensions/examples/0013-recurring-jobs/model
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  manager: { sub: u-man, tenant: t-1, roles: [account-manager] }
+
+steps:
+  # One trial ran out, one runs until 2099. Wait until both rows are readable, since the run reads
+  # the query first.
+  - { name: start-due, post: billing/start-trial, body: { id: tr-1, tenant: t-1, endsOn: "2026-01-01" }, as: manager, expect: 200 }
+  - { name: start-later, post: billing/start-trial, body: { id: tr-2, tenant: t-1, endsOn: "2099-01-01" }, as: manager, expect: 200 }
+  - { name: rows-ready, get: billing/list-trials, as: manager, within: 30s, expect: { ids: [tr-1, tr-2] } }
+
+  # R17-9.run-over-rows, R17-13.dev-run: 03:00 Berlin on 2026-12-16 is 02:00 UTC. The run reads one
+  # due row and sends end-trial once, with the day of the due time from the mapping.
+  - name: run-night
+    dev: run-schedule
+    actor: trial-ender
+    at: "2026-12-16T02:00:00Z"
+    expect:
+      status: 200
+      body: { actor: trial-ender, command: end-trial, due: "2026-12-16T02:00:00.000Z", rows: 1, sent: 1, refused: 0, failed: 0 }
+
+  # R17-9.system-caller: the event carries the schedule's system caller, no subject and no tenant.
+  - name: ended-by-the-actor
+    get: _dev/events
+    within: 30s
+    expect:
+      ended:
+        - { id: tr-1, onDate: "2026-12-16", status: ended, caller: { system: trial-ender, subject: null, tenant: null } }
+
+  # R17-10.run-once: the same due time again writes no second event, whether the read model still
+  # shows tr-1 as due (a repeated send) or not (no row).
+  - { name: run-night-again, dev: run-schedule, actor: trial-ender, at: "2026-12-16T02:00:00Z", expect: { status: 200, body: { sent: 0, failed: 0 } } }
+  - { name: still-one-ended, get: _dev/events, expect: { ended: 1 } }
+
+  # R17-6.zone-offset: on 2026-03-29 Berlin moves to summer time, so 03:00 there is 01:00 UTC.
+  - { name: run-summer-day, dev: run-schedule, actor: trial-ender, at: "2026-03-29T01:00:00Z", expect: { status: 200, body: { due: "2026-03-29T01:00:00.000Z", failed: 0 } } }
+
+  # R17-13.not-due: a time that is no due time of the schedule, and an actor without a schedule,
+  # are 400 INVALID_INPUT with the field.
+  - { name: off-schedule, dev: run-schedule, actor: trial-ender, at: "2026-12-16T03:00:00Z", expect: { status: 400, code: INVALID_INPUT, field: at } }
+  - { name: no-schedule, dev: run-schedule, actor: account-manager, at: "2026-12-16T02:00:00Z", expect: { status: 400, code: INVALID_INPUT, field: actor } }
+
+checkpoints:
+  # R17-14.dev-schedules: the dev list names the schedule, the command, the query and the last run.
+  - name: schedules
+    get: _dev/schedules
+    expect:
+      items:
+        - actor: trial-ender
+          schedule: "0 3 * * * Europe/Berlin"
+          command: end-trial
+          query: due-trials
+          last: { due: "2026-03-29T01:00:00.000Z", failed: 0 }
+  - name: trials
+    get: billing/list-trials
+    as: manager
+    within: 30s
+    expect: { rows: [ { id: tr-1, status: ended }, { id: tr-2, status: active } ] }

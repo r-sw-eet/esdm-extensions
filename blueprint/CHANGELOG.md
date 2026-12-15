@@ -3,6 +3,100 @@
 Newest first. Each version lists the rules it added and the gap each one closed, grouped by the round in which they were
 found. The rules themselves are in [BLUEPRINT.md](BLUEPRINT.md), their cases in [tests.md](tests.md).
 
+## 0.6.0 (2026-12-15)
+
+Built by esdm-2-nimbus only. The other six generators stay at 0.3.1 (change rules 2 and 8); they read this repository at
+the tag `v0.3.1`, and every new test carries since 0.6.0.
+
+### Release notes for the generators
+
+**New**
+
+- [0013 Recurring Jobs](../proposals/0013-recurring-jobs.md), [0014 Mail Content](../proposals/0014-mail-content.md),
+  [0015 Outbound Webhooks](../proposals/0015-outbound-webhooks.md), [0016 Live App Events](../proposals/0016-live-app-events.md),
+  [0018 Model Versioning](../proposals/0018-model-versioning.md), [0019 Personal Data Export](../proposals/0019-personal-data-export.md),
+  [0020 Notifications](../proposals/0020-notifications.md), [1005 Custom Code Stubs](../proposals/1005-custom-code-stubs.md),
+  [1006 Runtime Telemetry](../proposals/1006-runtime-telemetry.md) with its security signals,
+  [1007 Agent MCP Server](../proposals/1007-agent-mcp-server.md), the export amendment of 0008 (with the background
+  exports it shares with 0019), the bulk import amendment of 1004 and the host platforms amendment of 0011 are built
+  completely in esdm-2-nimbus 0.6.0, on both event stores.
+- Two generator options: `telemetry: signals` (1006) and `mcp: true` (1007). Without them, and without a feature of 0.6
+  in the model, the app is the app of 0.5.
+- 1003: `POST /_dev/run-schedule` and `GET /_dev/schedules` (0013). In dev mode the app clock is shared between
+  processes: `advance-clock` reaches the worker too, so schedules, delivery retries and job expiry follow it.
+- Generated apps use @nimbus-cqrs 3.0.0 from npm (`npm:@nimbus-cqrs/{core,hono,mongodb}@^3.0.0`; JSR stops at 2.5.0).
+  `@nimbus-cqrs/utils` is gone, and every module imports `getEnv` from `@nimbus-cqrs/core`. The app pins the MongoDB
+  driver `npm:mongodb@7.10.0` and hono `^4.13.7`. `security-waivers.yaml` ships with `waivers: []`.
+- The SBOM lists the embedded PDF font (Noto Sans Regular 2.015, OFL-1.1) as a file component; the app ships its licence
+  as `licenses/NotoSans-OFL.txt`.
+- Their examples are in [examples/](../examples/README.md), their conformance scenarios in
+  [conformance/](../conformance/README.md), the vectors of 0.6 in [vectors/0.6/](vectors/README.md).
+
+**Before you update**
+
+- The library lines of the import map change (see above), and so does the module that `getEnv` comes from. An app
+  regenerated with 0.6.0 differs from its 0.5 build in these lines also when the model uses nothing of 0.6.
+- A model whose system actor is on a door no inbound route calls was refused by 0004-E1; with a schedule it is now valid.
+  Nothing else changes for a model without the new constructs.
+- A model with notifications needs PostgreSQL on both targets, and `SECRETS_KEY` when it has a push or chat channel; a
+  push model needs `PUSH_VAPID_PRIVATE_KEY` and `PUSH_VAPID_SUBJECT`. Set `APP_BASE_URL` so notification links are
+  absolute outside the app.
+- An EventSourcingDB app that uses `delivers`, `export`, `personal-export` or `hosts` needs PostgreSQL.
+- Webhook URLs must be `https` and public; a receiver inside the deployment's network goes into WEBHOOK_PRIVATE_HOSTS.
+- The first run of the 0.6 generator on a model with a `versions` document writes `model/versions.lock.json`. Commit it:
+  it is what lets the next run tell a breaking change.
+- `modules.json` of every app lists the seventeen modules of 0.6 (1001, M35 to M51), with empty `files` and `functions`
+  where the app does not use one. This is the one other change in an app that uses nothing of 0.6.
+- The annotations `export`, `import` and `personal-export` no longer warn as unknown.
+- A model that has a document annotated `esdm-extensions.io/custom` from an older experiment now gets a stub pair.
+- With `telemetry: signals` every log line of the app is JSON (`LOG_FORMAT=json`).
+- The other six generators stay at 0.3.1.
+
+**Fixed**
+
+- R15-51, feature flags from FLAGS_URL: one isolate per process reads the flags and hands them to every HTTP worker. In
+  0.5.0 each isolate polled on its own, so after a flag change a door could answer for the old value until its own next
+  poll, up to FLAG_POLL_MS later than another door of the same process.
+
+**Known limits**
+
+- Staff without a tenant see no tenant's events on the webhook and stream doors (they fail closed); a support stream across
+  tenants needs a rule of its own.
+- Recipients who never used the app stay out of the notification directory.
+- The audit doors are not MCP tools; an agent reads the history over HTTP. One app tenant per host organisation.
+- Splitting or merging events, steps inside list items and versions per tenant stay out of scope of 0018.
+
+### Contract
+
+- **Change rules 2 and 8** extend the exemption to 0.6; the gate adds every ID and scenario of 0.6.
+- **Section 2 and section 4** have a part "From 0.6" with the new refusals and constants; the new **section 13** holds the
+  tables of 0.6. The dev console part says how the dev clock is shared between processes.
+- **tests.json** gives each test of 0.6 `since` 0.6.0. The vector files of 0.6 live in `vectors/0.6/`, read by the unit
+  tests of their rules.
+
+### Round 17: blueprint 0.6
+
+The proposals behind each group are named; each rule closes the gap after it.
+
+- R17-1 to R17-3 and R17-139, the generator (1001): the new lints, the modules of `modules.json`, and an app without a
+  feature of 0.6 that must stay the app of 0.5.
+- R17-4 to R17-15, recurring jobs (0013): a command could run only when a caller or an event sent it, never on a time.
+- R17-16 to R17-22, mail content (0014): the words of a mail lived in code or in the provider, not beside the model.
+- R17-23 to R17-48, notifications (0020): nobody was told when something happened, neither in the app nor by mail, push or
+  chat.
+- R17-49 to R17-66 and R17-186, outbound webhooks (0015): another system learned of an event only by asking again and
+  again, and a receiver that stayed down could grow the queue without end.
+- R17-67 to R17-77, live app events (0016): a client saw a change only after a reload.
+- R17-78 to R17-89, runtime telemetry (1006): a trace ended at the door, and attacks on sign-in, limits and uploads were not
+  counted.
+- R17-90 to R17-107, model versioning (0018): a change of an event or a door broke the stored events or every client.
+- R17-108 to R17-120, export (0008): a list could be read only page by page, never as one file.
+- R17-121 to R17-129, personal data export (0019): a person could not get the data the app holds about them.
+- R17-130 to R17-138, bulk import (1004): records could be entered only one request at a time.
+- R17-140 to R17-157, host platforms (0011): an app opened inside a team chat or an office suite needed a second sign-in.
+- R17-158 to R17-171, custom code stubs (1005): code beside the model was overwritten by the next generation.
+- R17-172 to R17-185, the MCP server (1007): an agent could use the app only through hand-written tools.
+
 ## 0.5.0 (2026-12-15)
 
 Built by esdm-2-nimbus only. The other six generators stay at 0.3.1 (change rules 2 and 8); they read this repository at

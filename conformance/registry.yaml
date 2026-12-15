@@ -95,6 +95,26 @@ divergences:
       checks it with `absent:` only.
 
   # ---- values a run makes in the scenarios of 0.5 -----------------------------
+  - endpoint: "GET health#*"
+    field: "body.timestamp"
+    reason: >-
+      The time `/health` answered. The scenarios of 0.5 read `/health` for
+      its status and headers (framing, rate limits, upload scan).
+  - endpoint: "GET health#*"
+    field: "body.correlationId"
+    reason: >-
+      The correlation id of the request, minted when it arrives.
+  - endpoint: "GET health#*"
+    field: "body.status.postgres"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      A target may add one status field per store (1002 section 3): the
+      golden is recorded on PostgreSQL, whose event store has its own key.
+  - endpoint: "GET health#*"
+    field: "body.status.eventSourcingDB"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      As above: the status field of the EventSourcingDB store.
   - endpoint: "POST auth/*"
     field: "body.refreshToken"
     reason: >-
@@ -197,7 +217,258 @@ divergences:
     field: "body.snapshot"
     reason: >-
       The restic snapshot id of the run's backup (blueprint R16-59).
+  - endpoint: "OPS-SERVICE backup#*"
+    field: "body.parts[2].*"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      On EventSourcingDB the personal store is a PostgreSQL database beside
+      the event store, so its backup has one part more; on PostgreSQL both
+      are one database.
   - endpoint: "OPS-SERVICE *"
     field: "body.parts*.bytes"
     reason: >-
       The size of each backed up part depends on the store's own files.
+  # ---- blueprint 0.6 -----------------------------------------------------------
+  - endpoint: "OPS status#*"
+    field: "body.*ubscriptions*.since"
+    reason: >-
+      The time a subscription came to its state.
+  - endpoint: "OPS status#*"
+    field: "body.*ubscriptions*.event.id"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The store's own event id: EventSourcingDB counts from 0, the PostgreSQL
+      store from 1.
+  - endpoint: "OPS status#*"
+    field: "body.*ubscriptions*.error"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The text of an upcast failure names the store's own event id (blueprint
+      R17-92).
+  - endpoint: "GET notifications*"
+    field: "body.items*At"
+    reason: >-
+      The time a notice, a chat target or a push subscription was made, and the
+      time a notice was read.
+  - endpoint: "GET notifications#*"
+    field: "body.items*.id"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      A notice id is derived from the store's event id, which differs per store.
+  - endpoint: "GET notifications/push-key#*"
+    field: "body.key"
+    reason: >-
+      The public half of the push key the runner makes fresh for each run.
+  - endpoint: "STREAM read#*"
+    field: "body.items*.data.createdAt"
+    reason: >-
+      The time a notice was made.
+  - endpoint: "STREAM read#*"
+    field: "body.items*.data.time"
+    reason: >-
+      The time of the event a stream message holds.
+  - endpoint: "STREAM read#*"
+    field: "body.items*id"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      A stream message carries the store's event id, and a notice's id is
+      derived from it; both differ per store.
+  - endpoint: "POST access/start-*-link#*"
+    field: "body.id"
+    reason: >-
+      The id of a link code is random.
+  - endpoint: "POST access/start-*-link#*"
+    field: "body.expiresAt"
+    reason: >-
+      The expiry is counted from the time of the request.
+  - endpoint: "GET _dev/events*"
+    field: "body*.payload.linkId"
+    reason: >-
+      The id of a link code is random.
+  - endpoint: "GET _dev/events*"
+    field: "body*.payload.expires"
+    reason: >-
+      The expiry of a link code is counted from the time of the request.
+  - endpoint: "GET _dev/events*#*link*-event*"
+    field: "body*.aggregateId"
+    reason: >-
+      The subject of a link event is made from the random id of its code.
+  - endpoint: "RECEIVED *"
+    field: "body.items*.headers.idempotency-key"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The key of an effect is made from the store's event id, which differs per
+      store.
+  - endpoint: "RECEIVED *-t7#*"
+    field: "body.items*.headers.idempotency-key"
+    reason: >-
+      The key of a chat message holds the random id of its chat target.
+  - endpoint: "RECEIVED shop-*"
+    field: "body.items*.body.id"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      A webhook body carries the store's event id.
+  - endpoint: "RECEIVED shop-*"
+    field: "body.items*.body.time"
+    reason: >-
+      The time of the event a webhook delivers.
+  - endpoint: "RECEIVED shop-*"
+    field: "body.items*.raw"
+    reason: >-
+      The raw text of the body, with the event's time in it; `body` compares
+      every other field.
+  - endpoint: "RECEIVED shop-*"
+    field: "body.items*.headers.x-signature"
+    reason: >-
+      The HMAC of the raw body with the registration's random secret; `signed`
+      checks it.
+  - endpoint: "* webhooks#*"
+    field: "body.*createdAt"
+    reason: >-
+      The time a webhook was registered.
+  - endpoint: "GET _dev/webhooks#*"
+    field: "body.items*.createdAt"
+    reason: >-
+      The time a webhook was registered.
+  - endpoint: "GET *webhooks#*"
+    field: "body.items*.since"
+    reason: >-
+      The time a webhook halted.
+  - endpoint: "GET *webhooks#*"
+    field: "body.items*.lastError"
+    reason: >-
+      The error names the random id of the webhook.
+  - endpoint: "GET *webhooks#*"
+    field: "body.items*.position"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The position is the store's own event id.
+  - endpoint: "GET health#*"
+    field: "body.status.webhooks.halted*.since"
+    reason: >-
+      The time a webhook halted.
+  - endpoint: "GET health#*"
+    field: "body.status.webhooks.halted*.error"
+    reason: >-
+      The error names the random id of the webhook.
+  - endpoint: "GET health#*"
+    field: "body.status.webhooks.halted*.delivery"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The delivery is named by the store's own event id.
+  - endpoint: "GET companies/find-companies*"
+    field: "body.items*.id"
+    reason: >-
+      The seed posts 300 companies without an id, so the app mints them.
+  - endpoint: "GET companies/find-companies/export*"
+    field: "body"
+    reason: >-
+      A CSV file is one text and holds the minted ids; the `csv` expectation
+      checks its header, its row count and its lines.
+  - endpoint: "GET exports/$JOB*/file#*"
+    field: "body.items*.id"
+    reason: >-
+      The minted ids of the seed, in the file of an export.
+  - endpoint: "GET companies/find-companies/export*"
+    field: "body.createdAt"
+    reason: >-
+      The time an export job was made.
+  - endpoint: "GET exports/$JOB*"
+    field: "body.*edAt"
+    reason: >-
+      The times an export job was made, started and finished, and those inside
+      its file.
+  - endpoint: "GET exports/$JOB*"
+    field: "body.expiresAt"
+    reason: >-
+      The expiry is counted from the time the job finished.
+  - endpoint: "GET exports/$JOB*"
+    field: "body.file"
+    reason: >-
+      The address of the file holds the random id of its job.
+  - endpoint: "GET exports/$JOB*"
+    field: "body.sha256"
+    reason: >-
+      The hash of a file that holds times and minted ids.
+  - endpoint: "GET _dev/events*#recorded"
+    field: "body*.payload.sha256"
+    reason: >-
+      The hash of a personal data export, which holds the time it was made.
+  - endpoint: "GET personal-data/*"
+    field: "body.*edAt"
+    reason: >-
+      The times a personal data export holds.
+  - endpoint: "GET personal-data/*"
+    field: "body.forgottenAt"
+    reason: >-
+      The time the person was forgotten.
+  - endpoint: "GET personal-data/*"
+    field: "body.*.time"
+    reason: >-
+      The time of an event or an earlier export in a personal data export.
+  - endpoint: "GET exports/$JOB/file#*"
+    field: "body.*.time"
+    reason: >-
+      The time of an event or an earlier export in a personal data export.
+  - endpoint: "GET personal-data/*"
+    field: "body.events*.id"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The store's own event id.
+  - endpoint: "GET personal-data/*"
+    field: "body.*alues*.event"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The store's own id of the event a value came with.
+  - endpoint: "GET exports/$JOB/file#*"
+    field: "body.events*.id"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The store's own event id.
+  - endpoint: "GET exports/$JOB/file#*"
+    field: "body.*alues*.event"
+    targets: [symfony-esdb, nimbus-esdb, python-esdb, opencqrs-esdb, rust-esdb, golang-esdb, csharp-esdb]
+    reason: >-
+      The store's own id of the event a value came with.
+  - endpoint: "GET personal-data/me#again-too-soon"
+    field: "body.details.retryAfter"
+    reason: >-
+      The seconds left until the next call passes. They depend on how
+      long the steps before took.
+  - endpoint: "GET personal-data/me#again-too-soon"
+    field: "body.message"
+    reason: >-
+      The seconds left until the next call passes; the message names them. They depend on how
+      long the steps before took.
+  - endpoint: "POST support/open-ticket#open-k3"
+    field: "body.details.retryAfter"
+    reason: >-
+      The seconds left until the next call passes. They depend on how
+      long the steps before took.
+  - endpoint: "POST support/open-ticket#open-k3"
+    field: "body.message"
+    reason: >-
+      The seconds left until the next call passes; the message names them. They depend on how
+      long the steps before took.
+  - endpoint: "GET _dev/schedules#*"
+    field: "body.items*.last.*edAt"
+    reason: >-
+      The times the last run of a schedule started and ended.
+  - endpoint: "TELEMETRY spans#*"
+    field: "body.*"
+    reason: >-
+      Trace and span ids are random, the subscriptions work side by side, and
+      each poll of the runner adds its spans, so the list has no fixed length
+      or order; `same-trace` checks the chain.
+  - endpoint: "TELEMETRY metrics#*"
+    field: "body.series.postgresql*"
+    reason: >-
+      The series of the store are named after the store.
+  - endpoint: "TELEMETRY metrics#*"
+    field: "body.series.eventsourcingdb*"
+    reason: >-
+      The series of the store are named after the store.
+  - endpoint: "TELEMETRY metrics#*"
+    field: "body.series.router*queryRouter*"
+    reason: >-
+      A polled query counts once per poll of the runner.

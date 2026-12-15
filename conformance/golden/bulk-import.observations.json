@@ -1,0 +1,1309 @@
+{
+  "steps": [
+    {
+      "step": "each-1",
+      "endpoint": "POST companies/register-company/import?mode=each",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 3,
+        "stored": 2,
+        "refused": 1,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "A-1",
+            "status": "stored",
+            "id": "\u00abC1\u00bb",
+            "repeated": false
+          },
+          {
+            "row": 2,
+            "line": 3,
+            "key": "A-2",
+            "status": "refused",
+            "error": {
+              "error": "INVALID_INPUT",
+              "message": "The provided input is invalid",
+              "details": {
+                "errorCode": "INVALID_INPUT",
+                "issues": [
+                  {
+                    "path": "name",
+                    "column": "Firma",
+                    "rule": "required"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "row": 3,
+            "line": 4,
+            "key": "A-3",
+            "status": "stored",
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "repeated": false
+          }
+        ]
+      }
+    },
+    {
+      "step": "after-each-1",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt",
+            "name": "=1+1",
+            "district": "MS",
+            "listedOn": "2026-11-04",
+            "tenantId": "t-1",
+            "externalId": "A-3"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt",
+            "name": "Acme Fr\u00e4sen",
+            "district": "SD",
+            "listedOn": "2026-11-02",
+            "tenantId": "t-1",
+            "externalId": "A-1",
+            "contactPhone": {
+              "$personal": "\u00abC1\u00bb"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint": "each-again",
+      "endpoint": "POST companies/register-company/import?mode=each",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 3,
+        "stored": 2,
+        "refused": 1,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "A-1",
+            "status": "stored",
+            "id": "\u00abC1\u00bb",
+            "repeated": true
+          },
+          {
+            "row": 2,
+            "line": 3,
+            "key": "A-2",
+            "status": "refused",
+            "error": {
+              "error": "INVALID_INPUT",
+              "message": "The provided input is invalid",
+              "details": {
+                "errorCode": "INVALID_INPUT",
+                "issues": [
+                  {
+                    "path": "name",
+                    "column": "Firma",
+                    "rule": "required"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "row": 3,
+            "line": 4,
+            "key": "A-3",
+            "status": "stored",
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "repeated": true
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "still-two",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt",
+            "name": "=1+1",
+            "district": "MS",
+            "listedOn": "2026-11-04",
+            "tenantId": "t-1",
+            "externalId": "A-3"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt",
+            "name": "Acme Fr\u00e4sen",
+            "district": "SD",
+            "listedOn": "2026-11-02",
+            "tenantId": "t-1",
+            "externalId": "A-1",
+            "contactPhone": {
+              "$personal": "\u00abC1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "each-fixed",
+      "endpoint": "POST companies/register-company/import?mode=each",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 3,
+        "stored": 3,
+        "refused": 0,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "A-3",
+            "status": "stored",
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "repeated": true
+          },
+          {
+            "row": 2,
+            "line": 3,
+            "key": "A-2",
+            "status": "stored",
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "repeated": false
+          },
+          {
+            "row": 3,
+            "line": 4,
+            "key": "A-1",
+            "status": "stored",
+            "id": "\u00abC1\u00bb",
+            "repeated": true
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "now-three",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "city": "Testdorf",
+            "name": "Testdorf Draht",
+            "district": "KR",
+            "listedOn": "2026-11-03",
+            "tenantId": "t-1",
+            "externalId": "A-2"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt",
+            "name": "=1+1",
+            "district": "MS",
+            "listedOn": "2026-11-04",
+            "tenantId": "t-1",
+            "externalId": "A-3"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt",
+            "name": "Acme Fr\u00e4sen",
+            "district": "SD",
+            "listedOn": "2026-11-02",
+            "tenantId": "t-1",
+            "externalId": "A-1",
+            "contactPhone": {
+              "$personal": "\u00abC1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "all-bad",
+      "endpoint": "POST companies/register-company/import?mode=all",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "A row of the import is refused, so none is stored",
+        "details": {
+          "errorCode": "IMPORT_REFUSED",
+          "report": {
+            "mode": "all",
+            "rows": 2,
+            "stored": 0,
+            "refused": 1,
+            "results": [
+              {
+                "row": 1,
+                "line": 2,
+                "key": "A-4",
+                "status": "passed",
+                "id": "06482140-282c-5cc3-b47d-d7a52e89387f"
+              },
+              {
+                "row": 2,
+                "line": 3,
+                "key": "A-5",
+                "status": "refused",
+                "error": {
+                  "error": "INVALID_INPUT",
+                  "message": "The provided input is invalid",
+                  "details": {
+                    "errorCode": "INVALID_INPUT",
+                    "issues": [
+                      {
+                        "path": "listedOn",
+                        "column": "Seit",
+                        "rule": "format",
+                        "limit": "date"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "none-of-all-bad",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "city": "Testdorf",
+            "name": "Testdorf Draht",
+            "district": "KR",
+            "listedOn": "2026-11-03",
+            "tenantId": "t-1",
+            "externalId": "A-2"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt",
+            "name": "=1+1",
+            "district": "MS",
+            "listedOn": "2026-11-04",
+            "tenantId": "t-1",
+            "externalId": "A-3"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt",
+            "name": "Acme Fr\u00e4sen",
+            "district": "SD",
+            "listedOn": "2026-11-02",
+            "tenantId": "t-1",
+            "externalId": "A-1",
+            "contactPhone": {
+              "$personal": "\u00abC1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "all-good",
+      "endpoint": "POST companies/register-company/import?mode=all",
+      "status": 200,
+      "body": {
+        "mode": "all",
+        "rows": 2,
+        "stored": 2,
+        "refused": 0,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "A-4",
+            "status": "stored",
+            "id": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+            "repeated": false
+          },
+          {
+            "row": 2,
+            "line": 3,
+            "key": "A-5",
+            "status": "stored",
+            "id": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+            "repeated": false
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "duplicate-key",
+      "endpoint": "POST companies/register-company/import?mode=each",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 2,
+        "stored": 1,
+        "refused": 1,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "A-6",
+            "status": "stored",
+            "id": "dcc1f253-be74-52a0-935c-eb252c879d72",
+            "repeated": false
+          },
+          {
+            "row": 2,
+            "line": 3,
+            "key": "A-6",
+            "status": "refused",
+            "error": {
+              "error": "INVALID_INPUT",
+              "message": "The import key repeats an earlier row of the file",
+              "details": {
+                "errorCode": "DUPLICATE_IMPORT_KEY",
+                "issues": [
+                  {
+                    "path": "externalId",
+                    "column": "Nr",
+                    "rule": "unique"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "semicolon-bom",
+      "endpoint": "POST companies/register-company/import?delimiter=;",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 1,
+        "stored": 1,
+        "refused": 0,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "A-7",
+            "status": "stored",
+            "id": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+            "repeated": false
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "json-items",
+      "endpoint": "POST companies/register-company/import",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 1,
+        "stored": 1,
+        "refused": 0,
+        "results": [
+          {
+            "row": 1,
+            "line": null,
+            "key": "A-8",
+            "status": "stored",
+            "id": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+            "repeated": false
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "json-list",
+      "endpoint": "POST companies/register-company/import",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 1,
+        "stored": 1,
+        "refused": 0,
+        "results": [
+          {
+            "row": 1,
+            "line": null,
+            "key": "A-9",
+            "status": "stored",
+            "id": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+            "repeated": false
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "semicolon-event",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+            "city": "Musterstadt",
+            "name": "Neun",
+            "district": "MS",
+            "listedOn": "2026-11-10",
+            "tenantId": "t-1",
+            "externalId": "A-9"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+            "city": "Musterstadt",
+            "name": "Acht",
+            "district": "MS",
+            "listedOn": "2026-11-09",
+            "tenantId": "t-1",
+            "externalId": "A-8"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+            "city": "Musterstadt",
+            "name": "Sieben; mit Semikolon",
+            "district": "MS",
+            "listedOn": "2026-11-08",
+            "tenantId": "t-1",
+            "externalId": "A-7"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "dcc1f253-be74-52a0-935c-eb252c879d72",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "dcc1f253-be74-52a0-935c-eb252c879d72",
+            "city": "Musterstadt",
+            "name": "Sechs",
+            "district": "MS",
+            "listedOn": "2026-11-07",
+            "tenantId": "t-1",
+            "externalId": "A-6"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+            "city": "Musterstadt",
+            "name": "F\u00fcnf",
+            "district": "MS",
+            "listedOn": "2026-11-06",
+            "tenantId": "t-1",
+            "externalId": "A-5"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+            "city": "Musterstadt",
+            "name": "Vier",
+            "district": "MS",
+            "listedOn": "2026-11-05",
+            "tenantId": "t-1",
+            "externalId": "A-4"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "city": "Testdorf",
+            "name": "Testdorf Draht",
+            "district": "KR",
+            "listedOn": "2026-11-03",
+            "tenantId": "t-1",
+            "externalId": "A-2"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt",
+            "name": "=1+1",
+            "district": "MS",
+            "listedOn": "2026-11-04",
+            "tenantId": "t-1",
+            "externalId": "A-3"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt",
+            "name": "Acme Fr\u00e4sen",
+            "district": "SD",
+            "listedOn": "2026-11-02",
+            "tenantId": "t-1",
+            "externalId": "A-1",
+            "contactPhone": {
+              "$personal": "\u00abC1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "unknown-column",
+      "endpoint": "POST companies/register-company/import",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The file names a column that is no field of the command",
+        "details": {
+          "errorCode": "UNKNOWN_COLUMN",
+          "column": "Farbe"
+        }
+      }
+    },
+    {
+      "checkpoint": "no-key",
+      "endpoint": "POST companies/register-company/import",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "An import needs an Idempotency-Key",
+        "details": {
+          "errorCode": "IDEMPOTENCY_KEY_MISSING"
+        }
+      }
+    },
+    {
+      "checkpoint": "too-many-rows-all",
+      "endpoint": "POST companies/register-company/import?mode=all",
+      "status": 413,
+      "body": {
+        "error": "BODY_TOO_LARGE",
+        "message": "An import takes at most 1000 rows",
+        "details": {
+          "errorCode": "TOO_MANY_ROWS",
+          "limit": 1000
+        }
+      }
+    },
+    {
+      "checkpoint": "bad-file",
+      "endpoint": "POST companies/register-company/import",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "The file is not valid: a quoted cell is not closed",
+        "details": {
+          "errorCode": "INVALID_FILE",
+          "line": 2
+        }
+      }
+    },
+    {
+      "checkpoint": "wrong-type",
+      "endpoint": "POST companies/register-company/import",
+      "status": 415,
+      "body": {
+        "error": "UNSUPPORTED_MEDIA_TYPE",
+        "message": "An import takes text/csv or application/json",
+        "details": {
+          "errorCode": "UNSUPPORTED_MEDIA_TYPE"
+        }
+      }
+    },
+    {
+      "checkpoint": "mode-not-declared",
+      "endpoint": "POST companies/change-company-city/import?mode=all",
+      "status": 400,
+      "body": {
+        "error": "INVALID_INPUT",
+        "message": "mode is not a value the import of change-company-city takes",
+        "details": {
+          "errorCode": "INVALID_PARAMETER",
+          "parameter": "mode"
+        }
+      }
+    },
+    {
+      "checkpoint": "not-actor",
+      "endpoint": "POST companies/register-company/import",
+      "status": 403,
+      "body": {
+        "error": "FORBIDDEN",
+        "message": "register-company/import is not open to this caller",
+        "details": {
+          "errorCode": "FORBIDDEN",
+          "door": "register-company/import",
+          "actors": [
+            "company-admin",
+            "platform-admin"
+          ]
+        }
+      }
+    },
+    {
+      "checkpoint": "nothing-written",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+            "city": "Musterstadt",
+            "name": "Neun",
+            "district": "MS",
+            "listedOn": "2026-11-10",
+            "tenantId": "t-1",
+            "externalId": "A-9"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+            "city": "Musterstadt",
+            "name": "Acht",
+            "district": "MS",
+            "listedOn": "2026-11-09",
+            "tenantId": "t-1",
+            "externalId": "A-8"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+            "city": "Musterstadt",
+            "name": "Sieben; mit Semikolon",
+            "district": "MS",
+            "listedOn": "2026-11-08",
+            "tenantId": "t-1",
+            "externalId": "A-7"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "dcc1f253-be74-52a0-935c-eb252c879d72",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "dcc1f253-be74-52a0-935c-eb252c879d72",
+            "city": "Musterstadt",
+            "name": "Sechs",
+            "district": "MS",
+            "listedOn": "2026-11-07",
+            "tenantId": "t-1",
+            "externalId": "A-6"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+            "city": "Musterstadt",
+            "name": "F\u00fcnf",
+            "district": "MS",
+            "listedOn": "2026-11-06",
+            "tenantId": "t-1",
+            "externalId": "A-5"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+            "city": "Musterstadt",
+            "name": "Vier",
+            "district": "MS",
+            "listedOn": "2026-11-05",
+            "tenantId": "t-1",
+            "externalId": "A-4"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "city": "Testdorf",
+            "name": "Testdorf Draht",
+            "district": "KR",
+            "listedOn": "2026-11-03",
+            "tenantId": "t-1",
+            "externalId": "A-2"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt",
+            "name": "=1+1",
+            "district": "MS",
+            "listedOn": "2026-11-04",
+            "tenantId": "t-1",
+            "externalId": "A-3"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt",
+            "name": "Acme Fr\u00e4sen",
+            "district": "SD",
+            "listedOn": "2026-11-02",
+            "tenantId": "t-1",
+            "externalId": "A-1",
+            "contactPhone": {
+              "$personal": "\u00abC1\u00bb"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "foreign-row",
+      "endpoint": "POST companies/change-company-city/import",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 2,
+        "stored": 0,
+        "refused": 2,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "\u00abC1\u00bb",
+            "status": "refused",
+            "error": {
+              "error": "FORBIDDEN",
+              "message": "The access rule of change-company-city does not hold",
+              "details": {
+                "errorCode": "ACCESS_DENIED",
+                "door": "change-company-city"
+              }
+            }
+          },
+          {
+            "row": 2,
+            "line": 3,
+            "key": "c-unknown",
+            "status": "refused",
+            "error": {
+              "error": "FORBIDDEN",
+              "message": "The access rule of change-company-city does not hold",
+              "details": {
+                "errorCode": "ACCESS_DENIED",
+                "door": "change-company-city"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "export-for-import",
+      "endpoint": "GET companies/find-companies/export?format=csv&columns=id,Ort&sort=name",
+      "status": 200,
+      "body": "id,Ort\r\n740f0797-4a23-5586-ad5c-27202b25db00,Musterstadt\r\nfd267aa9-e343-5447-aa12-d1033e47fdda,Musterstadt\r\n01c31a29-3276-538b-9f05-cec8e9d16627,S\u00fcdstadt\r\n6a38b43c-04c6-5ec1-b6a8-c57414536b46,Musterstadt\r\n23e76e5f-7751-56a8-be06-7a218fbf525d,Musterstadt\r\ndcc1f253-be74-52a0-935c-eb252c879d72,Musterstadt\r\n803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff,Musterstadt\r\n3dad88ea-6d52-588b-879b-a856f9bf7fa2,Testdorf\r\n883b1b5c-cc8e-5a48-b14a-a8210cf90715,Musterstadt\r\n"
+    },
+    {
+      "checkpoint": "reimport-csv",
+      "endpoint": "POST companies/change-company-city/import",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 9,
+        "stored": 9,
+        "refused": 0,
+        "results": [
+          {
+            "row": 1,
+            "line": 2,
+            "key": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "status": "stored",
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "repeated": false
+          },
+          {
+            "row": 2,
+            "line": 3,
+            "key": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+            "status": "stored",
+            "id": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+            "repeated": false
+          },
+          {
+            "row": 3,
+            "line": 4,
+            "key": "\u00abC1\u00bb",
+            "status": "stored",
+            "id": "\u00abC1\u00bb",
+            "repeated": false
+          },
+          {
+            "row": 4,
+            "line": 5,
+            "key": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+            "status": "stored",
+            "id": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+            "repeated": false
+          },
+          {
+            "row": 5,
+            "line": 6,
+            "key": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+            "status": "stored",
+            "id": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+            "repeated": false
+          },
+          {
+            "row": 6,
+            "line": 7,
+            "key": "dcc1f253-be74-52a0-935c-eb252c879d72",
+            "status": "stored",
+            "id": "dcc1f253-be74-52a0-935c-eb252c879d72",
+            "repeated": false
+          },
+          {
+            "row": 7,
+            "line": 8,
+            "key": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+            "status": "stored",
+            "id": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+            "repeated": false
+          },
+          {
+            "row": 8,
+            "line": 9,
+            "key": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "status": "stored",
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "repeated": false
+          },
+          {
+            "row": 9,
+            "line": 10,
+            "key": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+            "status": "stored",
+            "id": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+            "repeated": false
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "export-json-for-import",
+      "endpoint": "GET companies/find-companies/export?format=json&columns=id,Ort&districts=SD",
+      "status": 200,
+      "body": {
+        "total": 1,
+        "items": [
+          {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt"
+          }
+        ],
+        "snapshot": false,
+        "complete": true
+      }
+    },
+    {
+      "checkpoint": "reimport-json",
+      "endpoint": "POST companies/change-company-city/import",
+      "status": 200,
+      "body": {
+        "mode": "each",
+        "rows": 1,
+        "stored": 1,
+        "refused": 0,
+        "results": [
+          {
+            "row": 1,
+            "line": null,
+            "key": "\u00abC1\u00bb",
+            "status": "stored",
+            "id": "\u00abC1\u00bb",
+            "repeated": false
+          }
+        ]
+      }
+    },
+    {
+      "checkpoint": "city-changes",
+      "endpoint": "GET _dev/events",
+      "status": 200,
+      "body": [
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "city-changed",
+          "playhead": 3,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+            "city": "Musterstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "city": "Testdorf"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+            "city": "Musterstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "dcc1f253-be74-52a0-935c-eb252c879d72",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "dcc1f253-be74-52a0-935c-eb252c879d72",
+            "city": "Musterstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+            "city": "Musterstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+            "city": "Musterstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+            "city": "Musterstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "city-changed",
+          "playhead": 2,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "23e76e5f-7751-56a8-be06-7a218fbf525d",
+            "city": "Musterstadt",
+            "name": "Neun",
+            "district": "MS",
+            "listedOn": "2026-11-10",
+            "tenantId": "t-1",
+            "externalId": "A-9"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "fd267aa9-e343-5447-aa12-d1033e47fdda",
+            "city": "Musterstadt",
+            "name": "Acht",
+            "district": "MS",
+            "listedOn": "2026-11-09",
+            "tenantId": "t-1",
+            "externalId": "A-8"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "803b5cbc-a6dc-5cc5-813b-4b3ce0f194ff",
+            "city": "Musterstadt",
+            "name": "Sieben; mit Semikolon",
+            "district": "MS",
+            "listedOn": "2026-11-08",
+            "tenantId": "t-1",
+            "externalId": "A-7"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "dcc1f253-be74-52a0-935c-eb252c879d72",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "dcc1f253-be74-52a0-935c-eb252c879d72",
+            "city": "Musterstadt",
+            "name": "Sechs",
+            "district": "MS",
+            "listedOn": "2026-11-07",
+            "tenantId": "t-1",
+            "externalId": "A-6"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "6a38b43c-04c6-5ec1-b6a8-c57414536b46",
+            "city": "Musterstadt",
+            "name": "F\u00fcnf",
+            "district": "MS",
+            "listedOn": "2026-11-06",
+            "tenantId": "t-1",
+            "externalId": "A-5"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "883b1b5c-cc8e-5a48-b14a-a8210cf90715",
+            "city": "Musterstadt",
+            "name": "Vier",
+            "district": "MS",
+            "listedOn": "2026-11-05",
+            "tenantId": "t-1",
+            "externalId": "A-4"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "3dad88ea-6d52-588b-879b-a856f9bf7fa2",
+            "city": "Testdorf",
+            "name": "Testdorf Draht",
+            "district": "KR",
+            "listedOn": "2026-11-03",
+            "tenantId": "t-1",
+            "externalId": "A-2"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "740f0797-4a23-5586-ad5c-27202b25db00",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "740f0797-4a23-5586-ad5c-27202b25db00",
+            "city": "Musterstadt",
+            "name": "=1+1",
+            "district": "MS",
+            "listedOn": "2026-11-04",
+            "tenantId": "t-1",
+            "externalId": "A-3"
+          }
+        },
+        {
+          "aggregate": "company",
+          "aggregateId": "\u00abC1\u00bb",
+          "event": "registered",
+          "playhead": 1,
+          "payload": {
+            "id": "\u00abC1\u00bb",
+            "city": "S\u00fcdstadt",
+            "name": "Acme Fr\u00e4sen",
+            "district": "SD",
+            "listedOn": "2026-11-02",
+            "tenantId": "t-1",
+            "externalId": "A-1",
+            "contactPhone": {
+              "$personal": "\u00abC1\u00bb"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

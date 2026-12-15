@@ -1,0 +1,98 @@
+# C4 scenario: live app events - proposal 0016 (blueprint 0.6, R17-67 to R17-77). The runner
+# signs test tokens as in actors.yaml and reads the stream with the `stream:` step key, new in 0.6:
+# ../README.md, "Runner contract additions of 0.6". Two teams are two
+# tenants. Stored types: board.task.created and board.task.moved, both deliverable. The domain's
+# stream-access rule hides a private task from everyone but its owner.
+app: board
+model: esdm-extensions/examples/0016-live-app-events/model
+wiring: esdm-extensions/examples/0016-live-app-events/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  ann:       { sub: p-ann, tenant: t-red, roles: [member] }
+  bob:       { sub: p-bob, tenant: t-red, roles: [member] }
+  cat:       { sub: p-cat, tenant: t-blue, roles: [member] }
+  guest:     { sub: p-gus, tenant: t-red, roles: [viewer] }
+  ann-short: { sub: p-ann, tenant: t-red, roles: [member], exp: now+120s }
+
+steps:
+  # R17-68.refusals-before-stream: a refused stream answers a JSON error, never text/event-stream.
+  - { name: no-token, stream: { open: s0, get: events/stream }, expect: { status: 401, code: TOKEN_MISSING } }
+  - { name: wrong-actor, stream: { open: s0, get: events/stream }, as: guest, expect: { status: 403, code: FORBIDDEN } }
+  # R17-69.parameters
+  - { name: unknown-parameter, stream: { open: s0, get: "events/stream?column=todo" }, as: ann, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: column } } } }
+  - { name: unknown-type, stream: { open: s0, get: "events/stream?types=board.task.deleted" }, as: ann, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: types } } } }
+  - { name: after-differs, stream: { open: s0, get: "events/stream?after=1" }, as: ann, headers: { Last-Event-ID: "2" }, expect: { status: 400, code: INVALID_PARAMETER, body: { details: { parameter: after } } } }
+
+  # R17-70.sse-shape: the headers of a stream.
+  - name: open-ann
+    stream: { open: s-ann, get: events/stream }
+    as: ann
+    expect: { status: 200, headers: { Content-Type: "text/event-stream; charset=utf-8", Cache-Control: no-store, X-Accel-Buffering: "no" } }
+  - { name: open-bob, stream: { open: s-bob, get: events/stream }, as: bob, expect: 200 }
+  - { name: open-cat, stream: { open: s-cat, get: events/stream }, as: cat, expect: 200 }
+
+checkpoints:
+  # R17-71.live-order, R17-73.tenant-and-rule: ann sees all three red events in store order, the
+  # envelope of 0015 byte for byte; bob does not see ann's private task.
+  - { name: create-t1, post: planning/create-task, as: ann, body: { id: t-1, team: t-red, owner: p-ann, title: "Plan", private: false }, expect: 200 }
+  - { name: create-t2, post: planning/create-task, as: ann, body: { id: t-2, team: t-red, owner: p-ann, title: "Secret plan", private: true }, expect: 200 }
+  - { name: move-t1, post: planning/move-task, as: bob, body: { id: t-1, column: doing }, expect: 200 }
+  - name: ann-sees-three
+    stream: { read: s-ann }
+    within: 30s
+    expect:
+      open: true
+      retry: 3000
+      total: 3
+      items:
+        - { data: { specversion: "1.0", type: board.task.created, source: https://esdm-extensions.io/board, subject: t-1, data: { title: "Plan" } } }
+        - { data: { type: board.task.created, subject: t-2, data: { private: true } } }
+        - { data: { type: board.task.moved, subject: t-1, data: { column: doing } } }
+  - name: bob-sees-two
+    stream: { read: s-bob }
+    within: 30s
+    expect: { total: 2, items: [{ data: { subject: t-1, type: board.task.created } }, { data: { subject: t-1, type: board.task.moved } }] }
+    absent: ["Secret plan"]
+    capture: { B2: items.-1.id }
+  # A broken tenant filter would send the red events before this blue one.
+  - { name: create-t3, post: planning/create-task, as: cat, body: { id: t-3, team: t-blue, owner: p-cat, title: "Blue", private: false }, expect: 200 }
+  - { name: cat-sees-own-only, stream: { read: s-cat }, within: 30s, expect: { total: 1, items: [{ data: { subject: t-3 } }] } }
+
+  # R17-72.resume: bob drops, two events happen, bob comes back with Last-Event-ID and gets exactly
+  # the missed red events, each once.
+  - { name: bob-drops, stream: { close: s-bob } }
+  - { name: move-t1-again, post: planning/move-task, as: ann, body: { id: t-1, column: done }, expect: 200 }
+  - { name: create-t4, post: planning/create-task, as: ann, body: { id: t-4, team: t-red, owner: p-ann, title: "Next", private: false }, expect: 200 }
+  - { name: bob-resumes, stream: { open: s-bob2, get: events/stream }, as: bob, headers: { Last-Event-ID: $B2 }, expect: 200 }
+  - name: bob-gets-missed
+    stream: { read: s-bob2 }
+    within: 30s
+    expect: { total: 2, items: [{ data: { subject: t-1, data: { column: done } } }, { data: { subject: t-4, type: board.task.created } }] }
+    absent: ["Blue"]
+  - { name: lost-resume, stream: { open: s-lost, get: events/stream }, as: bob, headers: { Last-Event-ID: "999999999" }, expect: 200 }
+  - { name: lost-notice, stream: { read: s-lost }, within: 30s, expect: { total: 1, items: [{ event: resume-lost, data: { after: "999999999" } }] } }
+
+  # R17-69: the `subject` and `types` filters.
+  - { name: open-t4-only, stream: { open: s-t4, get: "events/stream?subject=t-4&types=board.task.moved" }, as: bob, expect: 200 }
+  - { name: move-t1-3, post: planning/move-task, as: ann, body: { id: t-1, column: todo }, expect: 200 }
+  - { name: create-t5, post: planning/create-task, as: ann, body: { id: t-5, team: t-red, owner: p-ann, title: "Later", private: false }, expect: 200 }
+  - { name: move-t4, post: planning/move-task, as: ann, body: { id: t-4, column: doing }, expect: 200 }
+  - { name: t4-moves-only, stream: { read: s-t4 }, within: 30s, expect: { total: 1, items: [{ data: { subject: t-4, type: board.task.moved } }] } }
+
+  # R17-74.token-end: at exp on the test clock the stream says why and closes.
+  - { name: open-short, stream: { open: s-short, get: events/stream }, as: ann-short, expect: 200 }
+  - { name: pass-exp, dev: advance-clock, seconds: 180 }
+  - name: short-ended
+    stream: { read: s-short }
+    within: 30s
+    expect: { open: false, items: [{ event: end, data: { reason: token } }] }
+
+  # R17-76.limits: five open streams per caller; bob holds s-bob2, s-lost and s-t4.
+  - { name: bob-4, stream: { open: s-b4, get: events/stream }, as: bob, expect: 200 }
+  - { name: bob-5, stream: { open: s-b5, get: events/stream }, as: bob, expect: 200 }
+  - { name: bob-6, stream: { open: s-b6, get: events/stream }, as: bob, expect: { status: 429, code: TOO_MANY_STREAMS, header: Retry-After } }
+  - { name: bob-frees-one, stream: { close: s-b5 } }
+  - { name: bob-6-again, stream: { open: s-b6, get: events/stream }, as: bob, within: 10s, expect: 200 }
+
+  # Nothing of a private task leaks into another caller's stream, nothing of a token into the logs.
+  - { name: no-tokens-in-logs, dev: logs, absent: ["Bearer ey"] }

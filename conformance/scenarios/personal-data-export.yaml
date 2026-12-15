@@ -1,0 +1,205 @@
+# C4 scenario: personal data export - proposal 0019 (blueprint 0.6, R17-108 to R17-113 for the
+# background jobs and R17-121 to R17-129 for the door). Customer c-42 registers in shop t-1 with a
+# custom field, changes the e-mail, sets a photo and sends an inquiry that names c-77. The export
+# answers what forget would delete plus the events that name the person; another person's values are
+# masked for every reader. The runner signs test tokens as in audit-log.yaml. New step keys are in
+# ../README.md, "Runner contract additions of 0.6".
+app: shop
+model: esdm-extensions/examples/0019-personal-data-export/model
+targets: [nimbus-esdb, nimbus-postgres]
+tokens:
+  c42:       { sub: c-42, tenant: t-1, roles: [customer] }
+  c77:       { sub: c-77, tenant: t-1, roles: [customer] }
+  officer-1: { sub: po-1, tenant: t-1, roles: [privacy-officer] }
+  officer-2: { sub: po-2, tenant: t-2, roles: [privacy-officer] }
+  support:   { sub: sa-1, roles: [support-agent] }
+  acting:    { sub: c-42, tenant: t-1, roles: [customer], act: { sub: sa-1 } }
+
+steps:
+  - { name: def-plate, post: custom-fields/define-field, body: { record: customer, name: plate, type: text, retention: keep }, expect: 200 }
+  - { name: reg-42, post: customers/register-customer, as: c42, body: { id: c-42, name: "Ada Example", email: "ada@example.org", password: "correct horse", customFields: { plate: "SN-42" } }, expect: 200 }
+  - { name: mail-42, post: customers/change-email, as: c42, body: { id: c-42, email: "ada@example.net" }, expect: 200 }
+  - name: photo-42
+    post: customers/set-photo
+    as: c42
+    multipart: { id: c-42, photo: { file: me.png, kind: png, size: 2KB } }
+    expect: 200
+  - { name: profile, get: customers/my-profile, as: c42, poll: true, row_has: { id: c-42 }, capture: PHOTO, capture_field: photo }
+  - { name: reg-77, post: customers/register-customer, as: c77, body: { id: c-77, name: "Cy Contact", email: "cy@example.org", password: "battery staple" }, expect: 200 }
+  - { name: inquiry, post: customers/send-inquiry, as: c42, body: { id: q-1, customerId: c-42, message: "Where is my parcel?", contactId: c-77, contactName: "Cy Contact" }, expect: 200 }
+
+checkpoints:
+  # R17-123.document-sections, R17-124.history-and-source: every section, both e-mails in order, the
+  # secret as "exists", the file entry, the custom field, the events.
+  - name: own-export
+    get: personal-data/me
+    as: c42
+    expect:
+      status: 200
+      headers: { Cache-Control: "private, no-store" }
+      header: Content-Disposition
+      body:
+        subject: c-42
+        forgotten: false
+        account: null
+        notifications: null
+        exports: []
+        complete: true
+      list-has:
+        secrets: [ { key: customer/c-42/password, kind: hash, exists: true } ]
+        values:
+          - { field: registered.name, value: "Ada Example", source: self }
+          - { field: registered.email, value: "ada@example.org", source: self }
+          - { field: email-changed.email, value: "ada@example.net", source: self }
+          - { field: photo-set.photo, value: $PHOTO, source: self }
+          - { field: inquiry-sent.message, value: "Where is my parcel?", source: self }
+        customFields: [ { record: c-42, field: plate } ]
+        customFields.0.values: [ { value: "SN-42" } ]
+        files: [ { id: $PHOTO, field: photo, kind: image/png, size: 2000 } ]
+        events:
+          - { type: registered, record: { context: customers, aggregate: customer, id: c-42 } }
+          - { type: email-changed }
+          - { type: photo-set }
+          - { type: inquiry-sent, data: { message: "Where is my parcel?", contactName: { masked: true } } }
+    # R17-123.document-sections: no password and no hash in any form; the other person's name never.
+    absent: ["correct horse", "$argon2", "Cy Contact"]
+
+  # R17-126.other-person-masked: c-77 sees the inquiry that names them, with c-42's message masked.
+  - name: contact-export
+    get: personal-data/me
+    as: c77
+    expect:
+      status: 200
+      list-has:
+        values: [ { field: registered.name, value: "Cy Contact", source: self }, { field: inquiry-sent.contactName, value: "Cy Contact", source: other } ]
+        events: [ { type: inquiry-sent, data: { message: { masked: true }, contactName: "Cy Contact" } } ]
+    absent: ["Where is my parcel?", "Ada Example"]
+
+  # R17-121.access-rule, R17-122.acting-refused: another customer is 403; an acting token is 403.
+  - name: other-customer
+    get: personal-data/c-42
+    as: c77
+    expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: personal-data } } }
+  - { name: start-acting, post: access/start-acting, as: support, body: { subject: c-42, tenant: t-1, reason: "call 7" }, expect: 200 }
+  - name: acting-refused
+    get: personal-data/me
+    as: acting
+    expect: { status: 403, code: ACTING_AS_REFUSED, body: { details: { door: personal-data } } }
+  - { name: end-acting, post: access/end-acting, as: support, body: { subject: c-42 }, expect: 200 }
+  - { name: no-token, get: personal-data/me, expect: 401 }
+
+  # R17-128.tenant-scope: an officer of the same shop gets the document; one of another shop gets
+  # the same shape with every tenant section empty.
+  - name: officer-same-tenant
+    get: personal-data/c-42
+    as: officer-1
+    expect:
+      status: 200
+      body: { subject: c-42 }
+      list-has: { secrets: [ { key: customer/c-42/password, exists: true } ], values: [ { field: registered.name, value: "Ada Example" } ] }
+  - name: officer-other-tenant
+    get: personal-data/c-42
+    as: officer-2
+    expect: { status: 200, body: { subject: c-42, values: [], secrets: [], customFields: [], files: [], events: [], complete: true } }
+  # R17-123.document-sections: an unknown id answers the same empty shape.
+  - name: unknown-subject
+    get: personal-data/c-zz
+    as: officer-1
+    expect: { status: 200, body: { subject: c-zz, forgotten: false, values: [], secrets: [], customFields: [], files: [], events: [], exports: [], complete: true } }
+
+  # R17-125.zip: the ZIP holds the document and the file bytes; the hashes match.
+  - name: zip-export
+    get: personal-data/c-42
+    as: officer-1
+    headers: { Accept: application/zip }
+    expect:
+      status: 200
+      headers: { Content-Type: application/zip }
+      zip: { entries: [personal-data.json, files/$PHOTO], files-match: personal-data.json }
+  # A format refusal comes before the subject's bucket and takes no token.
+  - { name: html-refused, get: personal-data/c-42, as: officer-1, headers: { Accept: text/html }, expect: { status: 406, code: NOT_ACCEPTABLE } }
+
+  # R17-127.export-recorded: each export appended personal-data-exported with ids only.
+  - name: recorded
+    get: _dev/events
+    expect:
+      personal-data-exported:
+        - { subject: c-42, format: json, caller: { subject: c-42 } }
+        - { subject: c-77, format: json }
+        - { subject: c-42, format: json, caller: { subject: po-1 } }
+        - { subject: c-42, format: json, caller: { subject: po-2 } }
+        - { subject: c-zz, format: json }
+        - { subject: c-42, format: zip }
+    absent: ["Ada Example", "ada@example"]
+
+  # R17-129.rate-per-subject-and-caller: PERSONAL_EXPORT_RATE is 3/1h per subject and caller. c-42
+  # has one export; two more pass, the fourth is 429. After the hour it passes again.
+  - { name: again, get: personal-data/me, as: c42, repeat: 2, expect: 200 }
+  - name: again-too-soon
+    get: personal-data/me
+    as: c42
+    expect: { status: 429, code: RATE_LIMITED, header: Retry-After }
+  - { name: hour-later, dev: advance-clock, minutes: 61, expect: ok }
+
+  # R17-108.large-goes-background, R17-109.job-status, R17-110.download: with `Prefer: respond-async`
+  # the door answers 202 and a job; the job's file is the same document.
+  - name: async-export
+    get: personal-data/me
+    as: c42
+    headers: { Prefer: respond-async }
+    capture: { JOB: job }
+    expect: { status: 202, headers: { Preference-Applied: respond-async, Location: /exports/$JOB }, body: { status: queued, door: personal-data } }
+  - name: job-ready
+    get: exports/$JOB
+    as: c42
+    within: 60s
+    expect: { status: 200, body: { job: $JOB, status: ready, format: json, file: /exports/$JOB/file } }
+  - name: job-file
+    get: exports/$JOB/file
+    as: c42
+    expect:
+      status: 200
+      headers: { Cache-Control: "private, no-store" }
+      body: { subject: c-42, complete: true }
+      list-has: { exports: [ { format: json, caller: { subject: c-42 } }, { format: zip, caller: { subject: po-1 } } ] }
+  # R17-111.job-owner-only: another caller and an unknown job answer the same 403.
+  - name: job-other-caller
+    get: exports/$JOB/file
+    as: officer-1
+    expect: { status: 403, code: ACCESS_DENIED, body: { details: { door: exports } } }
+  - name: job-unknown
+    get: exports/job_00000000000000000000000000/file
+    as: officer-1
+    expect: { status: 403, code: ACCESS_DENIED, same-as: job-other-caller }
+  # R17-112.job-expires: after EXPORT_KEEP_MS the file is gone.
+  - { name: day-later, dev: advance-clock, days: 1, minutes: 5, expect: ok }
+  - name: job-expired
+    get: exports/$JOB/file
+    as: c42
+    within: 30s
+    expect: { status: 410, code: EXPORT_EXPIRED }
+
+  # R17-113.forget-deletes-jobs, R17-123.document-sections: a job of a forgotten subject is gone; the next
+  # document says forgotten and holds only events, without the person's values.
+  - name: officer-job
+    get: personal-data/c-42
+    as: officer-1
+    headers: { Prefer: respond-async }
+    capture: { JOB2: job }
+    expect: 202
+  - { name: officer-job-ready, get: exports/$JOB2, as: officer-1, within: 60s, expect: { body: { status: ready } } }
+  - { name: forget-42, post: customers/forget-customer, as: officer-1, body: { id: c-42 }, expect: 200 }
+  - name: job-gone-after-forget
+    get: exports/$JOB2
+    as: officer-1
+    within: 30s
+    expect: { status: 403, code: ACCESS_DENIED }
+  - { name: hour-after-forget, dev: advance-clock, minutes: 61, expect: ok }
+  - name: after-forget
+    get: personal-data/c-42
+    as: officer-1
+    expect:
+      status: 200
+      body: { subject: c-42, forgotten: true, values: [], secrets: [], customFields: [], files: [], complete: true }
+      list-has: { events: [ { type: registered }, { type: forgotten } ] }
+    absent: ["Ada Example", "ada@example", "SN-42", "Where is my parcel?"]

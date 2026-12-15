@@ -1,0 +1,66 @@
+# C4 scenario: runtime telemetry - proposal 1006 with its security signals (blueprint 0.6,
+# R17-78 to R17-89). The app issues its own tokens as in sign-in.yaml. The generator option
+# `telemetry: signals`, the scenario key `collector: otlp` and the steps `telemetry: spans | metrics`
+# are new in 0.6: ../README.md, "Runner contract additions of 0.6". The collector gets
+# every span and metric of both roles; export runs every second, so each read waits with `within`.
+# A series key is <name>{<label>="<value>",...} with the labels sorted.
+app: helpdesk
+model: esdm-extensions/examples/1006-runtime-telemetry/model
+wiring: esdm-extensions/examples/1006-runtime-telemetry/wiring
+targets: [nimbus-esdb, nimbus-postgres]
+generator-options: { telemetry: signals }
+collector: otlp
+
+steps:
+  - { name: register, post: accounts/register, body: { id: a-1, email: "ann@example.test", password: "long enough 1" }, expect: 200 }
+
+checkpoints:
+  # R17-84.security-counters: one failed and one good sign-in.
+  - { name: wrong-password, post: auth/sign-in, body: { name: "ann@example.test", password: "wrong wrong" }, expect: { status: 401, code: SIGN_IN_FAILED } }
+  - name: sign-in
+    post: auth/sign-in
+    body: { name: "ann@example.test", password: "long enough 1" }
+    expect: 200
+    capture: { access: accessToken, refresh: refreshToken }
+
+  # R17-79.one-trace: the door, the policy's handling, its command and the read model's handling of
+  # the reaction's event are one chain of one trace.
+  - { name: open-k1, post: support/open-ticket, bearer: $access, body: { id: k-1, owner: a-1, title: "Printer" }, expect: 200 }
+  - { name: acknowledged, get: support/my-tickets, bearer: $access, within: 30s, expect: { rows: [{ id: k-1, status: acknowledged }] } }
+  - name: one-trace
+    telemetry: spans
+    within: 30s
+    expect:
+      same-trace: ["HTTP POST /support/open-ticket", "router.route", "subscription.handle", "router.route", "subscription.handle"]
+
+  # Each refusal raises its own counter by one.
+  - { name: no-token, post: support/open-ticket, body: { id: k-9, owner: a-1, title: "x" }, expect: { status: 401, code: TOKEN_MISSING } }
+  - { name: bad-token, post: support/open-ticket, bearer: "not-a-token", body: { id: k-9, owner: a-1, title: "x" }, expect: { status: 401, code: TOKEN_INVALID } }
+  - { name: not-an-agent, post: support/close-ticket, bearer: $access, body: { id: k-1 }, expect: { status: 403, code: FORBIDDEN } }
+  - { name: open-k2, post: support/open-ticket, bearer: $access, body: { id: k-2, owner: a-1, title: "Scanner" }, expect: 200 }
+  - { name: open-k3, post: support/open-ticket, bearer: $access, body: { id: k-3, owner: a-1, title: "Fax" }, expect: { status: 429, code: RATE_LIMITED } }
+  - { name: refresh, post: auth/refresh, body: { refreshToken: $refresh }, expect: 200, capture: { refresh2: refreshToken } }
+  - { name: reuse-old, post: auth/refresh, body: { refreshToken: $refresh }, expect: 401 }
+
+  - name: counters
+    telemetry: metrics
+    within: 30s
+    expect:
+      body:
+        series:
+          'esdm_sign_in_total{outcome="failed"}': 1
+          'esdm_sign_in_total{outcome="ok"}': 1
+          'esdm_token_refused_total{reason="missing"}': 1
+          'esdm_token_refused_total{reason="invalid"}': 1
+          'esdm_access_refused_total{code="FORBIDDEN",door="close-ticket"}': 1
+          'esdm_rate_limited_total{code="RATE_LIMITED",door="open-ticket"}': 1
+          'esdm_refresh_reuse_total': 1
+          'esdm_halted{kind="subscription"}': 0
+          # The lag is a moment's value, so the read waits until both subscriptions caught up.
+          'esdm_subscription_lag{subscription="policy_acknowledge_on_open_1"}': 0
+          'esdm_subscription_lag{subscription="tickets_1"}': 0
+    # R17-85.no-identities-in-labels
+    absent: ["ann@example.test", "a-1", $access, $refresh, $refresh2]
+
+  # R17-86.json-logs: log lines are JSON and a line written in a span names its trace.
+  - { name: json-logs, dev: logs, log-contains: ['"trace_id"', '"level"'], absent: ["long enough 1", $refresh] }

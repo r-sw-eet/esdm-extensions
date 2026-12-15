@@ -88,7 +88,9 @@ Runners: `esdm-2-nimbus/scripts/conformance.ts` · `esdm-2-symfony/scripts/confo
    `10` in every language that can tell them apart after reading the answer.
 8. **`--record`** (oracle runner only): instead of comparing, write your
    normalized observations to `golden/<app>.observations.json`. Golden files
-   only change deliberately, with the diff reviewed like a spec change.
+   only change deliberately, with the diff reviewed like a spec change. A run that misses one of its own
+   expectations is not recorded. The body of an answer whose step expects `pdf-text` or `zip` is recorded as
+   `{contentType}`: its bytes hold the time they were made, and the expectation reads its content.
 
 ## Runner contract additions of 0.4
 
@@ -419,6 +421,7 @@ passes.
   host answers on that port at `127.0.0.1` and at the host's outward address (a TCP connect; for UDP a
   QUIC long-header packet of a reserved version, 1200 bytes, which a QUIC server answers with a version
   negotiation). When only one of the two answers, the value is `mixed`, and both `true` and `false` miss.
+  A port the stack does not publish counts as closed, also when another process of the host answers there.
 - **`store-open: mongo | postgres | eventstore`** connects from a throwaway container on the compose
   network to that store without credentials (MongoDB: a `ping`, then `listDatabases`; PostgreSQL: the
   user `postgres` without a password; EventSourcingDB: a read without the API token). `expect: false`
@@ -471,7 +474,242 @@ Example: `expect: { status: 200, headers: { X-Frame-Options: DENY }, no-headers:
 ### Order of reactions
 
 A policy handles the events of different keys side by side (1002 section 9), so a scenario counts the
-events of such a policy (`acknowledged: 3`) instead of listing them in order.
+events of such a policy (`acknowledged: 3`) instead of listing them in order. The rows of a `_dev/events`
+read with such a count compare with the golden as a set, sorted by their canonical JSON.
+
+## Runner contract additions of 0.6
+
+The scenarios of blueprint 0.6 are in [`scenarios/`](scenarios/) beside the others: `recurring-jobs`, `mail-content`,
+`notifications`, `outbound-webhooks`, `live-events`, `telemetry`, `model-versioning`, `export`, `personal-data-export`,
+`bulk-import`, `host-platforms`, `custom-code` and `mcp-server`. Each step that checks a rule names its test ID
+(`R17-n.<name>`) in the comment above it. A generator at 0.3 reads this repository at the tag `v0.3.1`, which holds none
+of them. A runner of 0.6 adds the rules below to the contract and the additions of 0.4 and 0.5; everything not named
+here works as there. A scenario that uses any key of this section runs its checkpoints once, in order, as in 0.5.
+Several keys extend the side service of the runner, which in 0.5 serves flag values and delivered sign-in tokens only.
+
+### Generator options: `generator-options:`
+
+- **`generator-options: { <key>: <value>, ... }`** (scenario level): the runner writes these under
+  `options:` of the generator's options file in the app folder before the first generation (nimbus:
+  `esdmgen.yaml`). `flags: url` (0.4) is the same as `generator-options: { flags: url }`.
+- Used in 0.6: `{ mcp: true }` (1007, R17-172) and `{ telemetry: signals }` (1006, R17-78).
+
+### Requests: `put:`, `delete:`, raw bodies
+
+- **`put: <path>`** sends a request like `post:` with the method PUT and the step's `body:`.
+  **`delete: <path>`** sends `DELETE /<path>` without a body. Both take `as`, `bearer`, `tenant` and
+  `headers`, resolve `$NAME` in the path, and record like a POST step (`PUT <path>`, `DELETE <path>`).
+- **`text: <string or list>`** with **`content-type: <type>`** sends a raw body instead of JSON. A
+  list is joined; an entry `{ repeat, times }` is that string repeated. `$NAME` resolves in it.
+  **`bom: true`** puts the UTF-8 byte order mark in front. A JSON `body:` may be a list.
+- **`body-from: <step>`** sends the exact bytes the named earlier step received, with that answer's
+  `Content-Type` unless `content-type:` is given.
+
+### Repeats and captures: `$i`, `capture:`
+
+- **`$i`** in a step with `repeat: <n>` is the 1-based number of the repetition, in paths, bodies and
+  header values: `body: { externalId: "A-$i" }`.
+- **The map form of `capture:`** (0.5) works on every step that answers a body: a GET, an `ops:`, a
+  `received:`, a `stream: { read }`, an `mcp:` and a `stub-file:` step, as on a POST:
+  `capture: { JOB: job, N_A1: items.0.id }`. A negative index counts from the end: `items.-1.id` is
+  the last item.
+
+### Expectations
+
+New keys beside those of 0.4 and 0.5:
+
+| key               | meaning                                                                                                                                                                                                                  |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `some-items`      | each listed entry is a subset (nested, as `body`) of at least one entry of the answer's `items`, in any order                                                                                                            |
+| `list-has`        | `{ <dotted path>: [ <entry>, ... ] }`: each entry is a subset of a distinct element of the list at that path, in the listed order (a subsequence)                                                                        |
+| `distinct`        | `{ at, count }`: the number of distinct values at the dotted path `at` among the answer's `items` is `count`                                                                                                             |
+| `items-count`     | the length of the answer's `items`                                                                                                                                                                                       |
+| `pages-equal`     | a query path: the runner reads every page of it (page size its declared maximum) with the step's token and compares the concatenated `items` with this answer's `items`, in order                                        |
+| `csv`             | `{ delimiter, bom, header: [...], rows: <n>, lines: [ { line: <n>, <column>: <cell> } ] }`: the answer parsed as RFC 4180 CSV; `rows` counts lines after the header; cells compared as text                              |
+| `zip`             | `{ entries: [...], files-match: <entry> }`: the ZIP holds exactly these entry names; with `files-match`, for each `files[]` element of that JSON entry the entry `files/<id>` exists and its SHA-256 hex is its `sha256` |
+| `pdf-text`        | the answer is a PDF and the text the runner extracts (all pages, white space collapsed) contains each string                                                                                                             |
+| `header-contains` | `{ <Name>: <text> }`: the named header is present and holds the text (case-sensitive substring, after `$NAME` resolution)                                                                                                |
+| `signed`          | `{ header, secret }`: every recorded item's header `header` equals the lowercase hex HMAC-SHA256 of its `raw` under `secret` (after `$NAME` resolution); for `received:`                                                 |
+| `same-trace`      | `[<span name>, ...]`: spans with these names exist, all of one trace, each one after the first a descendant of the one before it (a chain); a name may repeat; for `telemetry: spans`                                    |
+
+`expect: { headers: {...} }` also reads the answers of `exports/*`, and the `Location` header after
+`$NAME` resolution (`Location: /exports/$JOB`).
+
+### The HTTP recorder: `receivers:`, `$receiver:NAME`, `receiver:`, `received:`
+
+One recorder serves the webhook receivers, the push service, the chat platforms and the outbound
+mock of 0010. Every recorded request is one item of one shape: `{method, path, answered, headers,
+body, raw}` (`path` as received, for the outbound mock without the `/<system>` prefix; `headers`
+with lower-case names; `body` the parsed JSON or null; `raw` the text; `answered` the status the
+recorder gave).
+
+- **`receivers: [<name>, ...]`** (scenario level): the side service serves `POST
+  /receivers/<name>` for each name and records each request. The runner starts the side service
+  for such a scenario and passes `WEBHOOK_PRIVATE_HOSTS=c4side` to both roles, so `http://c4side`
+  passes the URL checks of R17-53 and R17-60 (webhooks, push endpoints, chat targets).
+- **`$receiver:<name>`** resolves to `http://c4side:<port>/receivers/<name>` (the address inside the
+  compose network) in bodies, paths and headers.
+- **`receiver: { name, answers: [<status>, ...], then: <status> }`** sets what the receiver answers
+  from now on: the listed statuses in order, then `then` (default 200) for every later request. A
+  status 302 answers with `Location: http://c4side:<port>/receivers/<name>-redirected`, and that
+  path records like any receiver. Makes no call to the app.
+- **The outbound mock records too.** It keeps every request it gets for each outbound system of the
+  wiring, all attempts, in the item shape above. Its answers stay those of 0.4 (the first call of
+  each capability 500, later ones 200), and `GET /mock/<system>/calls` stays as it is.
+- **`received: <name>`** reads what the receiver `<name>` recorded; **`received: { outbound:
+  <system> }`** reads what the outbound mock recorded for that system. The answer is `{total,
+  items}`, oldest first. `expect` reads it with `total`, `items`, `body`, `absent`, `some-items`,
+  `distinct` and `signed`; `within:` re-reads it.
+- Example: `{ name: got-two, received: shop-a, within: 30s, expect: { total: 2, signed: { header: x-signature, secret: $SA } } }`.
+
+### Web Push: `push-subscribe:`, `push-received:`
+
+- **VAPID settings.** For a model with a push channel the runner passes a fresh
+  `PUSH_VAPID_PRIVATE_KEY` and `PUSH_VAPID_SUBJECT=mailto:c4@example.test` to both roles.
+- **`push-subscribe: { receiver }`** with `as:` makes a fresh P-256 key pair and 16-byte auth secret,
+  posts `{endpoint: $receiver:<receiver>, keys}` to `/notifications/push-subscriptions`, and keeps
+  the keys under the step's `capture:` name; `expect` reads the answer.
+- **`push-received: { receiver, key }`** reads what the receiver recorded and answers `{items,
+  total}`, each `{payload, ttl, urgency, vapid}`: the raw body decrypted (RFC 8291) with the kept
+  keys and parsed, the `TTL` and `Urgency` headers, and whether the VAPID JWT verifies against `GET
+  /notifications/push-key` with `aud` the endpoint's origin. `within:` re-reads.
+
+### The stream client: `stream:`
+
+- **`stream: { open: <name>, get: <path> }`** opens a GET to the app with the step's `as`, `bearer`,
+  `tenant` and `headers`, reads the status line and the headers and keeps reading the body in the
+  background. `expect` reads `status`, `headers` and, for an answer that is not
+  `text/event-stream`, the JSON body (`code`, `body`). A refused stream is not kept. With `within:`
+  a refused open is tried again every second until `expect` holds (a slot that the app frees after
+  a client close).
+- **`stream: { read: <name> }`** answers `{open, retry, total, items, comments}` for everything the
+  connection received so far: `open` (false once the app closed it), `retry` (the last `retry:`
+  value, null before one), each item `{id, event, data}` of one SSE message with a `data:` field
+  (`event` absent when the message has none, `data` parsed as JSON when it is JSON), and `comments`
+  the number of comment lines. `expect` with `total`, `items`, `body` and `absent`; `within:`
+  re-reads.
+- **`stream: { close: <name> }`** closes the connection from the client side.
+- A stream left open at the end of a scenario is closed before the teardown. The runner's clock
+  (0.5) applies: `dev: advance-clock` moves the token time the app checks.
+- Example: `{ name: watch, stream: { open: s1, get: events/stream }, as: ann, expect: 200 }`.
+
+### The collector: `collector: otlp`, `telemetry: spans | metrics`
+
+- **`collector: otlp`** (scenario level): the runner adds the service `c4otel` (the OpenTelemetry
+  collector image, pinned by digest in the runner) with an OTLP HTTP receiver on 4318 and a file
+  exporter into a fresh host folder, never published, and passes to both roles
+  `OTEL_EXPORTER_OTLP_ENDPOINT=http://c4otel:4318`, `OTEL_METRIC_EXPORT_INTERVAL=1000` and
+  `OTEL_BSP_SCHEDULE_DELAY=200`. It waits until the collector answers before the first step. The
+  scenario generates with `generator-options: { telemetry: signals }`.
+- **`telemetry: spans`** (a step) answers `{total, items}`, every span received so far, ordered by
+  start time, each `{name, kind, traceId, spanId, parentSpanId, attributes}`; `same-trace` checks a
+  chain. The HTTP span's name has the path as the app routes it (`HTTP POST /support/open-ticket`).
+- **`telemetry: metrics`** (a step) answers `{series}`: one key per series,
+  `<name>{<label>="<value>",...}` with the labels sorted (no braces without labels), its newest
+  value (a histogram: its count). `expect: { body: { series: { ... } } }` checks values; `absent`
+  checks that no series key holds a text.
+- `within:` re-reads both, since export runs on an interval.
+- Example: `{ name: failed-once, telemetry: metrics, within: 15s, expect: { body: { series: { 'esdm_sign_in_total{outcome="failed"}': 1 } } } }`.
+
+### Host issuers: `hosts: runner`, `host-organisations:`, `via:`, `iss-org:`
+
+- **`hosts: runner`** (scenario level, with any own source: `issuer: runner` or the key of 0.4): for
+  each entry of `hosts` in the app's `auth.yaml` the runner serves a small container
+  `c4host-<name>` on the compose network, published on a port of its range, with a fresh ES256
+  key: the discovery document at `/common/v2.0/.well-known/openid-configuration` (`issuer`
+  `http://c4host-<name>:9003/{tenantid}/v2.0`, `jwks_uri`) and the key set at `/keys`. It sets the
+  variable the host's `issuer` names to `http://c4host-<name>:9003/{tenant}/v2.0` and the one
+  `discovery` names to the discovery URL. A literal `audience` is used as written; an `audience` of
+  `${NAME}` gets the value `c4-<name>-audience`.
+- **`host-organisations: { <name>: "<a>,<b>" }`** (scenario level) sets the variable the host's
+  `organisations` names; without it the variable is unset.
+- **`via: <host>`** in the claims of `tokens:` signs the token with that host's key (with `kid`),
+  `iss` the host pattern filled with the token's tenant claim value (the host's `tenant-claim`),
+  and `aud` the host's audience unless the token names its own. **`iss-org: <org>`** fills the
+  pattern with that value instead (the mismatch probe). `via` and `iss-org` are not claims.
+- The host containers are services of the run, so `service: { stop: c4host-<name> }` stops one.
+- A claim value of `tokens:` may hold `$NAME`; it is resolved when the step that sends the token is
+  sent (the token is signed then, 0.5). Example: `aud: $RES` after a step that captured `RES`.
+
+### Readiness: `boot: { not-ready: <duration> }`
+
+- Restarts the app roles like `boot: {}` and expects `GET /health/ready` to answer anything but 200
+  for the whole duration (read every second). The next step that needs the app starts it again
+  with a `boot:` after starting what was stopped.
+
+### The MCP client: `mcp:`
+
+- **`mcp:`** posts to `/mcp` of the app with the step's token (`as:`, `bearer:`), the step's
+  `headers:`, `Content-Type: application/json`, `Accept: application/json, text/event-stream`, and,
+  after an `initialize` of the run answered 200, `MCP-Protocol-Version` set to the version it
+  answered (a step's `headers:` replaces it). JSON-RPC ids count from 1 per run. **`contexts: [a, b]`**
+  beside it adds `?contexts=a,b`. Forms:
+  - `mcp: initialize`: `initialize` with `protocolVersion` `2025-06-18`, `capabilities: {}`,
+    `clientInfo: {name: c4, version: "1"}`; after a 200 the runner also sends the notification
+    `notifications/initialized` (its answer is not recorded).
+  - `mcp: ping`: `ping`.
+  - `mcp: { method: <name>, params: {...} }`: any request.
+  - `mcp: { list: tools | resources }`: `tools/list` or `resources/list`.
+  - `mcp: { call: <tool>, arguments: {...} }`: `tools/call`.
+  - `mcp: { read: <uri> }`: `resources/read`.
+  - `mcp: { raw: <text> }`: posts the text as the body, unchanged.
+  - `mcp: { http: GET | DELETE }`: that method on `/mcp`, no body.
+  - `mcp: discover`: posts `initialize` without a token; expects 401 with `WWW-Authenticate` holding
+    `resource_metadata="<url>"`; reads the path of that URL from the app; then reads
+    `/.well-known/openid-configuration` (or, when that is 404, `/.well-known/oauth-authorization-server`)
+    of the first `authorization_servers` entry, reaching the runner's own issuer through its
+    published port. The answer is 200 when every read was 200 (else the first failing status), with
+    the body `{challenge, metadataUrl, metadata, authorizationServer}`.
+- **What it records.** `status` and headers are the HTTP answer's. The body is the JSON-RPC
+  `result` of a 200 answer, or `{rpcError: {code, message}}` for a JSON-RPC error (also with HTTP
+  400), or the HTTP body itself for an answer without JSON-RPC (401, 403, 405, 413, 202 with an
+  empty body). The runner adds, without changing the rest: `names` (sorted tool names) to a
+  `tools/list` result, `uris` (sorted) to a `resources/list` result, `envelope` (the parsed text of
+  the first content item, when it parses) to a `tools/call` result, and `json` (the parsed text of
+  the first content entry) to a `resources/read` result.
+- `expect`, `capture` and `same-as` read that body as for an HTTP step; `code` reads
+  `details.errorCode` of an envelope body.
+- Example: `{ name: place, mcp: { call: place-order, arguments: { id: o-1, _idempotencyKey: k-1 } }, as: ann, expect: { body: { isError: false } } }`.
+
+### The generator: `generate:`, `stub-file:`, `custom:`
+
+- **`generate: { model, wiring, build, fresh }`**, every field optional, one key for 0018 (a new
+  model over the same stores) and 1005 (stub bodies kept across generations). It runs the generator
+  of the run's target exactly as the run's first generation (same app folder, output folder,
+  target, options and wiring), with `model` instead of the scenario's when given (a workspace path,
+  resolved like the scenario's `model:`, from a fresh copy of that folder, so a file the generator
+  writes into the model folder, such as the 0018 lock file, never lands in the checkout) and
+  `wiring` instead of the scenario's when given. The output folder is kept, so hand-written stub
+  bodies and the 1005 ledger stay; **`fresh: true`** empties it first, so the generation runs as a
+  first one (the 1005 case of a lost ledger: every body file is gone and comes back fresh).
+- When the generator exits 0 and `build` is not false, the runner rebuilds the app the way the
+  run's first build did (nimbus: `deno install` when the output has no `deno.lock`, then the
+  compose build of the app image), restarts the app roles as `boot: {}` with every store and volume
+  kept, and waits for `/health/ready` (300 s). That resets the runner's clock like `boot:`.
+- The answer is `{exit, build}`: the generator's exit code and `build` `ok`, `failed` or `skipped`
+  (not run: `build: false` or an exit other than 0). `expect` reads `exit`, `build` and
+  `output-contains` (a text or a list, each a substring of the generator's standard output and
+  error). The output itself is not recorded: it names files of the generator and paths of the machine. Without an `exit` expectation an exit other than 0 fails the step and shows the
+  output; a failed build always fails the step.
+- **`stub-file: { stub: <name>, write: { <language>: <text> } | delete: true }`**: finds the stub's
+  body through the ledger (`.custom-stubs.json` at the output root, the entry's `body` path).
+  `write` writes the text for the runner's language (nimbus: `typescript`; a missing entry fails
+  the step), with `$marker` replaced by `esdm-stub: <name> <signature>` (the ledger entry's
+  `signature`) and other `$NAME` resolved. `delete: true` removes the file. Without either it only
+  reads. The answer, after the action: `{exists, sha256, marker, ledger, fresh}`: whether the file
+  exists, the SHA-256 hex of its bytes (null when missing), the id of its marker line (null when
+  none), the ledger's recorded hash, and `fresh` (`sha256` equals `ledger`).
+- **`custom: status | [status, <name>] | [adopt, <name>]`**: runs the generator's verb
+  `custom status` or `custom adopt` on the app folder, with the model of the run's last `generate:`
+  step (else the scenario's). `expect` reads `exit`, `output-contains`, and every other key against
+  the JSON of its last JSON line, as for `ops:`.
+- Examples: `{ generate: { model: esdm-extensions/examples/0018-model-versioning/model } }`,
+  `{ generate: { model: esdm-extensions/examples/1005-custom-code/model-v2 }, expect: { exit: 1, output-contains: 1005-E3 } }`.
+
+### No new key
+
+`dev: run-schedule` (R17-13) and `ops: [notifications, ...]` (R17-31) use the `dev:` and `ops:` keys
+of 0.4 and 0.5.
 
 ## The outbound mock (0010)
 
@@ -509,9 +747,10 @@ how the scenario sees a retry without a real provider. Ports: nimbus 18114/18115
   instances have no order between them (1002 section 9).
 - Keep scenarios under 50 events total: `/_dev/events` (proposal 1003) serves a
   50-row window and is the event-sequence tap.
-- The registry is for *inherent* differences only (currently one: `playhead` is
-  null on EventSourcingDB-backed stores, an integer on Postgres-backed ones).
-  Behavioral differences get fixed in generators, not registered — the
+- The registry is for *inherent* differences only: values that are new in every run (times, random
+  ids, keys, and the hashes of what holds them) and values that belong to the store (its event ids,
+  the `playhead`, the names of its series). A mask names one field, and `expect` still checks what
+  the contract fixes about it. Behavioral differences get fixed in generators, not registered: the
   2026-07-12 harmonization removed every behavioral entry.
 
 ## The structure check (1001)
