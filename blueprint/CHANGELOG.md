@@ -3,6 +3,43 @@
 Newest first. Each version lists the rules it added and the gap each one closed, grouped by the round in which they were
 found. The rules themselves are in [BLUEPRINT.md](BLUEPRINT.md), their cases in [tests.md](tests.md).
 
+## esdm-2-nimbus 0.6.1 (2026-12-16)
+
+A patch of the generator alone (change rule 7). The blueprint stays at 0.6.0, no test ID changes.
+
+**Fixed**
+
+- 0004, own sign-in: `start-acting` answered no token, so nobody could act for a user. It now answers an access token
+  with the `act` claim for 15 minutes.
+- 0012: a file field with the data class `personal` answered 403 to everyone, its owner included.
+- 0009: a row without a point was stored at 0,0 and got a distance. Its coordinates are now `null`, also in
+  `openapi.json`, and it sorts last.
+- 0010: a declared call without a template sent the reference of a personal value, not the value.
+- 0005: a mapped field that can be `null` and has a default did not compile. The default now stays when the mapping
+  gives `null`.
+- 0004: a `rows` rule with `and` on a read model with a file column did not compile.
+- 0010: a capability named like something the calls module already uses, such as `send`, did not compile. Its function
+  now has the name of the system in front.
+- 1003: the timers of a process manager follow `advance-clock`.
+- 0017: a `pattern` on a typed field warned as not checked although it is checked.
+- The lookup that a file read makes has an index.
+
+**New findings of the gates**
+
+- Error: a state field named `status` on an aggregate that has a state machine. It did not compile before.
+- Error 0012-E1: an upload annotation on an item of a list or on a nested property. It was ignored before.
+- Warning: a default in an event that never applies, because the state has a field of the same name.
+- Warning: a projected event of another aggregate that writes the row of its own id.
+- Warning: a read model column that no projected event has, such as a count that only the prose of a rule names.
+
+**Before you update**
+
+- A read model with `geo-point` that already holds rows at 0,0 needs a rebuild.
+- A client that reads coordinates must accept `null` where the event may lack them.
+- A filter that asks for `row.lat != 0` to find rows with a point must ask for `row.lat != null`.
+- A model with a state field `status` beside a state machine must rename the field.
+- A person with the `acting-as` actor can act as every account of the app. Give that actor to few people.
+
 ## 0.6.0 (2026-12-15)
 
 Built by esdm-2-nimbus only. The other six generators stay at 0.3.1 (change rules 2 and 8); they read this repository at

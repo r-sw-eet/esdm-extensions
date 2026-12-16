@@ -426,7 +426,10 @@ the client contract (1004 section 3) names `200` for a success.
   however often it is refreshed. Then the person signs in again (RFC 9700 section 4.14: refresh
   tokens expire).
 - **Acting as (section 7):** with own sign-in, `start-acting` answers an access token for the
-  acted-for user with the `act` claim, valid until the session ends or 15 minutes pass.
+  acted-for user with the `act` claim, valid until the session ends or 15 minutes pass. The answer
+  is `{subject, accessToken, tokenType: "Bearer", expiresIn}`. The token lives as long as the real
+  person's own session: a sign-out or a lock of either account ends it. A subject that has no
+  account, or a locked one, answers `400 INVALID_INPUT` with the issue rule `account`.
 - **Events:** the register command writes an ordinary event with the 0003 marks. A sign-in, a
   refresh, a failure, a password change, a reset and a confirmation write no event: the counters,
   sessions, tokens and the account's confirmation live in PostgreSQL, and the password hash in its
